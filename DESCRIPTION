@@ -33,6 +33,7 @@ Imports:
 Suggests:
     automap (>= 1.0-14),
     blockCV (>= 3.0.0),
+    CENFA,
     covr,
     dismo (>= 1.0.12),
     DT,
