@@ -54,12 +54,12 @@
 </h1></div>
 <!-- badges: start -->
 
-<p><code>sdmApp</code> is an R package containing a Shiny application that lets non-expert R users model species distribution. It brings a reproducible workflow for species distribution modeling into a single, user friendly environment. <code>sdmApp</code> takes raster data (in any format supported by the <code>raster</code> package) and species occurrence data (several formats supported) as input, and provides an interactive graphical user interface (GUI).</p>
+<p><code>sdmApp</code> is an R package containing a Shiny application that lets non-expert R users model species distribution. It brings a reproducible workflow for species distribution modeling into a single, user friendly environment. <code>sdmApp</code> takes raster data (in any format supported by the <code>terra</code> package) and species occurrence data (several formats supported) as input, and provides an interactive graphical user interface (GUI).</p>
 <div class="section level2">
 <h2 id="cran-status">CRAN status<a class="anchor" aria-label="anchor" href="#cran-status"></a>
 </h2>
 <p><code>sdmApp</code> is <strong>not currently available on CRAN</strong>. It was archived on 2024-02-10 because check problems were not corrected in time, following an earlier archival on 2021-07-06 caused by its dependency on <code>CENFA</code>, which had itself been archived.</p>
-<p>Install from GitHub instead (see below). Work to return the package to CRAN is tracked in the issue queue: the main blockers were the retirement of <code>rgdal</code> and <code>rgeos</code> in October 2023 and the archival of <code>CENFA</code> in July 2023.</p>
+<p>Both blockers are now resolved: <code>sdmApp</code> no longer depends on <code>rgdal</code> or <code>rgeos</code> (retired in October 2023), and it computes the ecological-niche factor analysis itself instead of relying on <code>CENFA</code>. Until it is back on CRAN, install it from GitHub (see below).</p>
 </div>
 <div class="section level2">
 <h2 id="main-features">Main features<a class="anchor" aria-label="anchor" href="#main-features"></a>
@@ -67,7 +67,7 @@
 <ul>
 <li>Upload data (raster predictors and species occurrence files)</li>
 <li>View the correlation between raster predictors</li>
-<li>Use <a href="https://github.com/rinnan/CENFA" class="external-link">CENFA</a> to select species predictors</li>
+<li>Select species predictors with an ecological-niche factor analysis (<code><a href="reference/sdmApp_enfa.html">sdmApp_enfa()</a></code>, Hirzel et al. 2002), which reproduces <code>CENFA</code> results</li>
 <li>Apply spatial blocking for cross-validation based on the <a href="https://CRAN.R-project.org/package=blockCV" class="external-link">blockCV</a> package</li>
 <li>Fit species distribution models with or without a spatial blocking strategy</li>
 <li>Export results</li>
@@ -82,12 +82,7 @@
 <div class="section level3">
 <h3 id="system-requirements">System requirements<a class="anchor" aria-label="anchor" href="#system-requirements"></a>
 </h3>
-<p><code>sdmApp</code> exposes the MaxEnt model, which uses a Java implementation. To use MaxEnt you need:</p>
-<ul>
-<li>the <strong>Java JDK</strong> (&gt;= 8) installed;</li>
-<li>the <strong>rJava</strong> package installed;</li>
-<li>the <strong>maxent.jar</strong> file copied into the correct folder, that is the <code>java</code> directory of the <code>dismo</code> package. You can locate it with <code>system.file("java", package = "dismo")</code>.</li>
-</ul>
+<p><code>sdmApp</code> exposes the MaxEnt model, which uses a Java implementation. To use MaxEnt you need a <strong>Java JDK</strong> (&gt;= 8) and the <strong>rJava</strong> package. Recent versions of <code>dismo</code> ship the <code>maxent.jar</code> file, so it no longer needs to be copied by hand.</p>
 <p>Everything else in <code>sdmApp</code> works without Java.</p>
 </div>
 <div class="section level3">
@@ -95,11 +90,6 @@
 </h3>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span></span>
-<span><span class="co"># CENFA is not on CRAN and must be installed from GitHub first</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"rinnan/CENFA"</span><span class="op">)</span></span>
-<span></span>
-<span><span class="co"># then sdmApp itself</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Abson-dev/sdmApp"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
 <p>Then launch the interface:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
@@ -165,7 +155,7 @@
 <li>
 <strong>rgdal and rgeos.</strong> Both were archived from CRAN on 2023-10-16. <code>sdmApp</code> no longer depends on them; recent <code>raster</code> reaches GDAL, GEOS and PROJ through <code>terra</code>.</li>
 <li>
-<strong>raster, terra and sp.</strong> The mapping helpers accept both <code>raster</code> objects and <code>terra</code> <code>SpatRaster</code> objects. A full migration of the shiny interface from <code>raster</code>/<code>sp</code> to <code>terra</code>/<code>sf</code> is planned.</li>
+<strong>raster, terra and sp.</strong> The shiny interface works on <code>terra</code> rasters and <code>sf</code> points throughout. The exported functions accept both <code>raster</code> and <code>terra</code> objects.</li>
 </ul>
 </div>
 <div class="section level2">

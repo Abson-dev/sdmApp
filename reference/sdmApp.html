@@ -95,11 +95,14 @@ restored when the app stops.</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
-    <p>The interface relies on a number of modelling engines (for example
-<span class="pkg">SSDM</span>, <span class="pkg">dismo</span>, <span class="pkg">randomForest</span>, <span class="pkg">kernlab</span> and
-<span class="pkg">CENFA</span>). Those packages are listed under <code>Suggests</code> to keep the
-installation footprint small; <code>sdmApp()</code> checks that they are available
-and returns an informative error listing anything missing.</p>
+    <p>The interface works on <span class="pkg">terra</span> rasters and <span class="pkg">sf</span> points and
+relies on a number of modelling engines (<span class="pkg">dismo</span>,
+<span class="pkg">randomForest</span>, <span class="pkg">kernlab</span> and <span class="pkg">blockCV</span>); the
+ecological-niche factor analysis is computed by <code><a href="sdmApp_enfa.html">sdmApp_enfa()</a></code>.
+Those packages are listed under <code>Suggests</code> to keep the installation
+footprint small; <code>sdmApp()</code> checks that they are available and returns an
+informative error listing anything missing. <span class="pkg">rJava</span> (and Java) is
+only needed for the MaxEnt model.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>

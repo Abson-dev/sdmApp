@@ -59,11 +59,14 @@ that `sdmApp()` sets (`shiny.maxRequestSize`, `shiny.fullstacktrace`,
 
 ## Details
 
-The interface relies on a number of modelling engines (for example SSDM,
-dismo, randomForest, kernlab and CENFA). Those packages are listed under
-`Suggests` to keep the installation footprint small; `sdmApp()` checks
-that they are available and returns an informative error listing
-anything missing.
+The interface works on terra rasters and sf points and relies on a
+number of modelling engines (dismo, randomForest, kernlab and blockCV);
+the ecological-niche factor analysis is computed by
+[`sdmApp_enfa()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_enfa.md).
+Those packages are listed under `Suggests` to keep the installation
+footprint small; `sdmApp()` checks that they are available and returns
+an informative error listing anything missing. rJava (and Java) is only
+needed for the MaxEnt model.
 
 ## Author
 

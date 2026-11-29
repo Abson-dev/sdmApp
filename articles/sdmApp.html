@@ -55,7 +55,7 @@
                         <h4 data-toc-skip class="author">Aboubacar
 HEMA</h4>
             
-            <h4 data-toc-skip class="date">2026-11-28</h4>
+            <h4 data-toc-skip class="date">2026-11-29</h4>
       
       <small class="dont-index">Source: <a href="https://github.com/Abson-dev/sdmApp/blob/master/vignettes/sdmApp.Rmd" class="external-link"><code>vignettes/sdmApp.Rmd</code></a></small>
       <div class="d-none name"><code>sdmApp.Rmd</code></div>
@@ -70,7 +70,7 @@ HEMA</h4>
 that lets non-expert R users model species distribution. It brings a
 reproducible workflow for species distribution modeling into a single,
 user friendly environment. <code>sdmApp</code> takes raster data (in any
-format supported by the <code>raster</code> package) and species
+format supported by the <code>terra</code> package) and species
 occurrence data (several formats supported) as input, and provides an
 interactive graphical user interface (GUI).</p>
 <p>This vignette has two parts. The first shows the small set of mapping
@@ -83,8 +83,8 @@ it expects.</p>
 <li>uploading data (raster predictors and species occurrence
 files);</li>
 <li>viewing the correlation between raster predictors;</li>
-<li>using <a href="https://github.com/rinnan/CENFA" class="external-link">CENFA</a> to select
-species predictors;</li>
+<li>selecting species predictors with an ecological-niche factor
+analysis;</li>
 <li>applying spatial blocking for cross-validation, based on the <a href="https://CRAN.R-project.org/package=blockCV" class="external-link">blockCV</a>
 package;</li>
 <li>fitting species distribution models with or without a spatial
@@ -101,27 +101,22 @@ uploaded.</p>
 <h2 id="installation">Installation<a class="anchor" aria-label="anchor" href="#installation"></a>
 </h2>
 <p><code>sdmApp</code> is not currently on CRAN, so install it from
-GitHub. <code>CENFA</code> is also off CRAN and must be installed
-first.</p>
+GitHub.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
-<span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"rinnan/CENFA"</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Abson-dev/sdmApp"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>To use the MaxEnt model you additionally need a Java JDK (&gt;= 8),
-the <code>rJava</code> package, and the <code>maxent.jar</code> file
-placed in the <code>java</code> directory of the <code>dismo</code>
-package, which you can locate with:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"java"</span>, package <span class="op">=</span> <span class="st">"dismo"</span><span class="op">)</span></span></code></pre></div>
+<p>To use the MaxEnt model you additionally need a Java JDK (&gt;= 8)
+and the <code>rJava</code> package. Recent versions of
+<code>dismo</code> ship the <code>maxent.jar</code> file themselves.</p>
 <p>Everything shown in this vignette works without Java.</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/Abson-dev/sdmApp" class="external-link">sdmApp</a></span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="launching-the-interface">Launching the interface<a class="anchor" aria-label="anchor" href="#launching-the-interface"></a>
 </h2>
 <p>A single call starts the application in your browser:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp.html">sdmApp</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/sdmApp.html">sdmApp()</a></code> accepts a few arguments.
 <code>maxRequestSize</code> sets the largest upload accepted, in
@@ -131,7 +126,7 @@ megabytes. <code>theme</code> selects the style sheet, one of
 <code>shiny.server = TRUE</code> returns the application as an object
 rather than launching it, which is what you want when deploying behind
 shiny-server.</p>
-<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># accept uploads up to 200 MB and use the flatly theme</span></span>
 <span><span class="fu"><a href="../reference/sdmApp.html">sdmApp</a></span><span class="op">(</span>maxRequestSize <span class="op">=</span> <span class="fl">200</span>, theme <span class="op">=</span> <span class="st">"flatly"</span><span class="op">)</span></span>
 <span></span>
@@ -159,7 +154,7 @@ uploading each format through the GUI.</p>
 <p>The file is semicolon separated and uses a comma as decimal mark, so
 it must be read with <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv2()</a></code> rather than
 <code><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv()</a></code>.</p>
-<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">occ_file</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Niakhar.csv"</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span></span>
 <span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv2</a></span><span class="op">(</span><span class="va">occ_file</span><span class="op">)</span></span>
 <span></span>
@@ -172,14 +167,14 @@ it must be read with <code><a href="https://rdrr.io/r/utils/read.table.html" cla
 <span><span class="co">#&gt;  $ Anogeissus.leiocarpus: int  0 0 0 0 0 0 0 0 0 0 ...</span></span></code></pre></div>
 <p>The first two columns are longitude and latitude in WGS 84. The
 remaining three are binary presence indicators, one per species.</p>
-<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/colSums.html" class="external-link">colSums</a></span><span class="op">(</span><span class="va">occ</span><span class="op">[</span>, <span class="fl">3</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span></span>
 <span><span class="co">#&gt;     Faidherbia.albida  Balanites.aegyptiaca Anogeissus.leiocarpus </span></span>
 <span><span class="co">#&gt;                  3872                  1017                   810</span></span></code></pre></div>
 <p>For any spatial work, turn the table into an <code>sf</code> object.
 The bundled rasters are in geographic coordinates, so no reprojection is
 needed.</p>
-<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pa_data</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">occ</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">4326</span><span class="op">)</span></span>
 <span><span class="va">pa_data</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">3</span>, <span class="op">]</span></span>
 <span><span class="co">#&gt; Simple feature collection with 3 features and 3 fields</span></span>
@@ -208,7 +203,7 @@ UTM zone 28N), cropped to a common extent and resampled to a common
 resolution of 250 m. The extract distributed with the package is aligned
 on a common grid of 93 by 91 cells in geographic coordinates
 (EPSG:4326).</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb8"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">files</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/list.files.html" class="external-link">list.files</a></span><span class="op">(</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span>,</span>
 <span>  pattern <span class="op">=</span> <span class="st">"\\.tif$"</span>, full.names <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -220,7 +215,7 @@ on a common grid of 93 by 91 cells in geographic coordinates
 <span><span class="co">#&gt;  [7] "bio15.tif" "bio16.tif" "bio17.tif" "bio18.tif"</span></span></code></pre></div>
 <p>Load one of them, the actual evapotranspiration and interception
 layer:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">raster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/raster/man/raster.html" class="external-link">raster</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"AETI.tif"</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">r</span></span>
 <span><span class="co">#&gt; class      : RasterLayer </span></span>
@@ -299,12 +294,12 @@ the usual <code>ggplot2</code> grammar.</p>
 <p><code><a href="../reference/sdmApp_RasterPlot.html">sdmApp_RasterPlot()</a></code> samples the layer on a regular grid,
 so it stays fast on large rasters, and draws it with a terrain colour
 ramp.</p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_RasterPlot.html">sdmApp_RasterPlot</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span></code></pre></div>
 <p><img src="sdmApp_files/figure-html/raster-plot-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
 <p>Because the result is an ordinary <code>ggplot</code> object, you can
 adjust it:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_RasterPlot.html">sdmApp_RasterPlot</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu">ggplot2</span><span class="fu">::</span><span class="fu"><a href="https://ggplot2.tidyverse.org/reference/labs.html" class="external-link">labs</a></span><span class="op">(</span>subtitle <span class="op">=</span> <span class="st">"Niakhar, Senegal"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="sdmApp_files/figure-html/raster-plot-custom-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
@@ -315,7 +310,7 @@ adjust it:</p>
 <p><code><a href="../reference/sdmApp_PA.html">sdmApp_PA()</a></code> expects a binary raster and maps absence in
 red and presence in green. Here we threshold the AETI layer to build
 one.</p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">pa</span> <span class="op">&lt;-</span> <span class="va">r</span> <span class="op">&gt;</span> <span class="fl">4000</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">pa</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"AETI above 4000"</span></span>
 <span></span>
@@ -330,7 +325,7 @@ surface. <code><a href="../reference/sdmApp_TimesRasters.html">sdmApp_TimesRaste
 presence/absence surface, so that only the cells predicted as presence
 keep their probability. The name of the first raster is carried over to
 the result.</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">prob</span> <span class="op">&lt;-</span> <span class="va">r</span> <span class="op">/</span> <span class="fu">raster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/raster/man/cellStats.html" class="external-link">cellStats</a></span><span class="op">(</span><span class="va">r</span>, <span class="st">"max"</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prob</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"probability of occurrence"</span></span>
 <span></span>
@@ -343,10 +338,54 @@ the result.</p>
 <p>Every exported function validates its inputs, so a mistake fails
 early and with a readable message rather than deep inside
 <code>ggplot2</code>:</p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_TimesRasters.html">sdmApp_TimesRasters</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00; font-weight: bold;">Error</span><span style="font-weight: bold;">:</span></span></span>
 <span><span class="co">#&gt; <span style="color: #BBBB00;">!</span> 'x' and 'y' must both be Raster* objects (or both SpatRaster objects).</span></span></code></pre></div>
+</div>
+<div class="section level3">
+<h3 id="selecting-predictors-with-an-ecological-niche-factor-analysis">Selecting predictors with an ecological-niche factor analysis<a class="anchor" aria-label="anchor" href="#selecting-predictors-with-an-ecological-niche-factor-analysis"></a>
+</h3>
+<p>The ecological-niche factor analysis (ENFA, Hirzel et al., 2002)
+compares the conditions where the species occurs with those available in
+the whole study area. It summarises the difference along one axis of
+<em>marginality</em> (how far the species’ optimum is from the average
+conditions) and several axes of <em>specialization</em> (how much
+narrower the range of conditions used by the species is).
+<code><a href="../reference/sdmApp_enfa.html">sdmApp_enfa()</a></code> follows the formulation of Basille et al.
+(2008) and returns the same results as the <code>CENFA</code> package
+(Rinnan and Lawler, 2019).</p>
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1.tif"</span>, <span class="st">"bio12.tif"</span>, <span class="st">"Elev.tif"</span>, <span class="st">"CLYPPT.tif"</span>, <span class="st">"SNDPPT.tif"</span><span class="op">)</span>,</span>
+<span>  package <span class="op">=</span> <span class="st">"sdmApp"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">presence</span> <span class="op">&lt;-</span> <span class="va">occ</span><span class="op">[</span><span class="va">occ</span><span class="op">$</span><span class="va">Faidherbia.albida</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span><span class="op">)</span><span class="op">]</span></span>
+<span></span>
+<span><span class="va">enfa</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_enfa.html">sdmApp_enfa</a></span><span class="op">(</span><span class="va">env</span>, <span class="va">presence</span><span class="op">)</span></span>
+<span><span class="va">enfa</span></span>
+<span><span class="co">#&gt; Ecological-niche factor analysis</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Presence cells:    722 </span></span>
+<span><span class="co">#&gt; Marginality:       0.295 </span></span>
+<span><span class="co">#&gt; Specialization:    1.04 </span></span>
+<span><span class="co">#&gt; Significant factors (broken stick): 3 </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Coefficients:</span></span>
+<span><span class="co">#&gt;          Marg Spec1  Spec2  Spec3  Spec4</span></span>
+<span><span class="co">#&gt; bio1   -0.040 0.458 -0.132  0.357  0.079</span></span>
+<span><span class="co">#&gt; bio12   0.120 0.489 -0.458 -0.511 -0.205</span></span>
+<span><span class="co">#&gt; Elev   -0.100 0.649  0.419 -0.369 -0.212</span></span>
+<span><span class="co">#&gt; CLYPPT -0.149 0.215 -0.764  0.441 -0.776</span></span>
+<span><span class="co">#&gt; SNDPPT  0.197 0.288 -0.112  0.530 -0.552</span></span></code></pre></div>
+<p>Predictors with large absolute coefficients on the marginality
+(<code>Marg</code>) and on the first specialization factors drive the
+niche, and are good candidates for the models. The biplot shows the
+species habitat (grey) within the available habitat (white), with the
+predictors as arrows:</p>
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_enfa_plot.html">sdmApp_enfa_plot</a></span><span class="op">(</span><span class="va">enfa</span><span class="op">)</span></span></code></pre></div>
+<p><img src="sdmApp_files/figure-html/enfa-plot-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level3">
 <h3 id="exploring-spatial-cross-validation-folds">Exploring spatial cross-validation folds<a class="anchor" aria-label="anchor" href="#exploring-spatial-cross-validation-folds"></a>
@@ -357,7 +396,7 @@ estimates (Telford and Birks, 2009; Roberts et al., 2017).
 separated folds, and <code><a href="../reference/sdmApp_fold_Explorer.html">sdmApp_fold_Explorer()</a></code> draws the
 training and testing points of a chosen fold on top of a background
 raster.</p>
-<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv</span> <span class="op">&lt;-</span> <span class="fu">blockCV</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/blockCV/man/cv_spatial.html" class="external-link">cv_spatial</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">pa_data</span><span class="op">[</span><span class="st">"Faidherbia.albida"</span><span class="op">]</span>,</span>
 <span>  column <span class="op">=</span> <span class="st">"Faidherbia.albida"</span>,</span>
@@ -398,7 +437,7 @@ this step succeeds.</li>
 <li>
 <strong>Spatial Analysis</strong> covers predictor screening. You
 can inspect the correlation matrix between predictors, run an ecological
-niche factor analysis with <code>CENFA</code> to rank predictors by
+niche factor analysis (<code><a href="../reference/sdmApp_enfa.html">sdmApp_enfa()</a></code>) to rank predictors by
 their contribution to marginality and specialisation, estimate the range
 of spatial autocorrelation, and build spatial blocks for
 cross-validation.</li>
@@ -413,15 +452,15 @@ session, so the analysis can be rerun, version controlled and
 shared.</li>
 </ol>
 <p>A reasonable workflow is therefore: upload, drop strongly correlated
-predictors, select predictors with <code>CENFA</code>, choose a block
-size informed by the spatial autocorrelation range, generate folds, fit
-one or more models, compare them, then export both the maps and the R
+predictors, select predictors with the ENFA, choose a block size
+informed by the spatial autocorrelation range, generate folds, fit one
+or more models, compare them, then export both the maps and the R
 code.</p>
 </div>
 <div class="section level2">
 <h2 id="session-information">Session information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -471,6 +510,10 @@ code.</p>
 </h2>
 <p>Bahn, V., McGill, B.J. (2012). Testing the predictive performance of
 distribution models. <em>Oikos</em>, 122(3), 321-331.</p>
+<p>Basille, M., Calenge, C., Marboutin, E., Andersen, R., Gaillard,
+J.-M. (2008). Assessing habitat selection using multivariate statistics:
+some refinements of the ecological-niche factor analysis. <em>Ecological
+Modelling</em>, 211(1), 233-240. <a href="https://doi.org/10.1016/j.ecolmodel.2007.09.006" class="external-link">doi:10.1016/j.ecolmodel.2007.09.006</a></p>
 <p>Eklundh, L., Jonsson, P. (2011). <em>TIMESAT 3.0 Software
 Manual</em>. Lund University, Sweden.</p>
 <p>FAO (2020). <em>WaPOR database methodology</em>. Food and Agriculture
@@ -488,6 +531,9 @@ improve current predictions. <em>PLoS ONE</em>, 10(6), e0125814.</p>
 (2009). Real-time automatic interpolation of ambient gamma dose rates
 from the Dutch radioactivity monitoring network. <em>Computers and
 Geosciences</em>, 35(8), 1711-1721.</p>
+<p>Hirzel, A.H., Hausser, J., Chessel, D., Perrin, N. (2002).
+Ecological-niche factor analysis: how to compute habitat-suitability
+maps without absence data? <em>Ecology</em>, 83(7), 2027-2036.</p>
 <p>Ndao, B., Leroux, L., Diouf, A.A., Soti, V., Sambou, B. (2019). A
 remote sensing based approach for optimizing sampling strategies in crop
 monitoring and crop yield estimation studies. In: Wade, S. (Ed.),

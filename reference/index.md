@@ -16,6 +16,17 @@ Plot rasters and presence/absence surfaces.
 - [`sdmApp_TimesRasters()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_TimesRasters.md)
   : Mask a probability-of-occurrence map with a presence/absence map
 
+## Ecological-niche factor analysis
+
+Select predictors from the species’ marginality and specialization.
+
+- [`sdmApp_enfa()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_enfa.md)
+  : Ecological-niche factor analysis (ENFA)
+- [`sdmApp_enfa_plot()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_enfa_plot.md)
+  : Plot an ecological-niche factor analysis
+- [`sdmApp_broken_stick()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_broken_stick.md)
+  : Broken-stick rule
+
 ## Cross-validation
 
 - [`sdmApp_fold_Explorer()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fold_Explorer.md)
