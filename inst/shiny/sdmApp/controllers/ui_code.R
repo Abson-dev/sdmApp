@@ -17,6 +17,46 @@ current_code <- reactive({
       ""
     )
   }
+  src <- env_state$source
+  if (!is.null(src) && identical(src$type, "worldclim")) {
+    lines <- c(
+      lines,
+      "# Environmental variables: WorldClim 2.1 bioclimatic variables",
+      sprintf(
+        paste0(
+          "env <- geodata::worldclim_global(var = \"bio\", res = %s, ",
+          "path = tempdir())"
+        ),
+        src$res
+      ),
+      sprintf(
+        "env <- terra::crop(env, terra::ext(%s))",
+        paste(deparse(round(src$extent, 4)), collapse = "")
+      ),
+      "names(env) <- paste0(\"bio\", 1:19)",
+      ""
+    )
+  }
+  occ_src <- occ_state$source
+  if (!is.null(occ_src) && identical(occ_src$type, "gbif")) {
+    lines <- c(
+      lines,
+      "# Species occurrences: presences from GBIF",
+      sprintf(
+        paste0(
+          "gbif <- rgbif::occ_data(scientificName = %s, ",
+          "hasCoordinate = TRUE, limit = %s)"
+        ),
+        dQuote(occ_src$species, FALSE), occ_src$limit
+      ),
+      sprintf(
+        "# sdmApp then added %s random background points (absences) drawn",
+        occ_src$background
+      ),
+      "# from the raster cells without presence.",
+      ""
+    )
+  }
   if (!is.null(occ_state$path)) {
     lines <- c(
       lines,

@@ -35,13 +35,25 @@ CRAN, install it from GitHub (see below).
 
 ## Main features
 
-* Upload data (raster predictors and species occurrence files)
-* View the correlation between raster predictors
+* Upload data (raster predictors and species occurrence files), or download
+  them: occurrences from [GBIF](https://www.gbif.org) (with background
+  points) and bioclimatic variables from
+  [WorldClim 2.1](https://www.worldclim.org), current and CMIP6 future
+* View the correlation between raster predictors and screen collinear ones
+  with variance inflation factors (`sdmApp_vif()`)
 * Select species predictors with an ecological-niche factor analysis
   (`sdmApp_enfa()`, Hirzel et al. 2002), which reproduces `CENFA` results
 * Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
-* Fit species distribution models with or without a spatial blocking strategy
+* Fit seven species distribution models with random or spatial-block
+  cross-validation, evaluated on every fold with the AUC, the true skill
+  statistic (`sdmApp_tss()`) and the presence-only Boyce index
+  (`sdmApp_boyce()`)
+* Combine the models into an ensemble weighted by their cross-validated AUC
+  or TSS
+* Project models and ensembles to future climates, with change and
+  range-change maps, and flag novel conditions with a MESS map
+  (`sdmApp_mess()`)
 * Export results
 * Stay reproducible by downloading the underlying R code from `sdmApp`
 

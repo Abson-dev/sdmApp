@@ -1,9 +1,13 @@
-# Modeling tab: one sdm_model module per method, plus the left-hand menu.
+# Modeling tab: one sdm_model module per method, the ensemble page, and the
+# left-hand menu.
 
 model_methods <- sdm_methods()
 model_items <- data.frame(
-  label = model_methods$label,
-  header = ifelse(duplicated(model_methods$group), NA, model_methods$group)
+  label = c(model_methods$label, "Ensemble"),
+  header = c(
+    ifelse(duplicated(model_methods$group), NA, model_methods$group),
+    "Combining model predictions"
+  )
 )
 
 register_menu("btn_models_", nrow(model_items), "models")
@@ -18,7 +22,8 @@ model_fits <- lapply(model_methods$id, function(method) {
     occ = occ_sf,
     species = species,
     spatial_cv = spatial_folds,
-    draw_enfa = draw_enfa
+    draw_enfa = draw_enfa,
+    future_env = future_env
   )
 })
 names(model_fits) <- model_methods$id
@@ -29,6 +34,9 @@ output$ui_models_sidebar_left <- renderUI({
 
 output$ui_models_main <- renderUI({
   i <- as.integer(sub("btn_models_", "", ui_state$models))
+  if (i > nrow(model_methods)) {
+    return(uiOutput("ui_ensemble"))
+  }
   sdm_model_ui(model_methods$id[[i]], model_methods$id[[i]], names(env()))
 })
 

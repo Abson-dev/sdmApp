@@ -32,6 +32,16 @@ reference:
       - sdmApp_enfa
       - sdmApp_enfa_plot
       - sdmApp_broken_stick
+  - title: Model evaluation and predictor screening
+    desc: >
+      Evaluate models with presence/absence (TSS) or presence-only (Boyce)
+      data, screen collinear predictors, and flag novel conditions when
+      projecting.
+    contents:
+      - sdmApp_tss
+      - sdmApp_boyce
+      - sdmApp_vif
+      - sdmApp_mess
   - title: Cross-validation
     contents:
       - sdmApp_fold_Explorer

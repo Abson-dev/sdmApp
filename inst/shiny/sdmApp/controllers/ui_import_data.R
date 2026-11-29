@@ -1,11 +1,5 @@
 # Data Upload tab: environmental rasters and species occurrences.
 
-file_roots <- c(
-  Examples = example_data_dir,
-  Home = normalizePath("~", winslash = "/", mustWork = FALSE),
-  shinyFiles::getVolumes()()
-)
-
 shinyFiles::shinyFileChoose(input, "envfiles",
   session = session,
   roots = file_roots, filetypes = raster_file_types()
@@ -52,6 +46,7 @@ observeEvent(input$load_env, {
   output$env_error <- renderUI(NULL)
   env_state$env <- env
   env_state$paths <- paths
+  env_state$source <- list(type = "files")
   updateSelectInput(session, "layer", choices = names(env))
 })
 
@@ -158,6 +153,7 @@ observeEvent(input$load_occ, {
   }
   occ_state$table <- x
   occ_state$path <- selected_occ()$path
+  occ_state$source <- list(type = "file")
   occ_state$lon <- input$Xcol
   occ_state$lat <- input$Ycol
   occ_state$species <- input$Pcol
@@ -296,6 +292,7 @@ output$ui_import_data <- renderUI({
       ),
       sidebarPanel(width = 3, h4("Change aesthetics"), aesthetics_panel)
     ),
+    download_data_panel,
     fluidRow(
       sidebarPanel(
         width = 3,

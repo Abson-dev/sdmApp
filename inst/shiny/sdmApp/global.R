@@ -6,6 +6,7 @@
 library(shiny)
 
 source("helpers.R", local = TRUE)
+source(file.path("modules", "projection.R"), local = TRUE)
 source(file.path("modules", "sdm_model.R"), local = TRUE)
 
 # sdmApp() sets these shiny options before sourcing this file. When the app
