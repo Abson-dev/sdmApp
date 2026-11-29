@@ -17,7 +17,7 @@
 `sdmApp` is an R package containing a Shiny application that lets non-expert
 R users model species distribution. It brings a reproducible workflow for
 species distribution modeling into a single, user friendly environment.
-`sdmApp` takes raster data (in any format supported by the `raster` package)
+`sdmApp` takes raster data (in any format supported by the `terra` package)
 and species occurrence data (several formats supported) as input, and
 provides an interactive graphical user interface (GUI).
 
@@ -28,15 +28,17 @@ provides an interactive graphical user interface (GUI).
 earlier archival on 2021-07-06 caused by its dependency on `CENFA`, which
 had itself been archived.
 
-Install from GitHub instead (see below). Work to return the package to CRAN
-is tracked in the issue queue: the main blockers were the retirement of
-`rgdal` and `rgeos` in October 2023 and the archival of `CENFA` in July 2023.
+Both blockers are now resolved: `sdmApp` no longer depends on `rgdal` or
+`rgeos` (retired in October 2023), and it computes the ecological-niche
+factor analysis itself instead of relying on `CENFA`. Until it is back on
+CRAN, install it from GitHub (see below).
 
 ## Main features
 
 * Upload data (raster predictors and species occurrence files)
 * View the correlation between raster predictors
-* Use [CENFA](https://github.com/rinnan/CENFA) to select species predictors
+* Select species predictors with an ecological-niche factor analysis
+  (`sdmApp_enfa()`, Hirzel et al. 2002), which reproduces `CENFA` results
 * Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
 * Fit species distribution models with or without a spatial blocking strategy
@@ -52,13 +54,9 @@ raster and species occurrence data have been uploaded.
 ### System requirements
 
 `sdmApp` exposes the MaxEnt model, which uses a Java implementation. To use
-MaxEnt you need:
-
-* the **Java JDK** (>= 8) installed;
-* the **rJava** package installed;
-* the **maxent.jar** file copied into the correct folder, that is the `java`
-  directory of the `dismo` package. You can locate it with
-  `system.file("java", package = "dismo")`.
+MaxEnt you need a **Java JDK** (>= 8) and the **rJava** package. Recent
+versions of `dismo` ship the `maxent.jar` file, so it no longer needs to be
+copied by hand.
 
 Everything else in `sdmApp` works without Java.
 
@@ -66,11 +64,6 @@ Everything else in `sdmApp` works without Java.
 
 ```r
 # install.packages("remotes")
-
-# CENFA is not on CRAN and must be installed from GitHub first
-remotes::install_github("rinnan/CENFA")
-
-# then sdmApp itself
 remotes::install_github("Abson-dev/sdmApp", dependencies = TRUE)
 ```
 
@@ -166,9 +159,9 @@ generated R code.
 * **rgdal and rgeos.** Both were archived from CRAN on 2023-10-16. `sdmApp`
   no longer depends on them; recent `raster` reaches GDAL, GEOS and PROJ
   through `terra`.
-* **raster, terra and sp.** The mapping helpers accept both `raster`
-  objects and `terra` `SpatRaster` objects. A full migration of the shiny
-  interface from `raster`/`sp` to `terra`/`sf` is planned.
+* **raster, terra and sp.** The shiny interface works on `terra` rasters and
+  `sf` points throughout. The exported functions accept both `raster` and
+  `terra` objects.
 
 ## Citation
 

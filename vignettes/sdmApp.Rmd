@@ -31,7 +31,7 @@ knitr::opts_chunk$set(
 `sdmApp` is an R package containing a Shiny application that lets non-expert
 R users model species distribution. It brings a reproducible workflow for
 species distribution modeling into a single, user friendly environment.
-`sdmApp` takes raster data (in any format supported by the `raster` package)
+`sdmApp` takes raster data (in any format supported by the `terra` package)
 and species occurrence data (several formats supported) as input, and
 provides an interactive graphical user interface (GUI).
 
@@ -44,7 +44,7 @@ The main features of the GUI are:
 
 * uploading data (raster predictors and species occurrence files);
 * viewing the correlation between raster predictors;
-* using [CENFA](https://github.com/rinnan/CENFA) to select species predictors;
+* selecting species predictors with an ecological-niche factor analysis;
 * applying spatial blocking for cross-validation, based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package;
 * fitting species distribution models with or without a spatial blocking
@@ -58,22 +58,16 @@ raster and species occurrence data have been uploaded.
 
 # Installation
 
-`sdmApp` is not currently on CRAN, so install it from GitHub. `CENFA` is
-also off CRAN and must be installed first.
+`sdmApp` is not currently on CRAN, so install it from GitHub.
 
 ```{r install, eval = FALSE}
 # install.packages("remotes")
-remotes::install_github("rinnan/CENFA")
 remotes::install_github("Abson-dev/sdmApp", dependencies = TRUE)
 ```
 
-To use the MaxEnt model you additionally need a Java JDK (>= 8), the `rJava`
-package, and the `maxent.jar` file placed in the `java` directory of the
-`dismo` package, which you can locate with:
-
-```{r maxent-path, eval = FALSE}
-system.file("java", package = "dismo")
-```
+To use the MaxEnt model you additionally need a Java JDK (>= 8) and the
+`rJava` package. Recent versions of `dismo` ship the `maxent.jar` file
+themselves.
 
 Everything shown in this vignette works without Java.
 
@@ -275,6 +269,37 @@ with a readable message rather than deep inside `ggplot2`:
 sdmApp_TimesRasters(1, 2)
 ```
 
+## Selecting predictors with an ecological-niche factor analysis
+
+The ecological-niche factor analysis (ENFA, Hirzel et al., 2002) compares
+the conditions where the species occurs with those available in the whole
+study area. It summarises the difference along one axis of *marginality*
+(how far the species' optimum is from the average conditions) and several
+axes of *specialization* (how much narrower the range of conditions used by
+the species is). `sdmApp_enfa()` follows the formulation of Basille et al.
+(2008) and returns the same results as the `CENFA` package (Rinnan and
+Lawler, 2019).
+
+```{r enfa}
+env <- terra::rast(system.file("extdata",
+  c("bio1.tif", "bio12.tif", "Elev.tif", "CLYPPT.tif", "SNDPPT.tif"),
+  package = "sdmApp"
+))
+presence <- occ[occ$Faidherbia.albida == 1, c("X_WGS84", "Y_WGS84")]
+
+enfa <- sdmApp_enfa(env, presence)
+enfa
+```
+
+Predictors with large absolute coefficients on the marginality (`Marg`)
+and on the first specialization factors drive the niche, and are good
+candidates for the models. The biplot shows the species habitat (grey)
+within the available habitat (white), with the predictors as arrows:
+
+```{r enfa-plot, fig.width = 6, fig.height = 5}
+sdmApp_enfa_plot(enfa)
+```
+
 ## Exploring spatial cross-validation folds
 
 Random splits of spatially structured data give over-optimistic error
@@ -316,7 +341,7 @@ The navigation bar exposes five tabs, which are meant to be visited in order.
    Nothing else in the interface is populated until this step succeeds.
 3. **Spatial Analysis** covers predictor screening. You can inspect the
    correlation matrix between predictors, run an ecological niche factor
-   analysis with `CENFA` to rank predictors by their contribution to
+   analysis (`sdmApp_enfa()`) to rank predictors by their contribution to
    marginality and specialisation, estimate the range of spatial
    autocorrelation, and build spatial blocks for cross-validation.
 4. **Modeling** fits the models. Bioclim, Domain, Mahalanobis, GLM, MaxEnt,
@@ -327,7 +352,7 @@ The navigation bar exposes five tabs, which are meant to be visited in order.
    analysis can be rerun, version controlled and shared.
 
 A reasonable workflow is therefore: upload, drop strongly correlated
-predictors, select predictors with `CENFA`, choose a block size informed by
+predictors, select predictors with the ENFA, choose a block size informed by
 the spatial autocorrelation range, generate folds, fit one or more models,
 compare them, then export both the maps and the R code.
 
@@ -341,6 +366,12 @@ sessionInfo()
 
 Bahn, V., McGill, B.J. (2012). Testing the predictive performance of
 distribution models. *Oikos*, 122(3), 321-331.
+
+Basille, M., Calenge, C., Marboutin, E., Andersen, R., Gaillard, J.-M.
+(2008). Assessing habitat selection using multivariate statistics: some
+refinements of the ecological-niche factor analysis. *Ecological
+Modelling*, 211(1), 233-240.
+[doi:10.1016/j.ecolmodel.2007.09.006](https://doi.org/10.1016/j.ecolmodel.2007.09.006)
 
 Eklundh, L., Jonsson, P. (2011). *TIMESAT 3.0 Software Manual*. Lund
 University, Sweden.
@@ -364,6 +395,10 @@ Hiemstra, P.H., Pebesma, E.J., Twenhofel, C.J., Heuvelink, G.B. (2009).
 Real-time automatic interpolation of ambient gamma dose rates from the Dutch
 radioactivity monitoring network. *Computers and Geosciences*, 35(8),
 1711-1721.
+
+Hirzel, A.H., Hausser, J., Chessel, D., Perrin, N. (2002). Ecological-niche
+factor analysis: how to compute habitat-suitability maps without absence
+data? *Ecology*, 83(7), 2027-2036.
 
 Ndao, B., Leroux, L., Diouf, A.A., Soti, V., Sambou, B. (2019). A remote
 sensing based approach for optimizing sampling strategies in crop monitoring

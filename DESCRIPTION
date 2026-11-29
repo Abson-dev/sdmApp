@@ -25,44 +25,35 @@ Imports:
     cowplot (>= 1.1.1),
     ggplot2 (>= 3.4.0),
     grDevices,
+    grid,
     raster (>= 3.6.3),
     sf (>= 1.0.0),
     shiny (>= 0.12.2),
     stats,
+    terra (>= 1.7-0),
     utils
 Suggests:
     automap (>= 1.0-14),
     blockCV (>= 3.0.0),
     covr,
-    data.table,
     dismo (>= 1.0.12),
-    dplyr (>= 1.0.3),
     DT,
     ggcorrplot (>= 0.1.3),
     haven (>= 2.3.1),
+    highr,
     kernlab (>= 0.9-29),
     knitr,
     randomForest (>= 4.6.10),
     readxl (>= 1.3.1),
-    rhandsontable (>= 0.3.7),
     rJava (>= 0.9-13),
     rmarkdown,
-    shinyBS (>= 0.61),
-    shinydashboard,
     shinyFiles (>= 0.7.0),
-    sp (>= 1.6.0),
-    SSDM (>= 0.2.8),
-    stringr,
-    terra,
-    testthat (>= 3.0.0),
-    tidyr (>= 1.1.2)
-Remotes:
-    rinnan/CENFA
+    testthat (>= 3.0.0)
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-US
 LazyData: no
 Roxygen: list(markdown = TRUE)
-SystemRequirements: Java (>= 8)
+SystemRequirements: Java (>= 8), optional, for the MaxEnt model
 Config/roxygen2/version: 8.0.0

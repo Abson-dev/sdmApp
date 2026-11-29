@@ -26,6 +26,12 @@ reference:
       - sdmApp_RasterPlot
       - sdmApp_PA
       - sdmApp_TimesRasters
+  - title: Ecological-niche factor analysis
+    desc: Select predictors from the species' marginality and specialization.
+    contents:
+      - sdmApp_enfa
+      - sdmApp_enfa_plot
+      - sdmApp_broken_stick
   - title: Cross-validation
     contents:
       - sdmApp_fold_Explorer
