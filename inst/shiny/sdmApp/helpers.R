@@ -1,10 +1,7 @@
 # Pure helper functions used by the sdmApp shiny interface.
 #
 # Everything here works on terra (SpatRaster) and sf objects and has no
-# dependency on shiny, so it can be unit tested from tests/testthat. The
-# only place that still converts to raster/sp is env_as_raster() and
-# presence_as_spatial(), because the CENFA package only accepts those
-# classes.
+# dependency on shiny, so it can be unit tested from tests/testthat.
 
 # The tidy-evaluation pronoun used inside ggplot2::aes(). Binding it here
 # lets static checkers see it; aes() still treats the bare `.data` symbol as
@@ -197,15 +194,6 @@ correlation_matrix <- function(env) {
 correlation_pvalues <- function(env, occ, species) {
   vals <- extract_predictors(env, occ, species)
   ggcorrplot::cor_pmat(vals[names(env)])
-}
-
-# CENFA only accepts raster and sp objects: convert at the boundary.
-env_as_raster <- function(env) {
-  raster::stack(env)
-}
-
-presence_as_spatial <- function(occ, species) {
-  sf::as_Spatial(occ[occ[[species]] == 1, ])
 }
 
 fold_summary <- function(cv) {

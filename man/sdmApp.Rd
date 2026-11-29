@@ -45,7 +45,8 @@ species distribution through a reproducible, point-and-click workflow.
 \details{
 The interface works on \pkg{terra} rasters and \pkg{sf} points and
 relies on a number of modelling engines (\pkg{dismo},
-\pkg{randomForest}, \pkg{kernlab}, \pkg{blockCV} and \pkg{CENFA}).
+\pkg{randomForest}, \pkg{kernlab} and \pkg{blockCV}); the
+ecological-niche factor analysis is computed by \code{\link[=sdmApp_enfa]{sdmApp_enfa()}}.
 Those packages are listed under \code{Suggests} to keep the installation
 footprint small; \code{\link[=sdmApp]{sdmApp()}} checks that they are available and returns an
 informative error listing anything missing. \pkg{rJava} (and Java) is

@@ -1,17 +1,42 @@
-# Spatial Analysis > Ecological-niche factor analysis (ENFA).
+# Spatial Analysis > Ecological-niche factor analysis (ENFA), computed with
+# sdmApp::sdmApp_enfa().
 
 enfa_axis <- reactive({
-  n <- enfa()$n_factors
-  if (n > 1 && !is.null(input$number_spec)) as.numeric(input$number_spec) else 2
+  if (is.null(input$number_spec)) 2 else as.integer(input$number_spec)
 })
 
-marg_spec <- reactive({
-  data.frame(enfa()$fit@co)
-})
-
-output$enfa_scatter <- renderPlot({
+enfa_plot <- reactive({
   draw_enfa(yax = enfa_axis())
 })
+
+# Coefficients of each predictor on each factor, with the eigenvalues
+# (share of the specialization they carry) as a last row.
+marg_spec <- reactive({
+  e <- enfa()
+  rbind(as.data.frame(e$co), Eigenvalue = e$sf)
+})
+
+output$enfa_summary <- renderUI({
+  e <- enfa()
+  tags$ul(
+    tags$li(
+      "Marginality:", code(round(e$marginality, 3)),
+      "(values above 1 mean the species uses conditions clearly different",
+      "from the average of the study area)."
+    ),
+    tags$li(
+      "Specialization:", code(round(e$specialization, 3)),
+      "(values above 1 mean the species uses a narrower range of",
+      "conditions than available)."
+    ),
+    tags$li(
+      "Significant factors (broken-stick rule):", code(e$n_significant),
+      "- computed on", e$n_presence_cells, "presence cells."
+    )
+  )
+})
+
+output$enfa_scatter <- renderPlot(enfa_plot())
 
 output$marg <- DT::renderDataTable({
   DT::datatable(round(marg_spec(), 4),
@@ -20,11 +45,8 @@ output$marg <- DT::renderDataTable({
 })
 
 output$download_enfa_scatter <- downloadHandler(
-  filename = function() "ENFA.png",
-  content = function(file) {
-    yax <- enfa_axis()
-    save_plot(file, function() draw_enfa(yax = yax))
-  }
+  filename = function() paste0("ENFA_Marg_Spec", enfa_axis() - 1, ".png"),
+  content = function(file) save_plot(file, enfa_plot())
 )
 
 output$download_Marg_Spec <- downloadHandler(
@@ -33,7 +55,9 @@ output$download_Marg_Spec <- downloadHandler(
 )
 
 output$ui_enfa <- renderUI({
-  n <- enfa()$n_factors
+  e <- enfa()
+  k <- ncol(e$co)
+  axes <- stats::setNames(2:k, colnames(e$co)[-1])
   fluidRow(
     column(12, h4("Ecological Niche Factor Analysis"), p(
       "Ecological-niche factor analysis (ENFA, Hirzel et al., 2002) relies",
@@ -45,15 +69,18 @@ output$ui_enfa <- renderUI({
       type = "tabs",
       tabPanel(
         "ENFA",
-        p("Number of significant specialization factors:", code(n)),
-        if (n > 1) {
-          selectInput("number_spec", "Specialization axis to plot", 2:n)
-        },
+        uiOutput("enfa_summary"),
+        selectInput("number_spec", "Specialization axis to plot", axes),
         downloadButton("download_enfa_scatter", "Download"),
         plotOutput("enfa_scatter")
       ),
       tabPanel(
         "Marginality and specialization",
+        p(
+          "Coefficients of the predictors on the marginality (Marg) and",
+          "specialization (Spec) factors. Predictors with large absolute",
+          "coefficients drive the species' niche."
+        ),
         downloadButton("download_Marg_Spec", "Download"),
         DT::dataTableOutput("marg")
       )

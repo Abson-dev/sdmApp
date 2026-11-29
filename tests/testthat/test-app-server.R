@@ -44,7 +44,9 @@ test_that("the shiny app runs a full analysis", {
 
     # Spatial analysis.
     expect_equal(dim(cor_matrix()), c(3L, 3L))
-    expect_gte(enfa()$n_factors, 1)
+    expect_s3_class(enfa(), "sdmApp_enfa")
+    expect_s3_class(enfa_plot(), "ggplot")
+    expect_identical(colnames(marg_spec()), colnames(enfa()$co))
     session$setInputs(
       block_size = 3000, number_fold = 3, allocation_fold = "random",
       test_fold = 1, block_button = 1

@@ -37,29 +37,19 @@ function(input, output, session) {
     !is.null(env_state$env) && !is.null(occ_state$species)
   })
 
-  # Ecological-niche factor analysis (CENFA works on raster/sp objects).
+  # Ecological-niche factor analysis on the presences.
   enfa <- reactive({
     req(has_data())
-    withProgress(message = "Ecological-niche factor analysis", {
-      env_raster <- env_as_raster(env())
-      fit <- CENFA::enfa(
-        x = env_raster,
-        s.dat = presence_as_spatial(occ_sf(), species()),
-        field = species()
-      )
-      list(
-        fit = fit,
-        glc = CENFA::GLcenfa(x = env_raster),
-        n_factors = CENFA::brStick(CENFA::s.factor(fit))
-      )
-    })
+    occ <- occ_sf()
+    withProgress(
+      message = "Ecological-niche factor analysis",
+      sdmApp::sdmApp_enfa(env(), occ[occ[[species()]] == 1, ])
+    )
   })
 
+  # ENFA biplot (a ggplot): marginality against specialization axis `yax`.
   draw_enfa <- function(yax = 2) {
-    e <- enfa()
-    CENFA::scatter(
-      x = e$fit, y = e$glc, n = terra::nlyr(env()), p = 1, yax = yax
-    )
+    sdmApp::sdmApp_enfa_plot(enfa(), yax = yax, n = terra::nlyr(env()))
   }
 
   # Shared UI helpers ---------------------------------------------------------

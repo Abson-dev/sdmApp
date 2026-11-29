@@ -121,7 +121,7 @@ sdm_model_ui <- function(id, method, layer_names) {
 #   occ:          reactive returning the occurrence sf object.
 #   species:      reactive returning the species column name.
 #   spatial_cv:   reactive returning a blockCV cv_spatial object or NULL.
-#   draw_enfa:    function drawing the ENFA scatter plot.
+#   draw_enfa:    function returning the ENFA biplot (a ggplot).
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
                              draw_enfa) {
   shiny::moduleServer(id, function(input, output, session) {

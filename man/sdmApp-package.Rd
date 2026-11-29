@@ -8,8 +8,9 @@
 sdmApp provides a 'shiny' graphical user interface that lets non-expert
 R users build species distribution models through a reproducible
 workflow: uploading raster predictors and species occurrence data,
-inspecting predictor correlation, selecting predictors with
-\pkg{CENFA}, applying spatial block cross-validation with \pkg{blockCV},
+inspecting predictor correlation, selecting predictors with an
+ecological-niche factor analysis (\code{\link[=sdmApp_enfa]{sdmApp_enfa()}}), applying spatial
+block cross-validation with \pkg{blockCV},
 fitting a range of models, and exporting results together with the
 underlying R code.
 }

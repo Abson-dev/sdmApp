@@ -5,7 +5,8 @@
 #'
 #' The interface works on \pkg{terra} rasters and \pkg{sf} points and
 #' relies on a number of modelling engines (\pkg{dismo},
-#' \pkg{randomForest}, \pkg{kernlab}, \pkg{blockCV} and \pkg{CENFA}).
+#' \pkg{randomForest}, \pkg{kernlab} and \pkg{blockCV}); the
+#' ecological-niche factor analysis is computed by [sdmApp_enfa()].
 #' Those packages are listed under `Suggests` to keep the installation
 #' footprint small; [sdmApp()] checks that they are available and returns an
 #' informative error listing anything missing. \pkg{rJava} (and Java) is
@@ -124,7 +125,7 @@ sdmApp <- function(maxRequestSize = 50, debug = FALSE, theme = "IHSN",
   # reports a clear error in the interface when Java is unavailable.
   needed <- c(
     "shinyFiles", "DT", "ggcorrplot", "haven", "readxl", "highr", "terra",
-    "sp", "blockCV", "automap", "CENFA", "dismo", "randomForest", "kernlab"
+    "blockCV", "automap", "dismo", "randomForest", "kernlab"
   )
   installed <- vapply(needed, requireNamespace, logical(1), quietly = TRUE)
   missing <- needed[!installed]

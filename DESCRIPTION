@@ -25,15 +25,16 @@ Imports:
     cowplot (>= 1.1.1),
     ggplot2 (>= 3.4.0),
     grDevices,
+    grid,
     raster (>= 3.6.3),
     sf (>= 1.0.0),
     shiny (>= 0.12.2),
     stats,
+    terra (>= 1.7-0),
     utils
 Suggests:
     automap (>= 1.0-14),
     blockCV (>= 3.0.0),
-    CENFA,
     covr,
     dismo (>= 1.0.12),
     DT,
@@ -47,11 +48,7 @@ Suggests:
     rJava (>= 0.9-13),
     rmarkdown,
     shinyFiles (>= 0.7.0),
-    sp (>= 1.6.0),
-    terra (>= 1.7-0),
     testthat (>= 3.0.0)
-Remotes:
-    rinnan/CENFA
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8

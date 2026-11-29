@@ -28,15 +28,17 @@ provides an interactive graphical user interface (GUI).
 earlier archival on 2021-07-06 caused by its dependency on `CENFA`, which
 had itself been archived.
 
-Install from GitHub instead (see below). Work to return the package to CRAN
-is tracked in the issue queue: the main blockers were the retirement of
-`rgdal` and `rgeos` in October 2023 and the archival of `CENFA` in July 2023.
+Both blockers are now resolved: `sdmApp` no longer depends on `rgdal` or
+`rgeos` (retired in October 2023), and it computes the ecological-niche
+factor analysis itself instead of relying on `CENFA`. Until it is back on
+CRAN, install it from GitHub (see below).
 
 ## Main features
 
 * Upload data (raster predictors and species occurrence files)
 * View the correlation between raster predictors
-* Use [CENFA](https://github.com/rinnan/CENFA) to select species predictors
+* Select species predictors with an ecological-niche factor analysis
+  (`sdmApp_enfa()`, Hirzel et al. 2002), which reproduces `CENFA` results
 * Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
 * Fit species distribution models with or without a spatial blocking strategy
@@ -62,11 +64,6 @@ Everything else in `sdmApp` works without Java.
 
 ```r
 # install.packages("remotes")
-
-# CENFA is not on CRAN and must be installed from GitHub first
-remotes::install_github("rinnan/CENFA")
-
-# then sdmApp itself
 remotes::install_github("Abson-dev/sdmApp", dependencies = TRUE)
 ```
 
@@ -163,9 +160,8 @@ generated R code.
   no longer depends on them; recent `raster` reaches GDAL, GEOS and PROJ
   through `terra`.
 * **raster, terra and sp.** The shiny interface works on `terra` rasters and
-  `sf` points; it only converts to `raster`/`sp` when calling `CENFA`, which
-  does not support the newer classes. The exported mapping helpers accept
-  both `raster` and `terra` objects.
+  `sf` points throughout. The exported functions accept both `raster` and
+  `terra` objects.
 
 ## Citation
 
