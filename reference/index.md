@@ -27,6 +27,13 @@ Select predictors from the species’ marginality and specialization.
 - [`sdmApp_broken_stick()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_broken_stick.md)
   : Broken-stick rule
 
+## Occurrence data
+
+Reduce sampling bias in occurrence records.
+
+- [`sdmApp_thin()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_thin.md)
+  : Spatial thinning of occurrence records
+
 ## Model evaluation and predictor screening
 
 Evaluate models with presence/absence (TSS) or presence-only (Boyce)

@@ -31,14 +31,22 @@ on CRAN, install it from GitHub (see below).
 - Select species predictors with an ecological-niche factor analysis
   ([`sdmApp_enfa()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_enfa.md),
   Hirzel et al. 2002), which reproduces `CENFA` results
+- Thin clustered occurrences to reduce sampling bias
+  ([`sdmApp_thin()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_thin.md),
+  the `spThin` algorithm)
 - Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
-- Fit seven species distribution models with random or spatial-block
+- Fit nine species distribution models (Bioclim, Domain, Mahalanobis,
+  GLM, MaxEnt with Java or Java-free through `maxnet`, boosted
+  regression trees, random forest and SVM) with random or spatial-block
   cross-validation, evaluated on every fold with the AUC, the true skill
   statistic
   ([`sdmApp_tss()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tss.md))
   and the presence-only Boyce index
   ([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md))
+- Interpret every model and ensemble with response curves and a
+  permutation importance of the predictors that is comparable across
+  algorithms
 - Combine the models into an ensemble weighted by their cross-validated
   AUC or TSS
 - Project models and ensembles to future climates, with change and
@@ -56,10 +64,11 @@ uploaded.
 
 ### System requirements
 
-`sdmApp` exposes the MaxEnt model, which uses a Java implementation. To
-use MaxEnt you need a **Java JDK** (\>= 8) and the **rJava** package.
-Recent versions of `dismo` ship the `maxent.jar` file, so it no longer
-needs to be copied by hand.
+`sdmApp` offers MaxEnt in two versions. The original Java implementation
+needs a **Java JDK** (\>= 8) and the **rJava** package; recent versions
+of `dismo` ship the `maxent.jar` file, so it no longer needs to be
+copied by hand. The `maxnet` version (Phillips et al. 2017) needs no
+Java.
 
 Everything else in `sdmApp` works without Java.
 

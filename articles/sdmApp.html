@@ -105,9 +105,10 @@ GitHub.</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># install.packages("remotes")</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu">install_github</span><span class="op">(</span><span class="st">"Abson-dev/sdmApp"</span>, dependencies <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
-<p>To use the MaxEnt model you additionally need a Java JDK (&gt;= 8)
-and the <code>rJava</code> package. Recent versions of
-<code>dismo</code> ship the <code>maxent.jar</code> file themselves.</p>
+<p>To use the Java MaxEnt model you additionally need a Java JDK (&gt;=
+8) and the <code>rJava</code> package. Recent versions of
+<code>dismo</code> ship the <code>maxent.jar</code> file themselves. The
+<code>maxnet</code> version of MaxEnt needs no Java.</p>
 <p>Everything shown in this vignette works without Java.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/Abson-dev/sdmApp" class="external-link">sdmApp</a></span><span class="op">)</span></span></code></pre></div>
@@ -373,11 +374,11 @@ narrower the range of conditions used by the species is).
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;          Marg Spec1  Spec2  Spec3  Spec4</span></span>
-<span><span class="co">#&gt; bio1   -0.040 0.458 -0.132  0.357 -0.079</span></span>
-<span><span class="co">#&gt; bio12   0.120 0.489 -0.458 -0.511  0.205</span></span>
-<span><span class="co">#&gt; Elev   -0.100 0.649  0.419 -0.369  0.212</span></span>
-<span><span class="co">#&gt; CLYPPT -0.149 0.215 -0.764  0.441  0.776</span></span>
-<span><span class="co">#&gt; SNDPPT  0.197 0.288 -0.112  0.530  0.552</span></span></code></pre></div>
+<span><span class="co">#&gt; bio1   -0.040 0.458 -0.132  0.357  0.079</span></span>
+<span><span class="co">#&gt; bio12   0.120 0.489 -0.458 -0.511 -0.205</span></span>
+<span><span class="co">#&gt; Elev   -0.100 0.649  0.419 -0.369 -0.212</span></span>
+<span><span class="co">#&gt; CLYPPT -0.149 0.215 -0.764  0.441 -0.776</span></span>
+<span><span class="co">#&gt; SNDPPT  0.197 0.288 -0.112  0.530 -0.552</span></span></code></pre></div>
 <p>Predictors with large absolute coefficients on the marginality
 (<code>Marg</code>) and on the first specialization factors drive the
 niche, and are good candidates for the models. The biplot shows the
@@ -388,6 +389,23 @@ predictors as arrows:</p>
 <p><img src="sdmApp_files/figure-html/enfa-plot-1.png" class="r-plt" alt="" width="576" style="display: block; margin: auto;"></p>
 </div>
 <div class="section level3">
+<h3 id="thinning-clustered-occurrences">Thinning clustered occurrences<a class="anchor" aria-label="anchor" href="#thinning-clustered-occurrences"></a>
+</h3>
+<p>Occurrence records are often clustered where sampling effort was high
+(near roads, villages or field stations), which biases models towards
+these conditions. <code><a href="../reference/sdmApp_thin.html">sdmApp_thin()</a></code> removes presences until
+none is closer than a given distance to another one, with the algorithm
+of the <code>spThin</code> package (Aiello-Lammens et al., 2015);
+absences are kept:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">occ_sf</span> <span class="op">&lt;-</span> <span class="fu">sf</span><span class="fu">::</span><span class="fu"><a href="https://r-spatial.github.io/sf/reference/st_as_sf.html" class="external-link">st_as_sf</a></span><span class="op">(</span><span class="va">occ</span>, coords <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span><span class="op">)</span>, crs <span class="op">=</span> <span class="fl">4326</span><span class="op">)</span></span>
+<span><span class="va">thinned</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_thin.html">sdmApp_thin</a></span><span class="op">(</span><span class="va">occ_sf</span>, distance <span class="op">=</span> <span class="fl">1</span>, column <span class="op">=</span> <span class="st">"Faidherbia.albida"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/table.html" class="external-link">table</a></span><span class="op">(</span><span class="va">thinned</span><span class="op">$</span><span class="va">Faidherbia.albida</span><span class="op">)</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;    0    1 </span></span>
+<span><span class="co">#&gt; 5386  170</span></span></code></pre></div>
+</div>
+<div class="section level3">
 <h3 id="screening-collinear-predictors">Screening collinear predictors<a class="anchor" aria-label="anchor" href="#screening-collinear-predictors"></a>
 </h3>
 <p>Strongly correlated predictors make model coefficients unstable and
@@ -395,7 +413,7 @@ projections unreliable (Dormann et al., 2013). <code><a href="../reference/sdmAp
 computes the variance inflation factor of each predictor and removes,
 one at a time, the predictor with the highest value until all are below
 a threshold:</p>
-<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">clim</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>,</span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1.tif"</span>, <span class="st">"bio5.tif"</span>, <span class="st">"bio6.tif"</span>, <span class="st">"bio12.tif"</span>, <span class="st">"Elev.tif"</span><span class="op">)</span>,</span>
 <span>  package <span class="op">=</span> <span class="st">"sdmApp"</span></span>
@@ -417,7 +435,7 @@ absences; the continuous Boyce index (<code><a href="../reference/sdmApp_boyce.h
 Hirzel et al., 2006) only needs presences, compared with the whole study
 area. Here we evaluate a crude “model”, the standardised annual
 rainfall, as a predictor of <em>Faidherbia albida</em>:</p>
-<div class="sourceCode" id="cb18"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">suitability</span> <span class="op">&lt;-</span> <span class="op">(</span><span class="va">env</span><span class="op">[[</span><span class="st">"bio12"</span><span class="op">]</span><span class="op">]</span> <span class="op">-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/global.html" class="external-link">global</a></span><span class="op">(</span><span class="va">env</span><span class="op">[[</span><span class="st">"bio12"</span><span class="op">]</span><span class="op">]</span>, <span class="st">"min"</span><span class="op">)</span><span class="op">[[</span><span class="fl">1</span><span class="op">]</span><span class="op">]</span><span class="op">)</span> <span class="op">/</span></span>
 <span>  <span class="fu"><a href="https://rdrr.io/r/base/diff.html" class="external-link">diff</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/minmax.html" class="external-link">minmax</a></span><span class="op">(</span><span class="va">env</span><span class="op">[[</span><span class="st">"bio12"</span><span class="op">]</span><span class="op">]</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">xy</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">occ</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span><span class="op">)</span><span class="op">]</span><span class="op">)</span></span>
@@ -431,7 +449,10 @@ rainfall, as a predictor of <em>Faidherbia albida</em>:</p>
 <span><span class="fu"><a href="../reference/sdmApp_boyce.html">sdmApp_boyce</a></span><span class="op">(</span><span class="va">suitability</span>, <span class="va">xy</span><span class="op">[</span><span class="va">occ</span><span class="op">$</span><span class="va">Faidherbia.albida</span> <span class="op">==</span> <span class="fl">1</span>, <span class="op">]</span><span class="op">)</span><span class="op">$</span><span class="va">boyce</span></span>
 <span><span class="co">#&gt; [1] 0.07116712</span></span></code></pre></div>
 <p>In the GUI, every model is cross-validated and these measures, with
-the AUC, are reported for each fold.</p>
+the AUC, are reported for each fold. Each model and the ensemble also
+get response curves and a permutation importance of the predictors
+(Thuiller et al., 2009), computed the same way for every algorithm so
+that models can be compared.</p>
 </div>
 <div class="section level3">
 <h3 id="novel-conditions-when-projecting">Novel conditions when projecting<a class="anchor" aria-label="anchor" href="#novel-conditions-when-projecting"></a>
@@ -442,7 +463,7 @@ maps the multivariate environmental similarity surface (Elith et al.,
 2010): negative values flag conditions outside the reference range. Here
 the reference is the conditions at the occurrence points, and the
 “projection” is a climate 0.3 degrees warmer:</p>
-<div class="sourceCode" id="cb19"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">reference</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/extract.html" class="external-link">extract</a></span><span class="op">(</span><span class="va">env</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1"</span>, <span class="st">"bio12"</span><span class="op">)</span><span class="op">]</span><span class="op">]</span>, <span class="va">xy</span><span class="op">)</span></span>
 <span><span class="va">warmer</span> <span class="op">&lt;-</span> <span class="va">env</span><span class="op">[[</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1"</span>, <span class="st">"bio12"</span><span class="op">)</span><span class="op">]</span><span class="op">]</span></span>
 <span><span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.3</span></span>
@@ -458,7 +479,7 @@ estimates (Telford and Birks, 2009; Roberts et al., 2017).
 separated folds, and <code><a href="../reference/sdmApp_fold_Explorer.html">sdmApp_fold_Explorer()</a></code> draws the
 training and testing points of a chosen fold on top of a background
 raster.</p>
-<div class="sourceCode" id="cb20"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">cv</span> <span class="op">&lt;-</span> <span class="fu">blockCV</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/blockCV/man/cv_spatial.html" class="external-link">cv_spatial</a></span><span class="op">(</span></span>
 <span>  x <span class="op">=</span> <span class="va">pa_data</span><span class="op">[</span><span class="st">"Faidherbia.albida"</span><span class="op">]</span>,</span>
 <span>  column <span class="op">=</span> <span class="st">"Faidherbia.albida"</span>,</span>
@@ -505,7 +526,9 @@ of spatial autocorrelation, and build spatial blocks for
 cross-validation.</li>
 <li>
 <strong>Modeling</strong> fits the models. Bioclim, Domain,
-Mahalanobis, GLM, MaxEnt, random forest and support vector machines are
+Mahalanobis, GLM, MaxEnt (with Java, or without through
+<code>maxnet</code>, Phillips et al. 2017), boosted regression trees
+(Elith et al., 2008), random forest and support vector machines are
 available, with or without a spatial blocking strategy, and results can
 be exported as rasters and tables.</li>
 <li>
@@ -522,7 +545,7 @@ code.</p>
 <div class="section level2">
 <h2 id="session-information">Session information<a class="anchor" aria-label="anchor" href="#session-information"></a>
 </h2>
-<div class="sourceCode" id="cb21"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/sessionInfo.html" class="external-link">sessionInfo</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="co">#&gt; R version 4.6.2 (2026-10-29)</span></span>
 <span><span class="co">#&gt; Platform: x86_64-pc-linux-gnu</span></span>
@@ -570,6 +593,10 @@ code.</p>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Aiello-Lammens, M.E., Boria, R.A., Radosavljevic, A., Vilela, B.,
+Anderson, R.P. (2015). spThin: an R package for spatial thinning of
+species occurrence records for use in ecological niche models.
+<em>Ecography</em>, 38(5), 541-545. <a href="https://doi.org/10.1111/ecog.01132" class="external-link">doi:10.1111/ecog.01132</a></p>
 <p>Allouche, O., Tsoar, A., Kadmon, R. (2006). Assessing the accuracy of
 species distribution models: prevalence, kappa and the true skill
 statistic (TSS). <em>Journal of Applied Ecology</em>, 43(6), 1223-1232.
@@ -585,6 +612,9 @@ review of methods to deal with it and a simulation study evaluating
 their performance. <em>Ecography</em>, 36(1), 27-46. <a href="https://doi.org/10.1111/j.1600-0587.2012.07348.x" class="external-link">doi:10.1111/j.1600-0587.2012.07348.x</a></p>
 <p>Eklundh, L., Jonsson, P. (2011). <em>TIMESAT 3.0 Software
 Manual</em>. Lund University, Sweden.</p>
+<p>Elith, J., Leathwick, J.R., Hastie, T. (2008). A working guide to
+boosted regression trees. <em>Journal of Animal Ecology</em>, 77(4),
+802-813. <a href="https://doi.org/10.1111/j.1365-2656.2008.01390.x" class="external-link">doi:10.1111/j.1365-2656.2008.01390.x</a></p>
 <p>Elith, J., Kearney, M., Phillips, S. (2010). The art of modelling
 range-shifting species. <em>Methods in Ecology and Evolution</em>, 1(4),
 330-342. <a href="https://doi.org/10.1111/j.2041-210X.2010.00036.x" class="external-link">doi:10.1111/j.2041-210X.2010.00036.x</a></p>
@@ -628,6 +658,9 @@ phylogenetic structure. <em>Ecography</em>, 40(8), 913-929.</p>
 <p>Telford, R.J., Birks, H.J.B. (2009). Evaluation of transfer functions
 in spatially structured environments. <em>Quaternary Science
 Reviews</em>, 28(13), 1309-1316.</p>
+<p>Thuiller, W., Lafourcade, B., Engler, R., Araujo, M.B. (2009).
+BIOMOD: a platform for ensemble forecasting of species distributions.
+<em>Ecography</em>, 32(3), 369-373. <a href="https://doi.org/10.1111/j.1600-0587.2008.05742.x" class="external-link">doi:10.1111/j.1600-0587.2008.05742.x</a></p>
 <p>Valavi, R., Elith, J., Lahoz-Monfort, J.J., Guillera-Arroita, G.
 (2019). blockCV: An R package for generating spatially or
 environmentally separated folds for k-fold cross-validation of species

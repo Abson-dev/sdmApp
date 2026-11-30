@@ -42,9 +42,10 @@ uploaded.
 remotes::install_github("Abson-dev/sdmApp", dependencies = TRUE)
 ```
 
-To use the MaxEnt model you additionally need a Java JDK (\>= 8) and the
-`rJava` package. Recent versions of `dismo` ship the `maxent.jar` file
-themselves.
+To use the Java MaxEnt model you additionally need a Java JDK (\>= 8)
+and the `rJava` package. Recent versions of `dismo` ship the
+`maxent.jar` file themselves. The `maxnet` version of MaxEnt needs no
+Java.
 
 Everything shown in this vignette works without Java.
 
@@ -345,11 +346,11 @@ enfa
 #> 
 #> Coefficients:
 #>          Marg Spec1  Spec2  Spec3  Spec4
-#> bio1   -0.040 0.458 -0.132  0.357 -0.079
-#> bio12   0.120 0.489 -0.458 -0.511  0.205
-#> Elev   -0.100 0.649  0.419 -0.369  0.212
-#> CLYPPT -0.149 0.215 -0.764  0.441  0.776
-#> SNDPPT  0.197 0.288 -0.112  0.530  0.552
+#> bio1   -0.040 0.458 -0.132  0.357  0.079
+#> bio12   0.120 0.489 -0.458 -0.511 -0.205
+#> Elev   -0.100 0.649  0.419 -0.369 -0.212
+#> CLYPPT -0.149 0.215 -0.764  0.441 -0.776
+#> SNDPPT  0.197 0.288 -0.112  0.530 -0.552
 ```
 
 Predictors with large absolute coefficients on the marginality (`Marg`)
@@ -363,6 +364,26 @@ sdmApp_enfa_plot(enfa)
 ```
 
 ![](sdmApp_files/figure-html/enfa-plot-1.png)
+
+### Thinning clustered occurrences
+
+Occurrence records are often clustered where sampling effort was high
+(near roads, villages or field stations), which biases models towards
+these conditions.
+[`sdmApp_thin()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_thin.md)
+removes presences until none is closer than a given distance to another
+one, with the algorithm of the `spThin` package (Aiello-Lammens et al.,
+2015); absences are kept:
+
+``` r
+
+occ_sf <- sf::st_as_sf(occ, coords = c("X_WGS84", "Y_WGS84"), crs = 4326)
+thinned <- sdmApp_thin(occ_sf, distance = 1, column = "Faidherbia.albida")
+table(thinned$Faidherbia.albida)
+#> 
+#>    0    1 
+#> 5386  170
+```
 
 ### Screening collinear predictors
 
@@ -416,7 +437,10 @@ sdmApp_boyce(suitability, xy[occ$Faidherbia.albida == 1, ])$boyce
 ```
 
 In the GUI, every model is cross-validated and these measures, with the
-AUC, are reported for each fold.
+AUC, are reported for each fold. Each model and the ensemble also get
+response curves and a permutation importance of the predictors (Thuiller
+et al., 2009), computed the same way for every algorithm so that models
+can be compared.
 
 ### Novel conditions when projecting
 
@@ -492,9 +516,11 @@ order.
     specialisation, estimate the range of spatial autocorrelation, and
     build spatial blocks for cross-validation.
 4.  **Modeling** fits the models. Bioclim, Domain, Mahalanobis, GLM,
-    MaxEnt, random forest and support vector machines are available,
-    with or without a spatial blocking strategy, and results can be
-    exported as rasters and tables.
+    MaxEnt (with Java, or without through `maxnet`, Phillips et
+    al. 2017), boosted regression trees (Elith et al., 2008), random
+    forest and support vector machines are available, with or without a
+    spatial blocking strategy, and results can be exported as rasters
+    and tables.
 5.  **R-Code** returns the R code corresponding to the session, so the
     analysis can be rerun, version controlled and shared.
 
@@ -554,6 +580,12 @@ sessionInfo()
 
 ## References
 
+Aiello-Lammens, M.E., Boria, R.A., Radosavljevic, A., Vilela, B.,
+Anderson, R.P. (2015). spThin: an R package for spatial thinning of
+species occurrence records for use in ecological niche models.
+*Ecography*, 38(5), 541-545.
+[doi:10.1111/ecog.01132](https://doi.org/10.1111/ecog.01132)
+
 Allouche, O., Tsoar, A., Kadmon, R. (2006). Assessing the accuracy of
 species distribution models: prevalence, kappa and the true skill
 statistic (TSS). *Journal of Applied Ecology*, 43(6), 1223-1232.
@@ -575,6 +607,10 @@ their performance. *Ecography*, 36(1), 27-46.
 
 Eklundh, L., Jonsson, P. (2011). *TIMESAT 3.0 Software Manual*. Lund
 University, Sweden.
+
+Elith, J., Leathwick, J.R., Hastie, T. (2008). A working guide to
+boosted regression trees. *Journal of Animal Ecology*, 77(4), 802-813.
+[doi:10.1111/j.1365-2656.2008.01390.x](https://doi.org/10.1111/j.1365-2656.2008.01390.x)
 
 Elith, J., Kearney, M., Phillips, S. (2010). The art of modelling
 range-shifting species. *Methods in Ecology and Evolution*, 1(4),
@@ -636,6 +672,11 @@ phylogenetic structure. *Ecography*, 40(8), 913-929.
 Telford, R.J., Birks, H.J.B. (2009). Evaluation of transfer functions in
 spatially structured environments. *Quaternary Science Reviews*, 28(13),
 1309-1316.
+
+Thuiller, W., Lafourcade, B., Engler, R., Araujo, M.B. (2009). BIOMOD: a
+platform for ensemble forecasting of species distributions. *Ecography*,
+32(3), 369-373.
+[doi:10.1111/j.1600-0587.2008.05742.x](https://doi.org/10.1111/j.1600-0587.2008.05742.x)
 
 Valavi, R., Elith, J., Lahoz-Monfort, J.J., Guillera-Arroita, G. (2019).
 blockCV: An R package for generating spatially or environmentally

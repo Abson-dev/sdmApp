@@ -68,8 +68,10 @@
 <li>Upload data (raster predictors and species occurrence files), or download them: occurrences from <a href="https://www.gbif.org" class="external-link">GBIF</a> (with background points) and bioclimatic variables from <a href="https://www.worldclim.org" class="external-link">WorldClim 2.1</a>, current and CMIP6 future</li>
 <li>View the correlation between raster predictors and screen collinear ones with variance inflation factors (<code><a href="reference/sdmApp_vif.html">sdmApp_vif()</a></code>)</li>
 <li>Select species predictors with an ecological-niche factor analysis (<code><a href="reference/sdmApp_enfa.html">sdmApp_enfa()</a></code>, Hirzel et al. 2002), which reproduces <code>CENFA</code> results</li>
+<li>Thin clustered occurrences to reduce sampling bias (<code><a href="reference/sdmApp_thin.html">sdmApp_thin()</a></code>, the <code>spThin</code> algorithm)</li>
 <li>Apply spatial blocking for cross-validation based on the <a href="https://CRAN.R-project.org/package=blockCV" class="external-link">blockCV</a> package</li>
-<li>Fit seven species distribution models with random or spatial-block cross-validation, evaluated on every fold with the AUC, the true skill statistic (<code><a href="reference/sdmApp_tss.html">sdmApp_tss()</a></code>) and the presence-only Boyce index (<code><a href="reference/sdmApp_boyce.html">sdmApp_boyce()</a></code>)</li>
+<li>Fit nine species distribution models (Bioclim, Domain, Mahalanobis, GLM, MaxEnt with Java or Java-free through <code>maxnet</code>, boosted regression trees, random forest and SVM) with random or spatial-block cross-validation, evaluated on every fold with the AUC, the true skill statistic (<code><a href="reference/sdmApp_tss.html">sdmApp_tss()</a></code>) and the presence-only Boyce index (<code><a href="reference/sdmApp_boyce.html">sdmApp_boyce()</a></code>)</li>
+<li>Interpret every model and ensemble with response curves and a permutation importance of the predictors that is comparable across algorithms</li>
 <li>Combine the models into an ensemble weighted by their cross-validated AUC or TSS</li>
 <li>Project models and ensembles to future climates, with change and range-change maps, and flag novel conditions with a MESS map (<code><a href="reference/sdmApp_mess.html">sdmApp_mess()</a></code>)</li>
 <li>Export results</li>
@@ -84,7 +86,7 @@
 <div class="section level3">
 <h3 id="system-requirements">System requirements<a class="anchor" aria-label="anchor" href="#system-requirements"></a>
 </h3>
-<p><code>sdmApp</code> exposes the MaxEnt model, which uses a Java implementation. To use MaxEnt you need a <strong>Java JDK</strong> (&gt;= 8) and the <strong>rJava</strong> package. Recent versions of <code>dismo</code> ship the <code>maxent.jar</code> file, so it no longer needs to be copied by hand.</p>
+<p><code>sdmApp</code> offers MaxEnt in two versions. The original Java implementation needs a <strong>Java JDK</strong> (&gt;= 8) and the <strong>rJava</strong> package; recent versions of <code>dismo</code> ship the <code>maxent.jar</code> file, so it no longer needs to be copied by hand. The <code>maxnet</code> version (Phillips et al. 2017) needs no Java.</p>
 <p>Everything else in <code>sdmApp</code> works without Java.</p>
 </div>
 <div class="section level3">
