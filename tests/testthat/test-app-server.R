@@ -67,5 +67,41 @@ test_that("the shiny app runs a full analysis", {
     fit <- model_fits$glm()
     expect_length(fit$auc, 3)
     expect_identical(fit$predictors, c("bio1", "bio12"))
+    expect_equal(nrow(fit$fold_metrics), 3)
+
+    # Collinearity screening.
+    session$setInputs(vif_threshold = 10)
+    expect_identical(vif_table()$variable, names(env()))
+
+    # A second model, then an ensemble of the two.
+    session$setInputs(
+      `bioclim-predictors` = c("bio1", "bio12", "Elev"),
+      `bioclim-cv` = "random", `bioclim-k` = 3
+    )
+    session$setInputs(`bioclim-run` = 1)
+    expect_length(fitted_models(), 2)
+    session$setInputs(
+      ensemble_weight = "auc", ensemble_min_auc = 0,
+      ensemble_map_type = "probability"
+    )
+    session$setInputs(ensemble_run = 1)
+    ens <- ensemble()
+    expect_identical(ens$method, "ensemble")
+    expect_equal(sum(ens$weights$Weight), 1)
+    expect_s3_class(ensemble_map(), "ggplot")
+
+    # Projection onto warmer layers, from a model page and from the
+    # ensemble page.
+    warmer <- env_state$env
+    warmer[["bio1"]] <- warmer[["bio1"]] + 1
+    env_state$future <- warmer
+    session$setInputs(`glm-projection-run` = 1)
+    session$setInputs(`ensemble_projection-run` = 1)
+    session$setInputs(
+      `glm-projection-which` = "range_change",
+      `ensemble_projection-which` = "mess"
+    )
+    expect_type(output$`glm-projection-summary`, "character")
+    expect_type(output$`ensemble_projection-summary`, "character")
   })
 })

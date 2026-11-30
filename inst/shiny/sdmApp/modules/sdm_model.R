@@ -2,8 +2,10 @@
 #
 # The same module serves every method listed in sdm_methods(): it lets the
 # user pick predictors and a cross-validation scheme, fits the model with
-# fit_sdm_kfold() and shows the maps, evaluation plots, response curves and
-# (when available) variable importance, each with a download button.
+# fit_sdm_kfold() and shows the maps, the cross-validation metrics (AUC, TSS
+# and Boyce index for every fold), evaluation plots, response curves,
+# variable importance (when available) and projections, each with a
+# download button.
 #
 # The helpers it calls (sdm_methods(), fit_sdm_kfold(), ...) are defined in
 # helpers.R and sourced into the same environment by global.R, which lintr
@@ -49,7 +51,17 @@ sdm_model_ui <- function(id, method, layer_names) {
     ),
     shiny::tabPanel(
       "Model evaluation",
-      shiny::uiOutput(ns("evaluation_summary")),
+      shiny::h4("Cross-validation"),
+      shiny::p(
+        "Each fold is evaluated on the points left out of it: AUC, maximum",
+        "true skill statistic (TSS) and continuous Boyce index (presence",
+        "only). The maps use a model fitted on all the data, with the",
+        "threshold maximising the TSS of the pooled out-of-fold predictions."
+      ),
+      shiny::tableOutput(ns("metrics_summary")),
+      shiny::tableOutput(ns("fold_metrics")),
+      shiny::downloadButton(ns("download_metrics"), "Download metrics (csv)"),
+      shiny::h4("Evaluation plots (pooled out-of-fold predictions)"),
       shiny::selectInput(
         ns("evaluation_type"),
         "Please select the metric to evaluate the model",
@@ -70,7 +82,8 @@ sdm_model_ui <- function(id, method, layer_names) {
       ),
       shiny::downloadButton(ns("download_response"), "Download"),
       shiny::plotOutput(ns("response"))
-    )
+    ),
+    shiny::tabPanel("Projection", projection_ui(ns("projection")))
   )
   if (info$importance) {
     tabs <- c(tabs, list(shiny::tabPanel(
@@ -122,8 +135,9 @@ sdm_model_ui <- function(id, method, layer_names) {
 #   species:      reactive returning the species column name.
 #   spatial_cv:   reactive returning a blockCV cv_spatial object or NULL.
 #   draw_enfa:    function returning the ENFA biplot (a ggplot).
+#   future_env:   reactive returning the projection SpatRaster, or NULL.
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
-                             draw_enfa) {
+                             draw_enfa, future_env) {
   shiny::moduleServer(id, function(input, output, session) {
     output$enfa <- shiny::renderPlot({
       draw_enfa()
@@ -192,16 +206,26 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       }
     )
 
-    output$evaluation_summary <- shiny::renderUI({
-      f <- ready_fit()
-      shiny::p(sprintf(
-        paste(
-          "Best fold: %d of %d. AUC = %.3f.",
-          "Threshold (max. sensitivity + specificity) = %.3f."
-        ),
-        f$best, length(f$auc), f$auc[[f$best]], f$threshold
-      ))
-    })
+    output$metrics_summary <- shiny::renderTable(
+      metrics_summary(ready_fit()$fold_metrics),
+      digits = 3
+    )
+    output$fold_metrics <- shiny::renderTable(
+      {
+        m <- ready_fit()$fold_metrics
+        names(m) <- c(
+          "Fold", "Test presences", "Test absences", "AUC", "TSS", "Boyce"
+        )
+        m
+      },
+      digits = 3
+    )
+    output$download_metrics <- shiny::downloadHandler(
+      filename = function() paste0(method, "_cross_validation.csv"),
+      content = function(file) {
+        utils::write.csv(ready_fit()$fold_metrics, file, row.names = FALSE)
+      }
+    )
     output$evaluation <- shiny::renderPlot({
       plot_evaluation(ready_fit(), input$evaluation_type)
     })
@@ -238,6 +262,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
         save_plot(file, importance_plot(), input$importance_format)
       }
     )
+
+    projection_server("projection", ready_fit, future_env, method)
 
     fit
   })

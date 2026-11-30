@@ -185,3 +185,158 @@ test_that("save_plot writes png and pdf files", {
   expect_gt(file.size(png_file), 0)
   expect_gt(file.size(pdf_file), 0)
 })
+
+test_that("cross-validation reports AUC, TSS and Boyce for every fold", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  env <- small_env(h)
+  occ <- small_occ(h, env)
+
+  fit <- h$fit_sdm_kfold("glm", env, occ, "Faidherbia.albida", k = 3)
+  m <- fit$fold_metrics
+  expect_identical(names(m), c(
+    "fold", "n_presence", "n_absence", "auc", "tss", "boyce"
+  ))
+  expect_equal(nrow(m), 3)
+  expect_equal(sum(m$n_presence + m$n_absence), nrow(fit$data))
+  expect_true(all(m$tss >= -1 & m$tss <= 1))
+  expect_true(all(abs(m$boyce) <= 1, na.rm = TRUE))
+
+  # Every point gets exactly one out-of-fold prediction.
+  expect_false(anyNA(fit$oof$prediction))
+  # The threshold maximises the TSS of the pooled out-of-fold predictions.
+  pooled <- sdmApp::sdmApp_tss(
+    fit$oof$prediction[fit$oof$pa == 1], fit$oof$prediction[fit$oof$pa == 0]
+  )
+  expect_equal(fit$threshold, pooled$threshold)
+  # The final model is fitted on all the data.
+  expect_equal(nrow(fit$model$data), nrow(fit$data))
+
+  s <- h$metrics_summary(m)
+  expect_identical(s$Metric, c("AUC", "TSS (max)", "Boyce index"))
+  expect_equal(s$Mean[1], mean(m$auc))
+})
+
+test_that("ensembles weight models by their cross-validated skill", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  env <- small_env(h)
+  occ <- small_occ(h, env)
+  fits <- lapply(c("glm", "bioclim", "domain"), function(m) {
+    h$fit_sdm_kfold(m, env, occ, "Faidherbia.albida", k = 3)
+  })
+
+  ens <- h$ensemble_sdm(fits, weight = "auc", min_auc = 0)
+  expect_equal(sum(ens$weights$Weight), 1)
+  mean_auc <- vapply(fits, function(f) mean(f$fold_metrics$auc), 0)
+  expect_equal(ens$weights$Weight, mean_auc / sum(mean_auc))
+  rng <- terra::minmax(ens$prediction)
+  expect_true(rng[1] >= 0 && rng[2] <= 1 + 1e-9)
+  expect_identical(ens$metrics$Metric, c("AUC", "TSS (max)", "Boyce index"))
+  expect_drawable(h$plot_sdm_map(ens, "presence_absence"))
+
+  equal <- h$ensemble_sdm(fits, weight = "equal", min_auc = 0)
+  expect_equal(equal$weights$Weight, rep(1 / 3, 3))
+
+  # Models below the AUC filter get no weight.
+  worst <- which.min(mean_auc)
+  filtered <- h$ensemble_sdm(fits, min_auc = sort(mean_auc)[2])
+  expect_equal(filtered$weights$Weight[worst], 0)
+
+  expect_error(h$ensemble_sdm(fits[1]), "at least two")
+  expect_error(h$ensemble_sdm(fits, min_auc = 0.99), "at least two")
+})
+
+test_that("projections give suitability, MESS and range change", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  env <- small_env(h)
+  occ <- small_occ(h, env)
+  fit <- h$fit_sdm_kfold("glm", env, occ, "Faidherbia.albida", k = 3)
+
+  # Projecting on the current layers changes nothing.
+  same <- h$project_sdm(fit, env)
+  expect_equal(
+    as.vector(terra::values(same$prediction)),
+    as.vector(terra::values(fit$prediction))
+  )
+  expect_true(all(terra::values(same$change) == 0, na.rm = TRUE))
+  rs <- same$range_summary
+  expect_equal(rs$Value[rs$Measure == "Range change (%)"], 0)
+
+  # A warmer climate outside the fitted range is flagged by the MESS.
+  warmer <- env
+  warmer[["bio1"]] <- warmer[["bio1"]] + 5
+  proj <- h$project_sdm(fit, warmer)
+  expect_true(all(terra::values(proj$mess) < 0, na.rm = TRUE))
+  # The current layers are mostly within the fitted conditions.
+  expect_lt(mean(terra::values(same$mess) < 0, na.rm = TRUE), 0.5)
+  expect_setequal(
+    unique(stats::na.omit(terra::values(proj$range_change))),
+    intersect(0:3, unique(stats::na.omit(terra::values(proj$range_change))))
+  )
+  for (w in h$projection_choices(proj)) {
+    expect_drawable(h$plot_projection(proj, w))
+  }
+
+  # Layers on another grid: projection without change maps.
+  coarse <- terra::aggregate(env, 2)
+  other <- h$project_sdm(fit, coarse)
+  expect_null(other$change)
+  expect_false("range_change" %in% h$projection_choices(other))
+
+  missing <- env[[1:2]]
+  expect_error(h$project_sdm(fit, missing), "lack predictor")
+})
+
+test_that("range_summary counts lost, gained and stable cells", {
+  skip_if_not(app_deps_available("terra"))
+  h <- app_helpers()
+  current <- terra::rast(matrix(c(1, 1, 0, 0), 2))
+  projected <- terra::rast(matrix(c(1, 0, 1, 0), 2))
+  s <- h$range_summary(current, projected)
+  expect_equal(s$Value, c(2, 2, 1, 1, 1, 0))
+})
+
+test_that("background points are added away from presence cells", {
+  skip_if_not(app_deps_available("terra"))
+  h <- app_helpers()
+  env <- small_env(h)
+  df <- h$read_occurrences(extdata("Niakhar.csv"), "text", sep = ";", dec = ",")
+  presence <- df[df$Faidherbia.albida == 1, c("X_WGS84", "Y_WGS84")]
+
+  tab <- h$add_background(presence, env, n = 300, species = "Faidherbia albida")
+  expect_identical(names(tab), c("x", "y", "Faidherbia.albida"))
+  expect_equal(sum(tab$Faidherbia.albida == 0), 300)
+  bg_cells <- terra::cellFromXY(env, as.matrix(tab[tab[[3]] == 0, 1:2]))
+  pr_cells <- terra::cellFromXY(env, as.matrix(presence))
+  expect_length(intersect(bg_cells, pr_cells), 0)
+  expect_error(h$add_background(data.frame(x = 0, y = 0), env), "inside")
+})
+
+test_that("WorldClim layer names are harmonised to bio1 ... bio19", {
+  skip_if_not(app_deps_available("terra"))
+  h <- app_helpers()
+  r <- terra::rast(nrows = 2, ncols = 2, nlyrs = 3)
+  names(r) <- c("wc2.1_10m_bio_1", "wc2.1_10m_bio_12", "bio03")
+  expect_identical(names(h$harmonise_bio_names(r)), c("bio1", "bio12", "bio3"))
+  names(r) <- c("bio1", "elev", "slope")
+  expect_identical(names(h$harmonise_bio_names(r)), c("bio1", "elev", "slope"))
+})
+
+test_that("GBIF and WorldClim downloads work", {
+  skip_on_cran()
+  skip_on_ci()
+  skip_if_offline("api.gbif.org")
+  skip_if_not_installed("rgbif")
+  skip_if_not_installed("geodata")
+  h <- app_helpers()
+  senegal <- c(-17.6, -11.3, 12.2, 16.8)
+
+  occ <- h$gbif_occurrences("Faidherbia albida", senegal, limit = 50)
+  expect_true(nrow(occ) > 0)
+  expect_true(all(occ$lon >= senegal[1] & occ$lon <= senegal[2]))
+
+  wc <- h$worldclim_current(senegal, res = 10)
+  expect_identical(names(wc), paste0("bio", 1:19))
+})

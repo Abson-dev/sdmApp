@@ -5,9 +5,14 @@ app_dir <- getwd()
 function(input, output, session) {
   # Per-session state ---------------------------------------------------------
 
-  env_state <- reactiveValues(env = NULL, paths = NULL)
+  # env: current predictors; future: projection layers (optional);
+  # source: how the predictors were obtained, for the R-Code tab.
+  env_state <- reactiveValues(
+    env = NULL, paths = NULL, future = NULL, source = NULL
+  )
   occ_state <- reactiveValues(
-    table = NULL, path = NULL, lon = NULL, lat = NULL, species = NULL
+    table = NULL, path = NULL, lon = NULL, lat = NULL, species = NULL,
+    source = NULL
   )
   spatial_state <- reactiveValues(autocor = NULL, blocks = NULL)
   ui_state <- reactiveValues(
@@ -20,6 +25,8 @@ function(input, output, session) {
   env <- reactive({
     req(env_state$env)
   })
+
+  future_env <- reactive(env_state$future)
 
   species <- reactive({
     req(occ_state$species)
@@ -95,6 +102,13 @@ function(input, output, session) {
     })
     invisible(NULL)
   }
+
+  # Starting folders offered by the file choosers.
+  file_roots <- c(
+    Examples = example_data_dir,
+    Home = normalizePath("~", winslash = "/", mustWork = FALSE),
+    shinyFiles::getVolumes()()
+  )
 
   datatable_options <- list(
     scrollX = TRUE, scrollY = 250, pageLength = 20,

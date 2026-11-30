@@ -29,10 +29,13 @@ Biplot of an ENFA: the global habitat (white) and the species habitat
 predictors as arrows.
 }
 \examples{
-env <- terra::rast(system.file("extdata", c("bio1.tif", "bio12.tif",
-  "Elev.tif"), package = "sdmApp"))
+env <- terra::rast(system.file("extdata", c(
+  "bio1.tif", "bio12.tif",
+  "Elev.tif"
+), package = "sdmApp"))
 occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
-  package = "sdmApp"))
+  package = "sdmApp"
+))
 presence <- occ[occ$Faidherbia.albida == 1, c("X_WGS84", "Y_WGS84")]
 sdmApp_enfa_plot(sdmApp_enfa(env, presence), yax = 3)
 }

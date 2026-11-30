@@ -34,6 +34,38 @@ output$download_cor_plot <- downloadHandler(
   content = function(file) save_plot(file, cor_plot(), input$plot_type_cor)
 )
 
+vif_table <- reactive({
+  req(input$vif_threshold)
+  sdmApp::sdmApp_vif(env(), threshold = input$vif_threshold)
+})
+
+output$vif <- renderTable(
+  {
+    v <- vif_table()
+    names(v) <- c(
+      "Predictor", "VIF (all)", "VIF (selected)", "Keep", "Removed at step"
+    )
+    v
+  },
+  digits = 2,
+  na = ""
+)
+
+output$vif_selected <- renderUI({
+  v <- vif_table()
+  p(
+    strong("Suggested predictors:"),
+    paste(v$variable[v$keep], collapse = ", ")
+  )
+})
+
+output$download_vif <- downloadHandler(
+  filename = function() paste0("vif_", Sys.Date(), ".csv"),
+  content = function(file) {
+    utils::write.csv(vif_table(), file, row.names = FALSE)
+  }
+)
+
 output$ui_correlation <- renderUI({
   fluidRow(
     column(12, h4("Correlation between environmental variables"),
@@ -57,6 +89,21 @@ output$ui_correlation <- renderUI({
         ),
         downloadButton("download_cor_plot", "Download"),
         plotOutput("coor_plot")
+      ),
+      tabPanel(
+        "Collinearity (VIF)",
+        p(
+          "Variance inflation factors (VIF) measure how much each predictor",
+          "is explained by the others (Dormann et al., 2013). Predictors are",
+          "removed one at a time, highest VIF first, until all are below",
+          "the threshold."
+        ),
+        numericInput("vif_threshold", "VIF threshold",
+          value = 10, min = 1, step = 1
+        ),
+        uiOutput("vif_selected"),
+        downloadButton("download_vif", "Download"),
+        tableOutput("vif")
       )
     ))
   )
