@@ -91,6 +91,7 @@ test_that("the generated script reproduces the analysis of the interface", {
     expect_true(all(steps$Included[steps$Step != "Spatial autocorrelation"]))
     expect_type(output$code_steps, "character")
     expect_match(output$ui_code$html, "Save script")
+    expect_match(output$ui_code$html, "Download report")
 
     # Run the script on its own (sdmApp is already loaded).
     script <- new.env(parent = globalenv())

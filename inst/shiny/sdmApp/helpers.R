@@ -775,3 +775,67 @@ script_projections <- function(projections) {
   })
   c(r_section("Projections"), utils::head(unlist(out), -1))
 }
+
+# HTML report of an analysis ------------------------------------------------
+
+# The analysis script as a knitr::spin() report: its section comments
+# become headings, and every result and map is shown below its code.
+report_script <- function(steps) {
+  code <- analysis_script(steps)
+  # Drop the script's own header (two comment lines and a blank line).
+  code <- code[-(1:3)]
+  heading <- grepl("^# .* -{3,}$", code)
+  code[heading] <- paste0(
+    "#' ## ", sub(" -{3,}$", "", sub("^# ", "", code[heading]))
+  )
+  c(
+    "#' # Species distribution modelling report",
+    "#'",
+    paste0(
+      "#' Created with sdmApp ", steps$version, " on ", steps$date,
+      ". This report reruns every step of the analysis done in the",
+      " interface, with the same settings and seeds, and shows its results."
+    ),
+    "",
+    "#+ setup, include = FALSE",
+    paste0(
+      "knitr::opts_chunk$set(error = TRUE, message = FALSE, ",
+      "fig.width = 7, fig.height = 5, dpi = 96)"
+    ),
+    "",
+    code
+  )
+}
+
+# Run a spin() script and write it, with its results, as a single
+# self-contained HTML file (no pandoc needed: plots and styles are
+# embedded, and no file is fetched from the internet).
+render_report <- function(script, file, title = "sdmApp report") {
+  if (!requireNamespace("markdown", quietly = TRUE)) {
+    stop("The report needs the 'markdown' package: ",
+      "install.packages(\"markdown\")",
+      call. = FALSE
+    )
+  }
+  dir <- tempfile("sdmApp-report")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  old <- setwd(dir)
+  on.exit(setwd(old), add = TRUE, after = FALSE)
+  writeLines(script, "report.R")
+  rmd <- knitr::spin("report.R", knit = FALSE, format = "Rmd")
+  md <- knitr::knit(rmd,
+    output = "report.md", quiet = TRUE,
+    envir = new.env(parent = globalenv())
+  )
+  markdown::mark_html(md,
+    output = file.path(dir, "report.html"),
+    options = "+embed_resources-js_highlight-js_math+toc",
+    meta = list(
+      title = title, js = NULL,
+      css = system.file("resources", "default.css", package = "markdown")
+    )
+  )
+  file.copy(file.path(dir, "report.html"), file, overwrite = TRUE)
+  invisible(file)
+}
