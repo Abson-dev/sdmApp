@@ -538,9 +538,12 @@ script_occ <- function(occ, thin) {
       "  geom = c(\"lon\", \"lat\"), crs = \"EPSG:4326\"",
       ")",
       "presence <- terra::crds(terra::project(presence, terra::crs(env)))",
-      r_call("sdmApp_background", list(
-        r_code("presence"), r_code("env"),
-        n = occ$background, species = occ$gbif_species
+      r_call("sdmApp_background", c(
+        list(
+          r_code("presence"), r_code("env"),
+          n = occ$background, species = occ$gbif_species
+        ),
+        if (!is.null(occ$buffer)) list(buffer = occ$buffer)
       ), assign = "occ_table")
     )
   } else if (is.null(occ$path)) {
@@ -665,7 +668,11 @@ script_models <- function(models, species, has_blocks) {
         ), assign = tuning),
         tuning
       )
-      params <- list(params = r_code(paste0(tuning, "$best")))
+      best <- paste0(tuning, "$best")
+      if (isTRUE(m$params$balanced)) {
+        best <- paste0("c(", best, ", list(balanced = TRUE))")
+      }
+      params <- list(params = r_code(best))
     } else if (length(m$params)) {
       values <- vapply(m$params, r_value, "")
       params <- list(params = r_code(paste0(

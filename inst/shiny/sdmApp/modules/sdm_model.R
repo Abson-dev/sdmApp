@@ -145,7 +145,16 @@ sdm_model_ui <- function(id, method, layer_names) {
           min = 2, max = 20, value = 5
         )
       ),
-      shiny::uiOutput(ns("cv_status"))
+      shiny::uiOutput(ns("cv_status")),
+      if ("balanced" %in% names(sdmApp:::default_params(method))) {
+        shiny::checkboxInput(ns("balanced"),
+          paste(
+            "Weight presences and absences equally (recommended with",
+            "background points)"
+          ),
+          value = FALSE
+        )
+      }
     ),
     shiny::mainPanel(
       width = 8,
@@ -247,6 +256,9 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       t <- shiny::isolate(tuned())
       use_tuned <- !is.null(t) && identical(input$use_tuned, "tuned")
       params <- if (use_tuned) t$best else list()
+      if (isTRUE(input$balanced)) {
+        params$balanced <- TRUE
+      }
       shiny::withProgress(message = paste("Fitting", label), {
         tryCatch(
           {

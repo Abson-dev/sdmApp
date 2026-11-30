@@ -1,5 +1,18 @@
 # sdmApp (development version)
 
+## Background points for presence-only data
+
+* `sdmApp_background()` can draw background points within a distance of
+  the presences (`buffer`, VanDerWal et al. 2009) or in proportion to a
+  sampling-effort surface (`bias`, for example a target-group density,
+  Phillips et al. 2009). The default random draw is unchanged.
+* GLMs and boosted regression trees have a `balanced` setting giving
+  presences and absences the same total weight, recommended with
+  background points (Barbet-Massin et al. 2012).
+* The interface offers both: a buffer distance for GBIF background
+  points, and a weighting checkbox on the GLM and BRT pages; the R-Code
+  tab records them.
+
 ## Tuning model settings
 
 * New `params` argument of `sdmApp_fit()` to change the settings of a

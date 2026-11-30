@@ -58,6 +58,13 @@ observeEvent(input$wc_current, {
   )
 })
 
+# Distance (km) around the presences within which background points are
+# drawn; NULL for the whole area.
+background_buffer <- reactive({
+  b <- input$gbif_buffer
+  if (is.null(b) || is.na(b) || b <= 0) NULL else b
+})
+
 observeEvent(input$gbif_run, {
   if (is.null(env_state$env)) {
     showNotification(
@@ -79,7 +86,7 @@ observeEvent(input$gbif_run, {
       terra::crs(env_state$env)
     )
     sdmApp::sdmApp_background(terra::crds(pts), env_state$env,
-      n = input$gbif_background, species = name
+      n = input$gbif_background, species = name, buffer = background_buffer()
     )
   })
   req(table)
@@ -92,7 +99,8 @@ observeEvent(input$gbif_run, {
   occ_state$species <- species_col
   occ_state$source <- list(
     type = "gbif", gbif_species = name, extent = extent,
-    limit = input$gbif_limit, background = input$gbif_background
+    limit = input$gbif_limit, background = input$gbif_background,
+    buffer = background_buffer()
   )
   spatial_state$autocor <- NULL
   spatial_state$blocks <- NULL
@@ -199,9 +207,15 @@ download_data_panel <- fluidRow(
         value = 1000, min = 10, max = 100000
       ))
     ),
+    numericInput("gbif_buffer",
+      "Draw the background within (km of a presence; 0 = whole area)",
+      value = 0, min = 0
+    ),
     p(
       "GBIF records are presences only: random background points are",
-      "added as absences, within the area of the environmental layers."
+      "added as absences, within the area of the environmental layers or",
+      "within the distance above (VanDerWal et al. 2009). Weighting",
+      "presences and background equally (GLM and BRT pages) is recommended."
     ),
     actionButton("gbif_run", "Download occurrences", class = "btn-primary")
   ),

@@ -132,6 +132,25 @@ test_that("the script flags models fitted on older occurrences", {
   expect_true(any(grepl("fitted before the occurrences", code)))
   expect_true(any(grepl("spatial blocks that have since been reset", code)))
   expect_true(any(grepl("k = 5", code, fixed = TRUE)))
+  balanced <- h$analysis_script(list(
+    version = "1", date = "today",
+    occ = list(path = "occ.csv", lon = "x", lat = "y", species = "sp"),
+    models = list(
+      list(method = "glm", predictors = "a", k = 5, params = list(
+        balanced = TRUE
+      )),
+      list(
+        method = "brt", predictors = "a", k = 5,
+        params = list(tree_complexity = 5, balanced = TRUE),
+        tuning = list(metric = "auc")
+      )
+    )
+  ))
+  text <- paste(balanced, collapse = " ")
+  expect_match(text, "params = list(balanced = TRUE)", fixed = TRUE)
+  expect_match(text, "c(tuning_brt$best, list(balanced = TRUE))",
+    fixed = TRUE
+  )
   # The script parses.
   expect_silent(parse(text = code))
 })
@@ -144,7 +163,7 @@ test_that("the script records downloads from WorldClim, GBIF and CMIP6", {
     env = list(type = "worldclim", extent = e, res = 10),
     occ = list(
       type = "gbif", gbif_species = "Faidherbia albida", extent = e,
-      limit = 2000, background = 500, lon = "x", lat = "y",
+      limit = 2000, background = 500, buffer = 50, lon = "x", lat = "y",
       species = "Faidherbia.albida"
     ),
     future = list(
@@ -160,5 +179,6 @@ test_that("the script records downloads from WorldClim, GBIF and CMIP6", {
   expect_match(text, "\"Faidherbia albida\", extent = c(-17.6", fixed = TRUE)
   expect_match(text, "n = 500, species = \"Faidherbia albida\"", fixed = TRUE)
   expect_match(text, "template = env", fixed = TRUE)
+  expect_match(text, "buffer = 50", fixed = TRUE)
   expect_silent(parse(text = code))
 })

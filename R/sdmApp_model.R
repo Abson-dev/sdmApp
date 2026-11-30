@@ -78,12 +78,10 @@ fit_sdm <- function(method, train, predictors, params = list()) {
     },
     brt = fit_brt(x, train$pa,
       tree_complexity = p$tree_complexity,
-      learning_rate = p$learning_rate, bag_fraction = p$bag_fraction
+      learning_rate = p$learning_rate, bag_fraction = p$bag_fraction,
+      weights = if (isTRUE(p$balanced)) balanced_weights(train$pa)
     ),
-    glm = stats::glm(glm_formula(x, p$quadratic),
-      data = cbind(x, pa = train$pa),
-      family = stats::binomial()
-    ),
+    glm = fit_glm(x, train$pa, p$quadratic, p$balanced),
     rf = withCallingHandlers(
       randomForest::randomForest(
         x = x, y = train$pa, ntree = p$ntree,
@@ -110,11 +108,12 @@ fit_sdm <- function(method, train, predictors, params = list()) {
 # Default settings of each method; see sdmApp_fit() for their meaning.
 default_params <- function(method) {
   switch(method,
-    glm = list(quadratic = FALSE),
+    glm = list(quadratic = FALSE, balanced = FALSE),
     maxent = list(betamultiplier = 1),
     maxnet = list(regmult = 1, classes = "auto"),
     brt = list(
-      tree_complexity = 3, learning_rate = NULL, bag_fraction = 0.75
+      tree_complexity = 3, learning_rate = NULL, bag_fraction = 0.75,
+      balanced = FALSE
     ),
     rf = list(ntree = 500, mtry = NULL, nodesize = 5),
     svm = list(C = 1),
@@ -139,6 +138,33 @@ method_params <- function(method, params = list()) {
     )
   }
   utils::modifyList(defaults, as.list(params))
+}
+
+# Case weights giving presences and absences (or background points) the
+# same total weight, that is a prevalence of 0.5 (Barbet-Massin et al.
+# 2012): presences weigh 1, absences n_presences / n_absences.
+balanced_weights <- function(pa) {
+  ifelse(pa == 1, 1, sum(pa == 1) / sum(pa == 0))
+}
+
+# Logistic regression, optionally with balanced case weights.
+fit_glm <- function(x, pa, quadratic = FALSE, balanced = FALSE) {
+  formula <- glm_formula(x, quadratic)
+  case_weights <- if (isTRUE(balanced)) balanced_weights(pa)
+  # model.frame() looks the weights up in the formula's environment.
+  environment(formula) <- environment()
+  withCallingHandlers(
+    stats::glm(formula,
+      data = cbind(x, pa = pa), weights = case_weights,
+      family = stats::binomial()
+    ),
+    warning = function(w) {
+      # Non-integer weights make binomial() warn; they are intended.
+      if (grepl("non-integer", conditionMessage(w))) {
+        invokeRestart("muffleWarning")
+      }
+    }
+  )
 }
 
 # Logistic regression formula: linear terms, plus squared terms of the
@@ -190,7 +216,7 @@ maxnet_classes <- function(train) {
 # cross-validation. Small data sets get a slower learning rate so that
 # enough trees are fitted.
 fit_brt <- function(x, pa, tree_complexity = 3, learning_rate = NULL,
-                    bag_fraction = 0.75, n_trees = 2000) {
+                    bag_fraction = 0.75, weights = NULL, n_trees = 2000) {
   dat <- cbind(x, pa = pa)
   shrinkage <- if (!is.null(learning_rate)) {
     learning_rate
@@ -206,7 +232,7 @@ fit_brt <- function(x, pa, tree_complexity = 3, learning_rate = NULL,
       data = dat, distribution = "bernoulli", n.trees = n_trees,
       interaction.depth = tree_complexity, shrinkage = shrinkage,
       bag.fraction = bag_fraction, cv.folds = 5, n.cores = 1,
-      verbose = FALSE
+      weights = weights, verbose = FALSE
     ))
   )
   model$best_trees <- suppressWarnings(
@@ -267,20 +293,32 @@ fit_brt <- function(x, pa, tree_complexity = 3, learning_rate = NULL,
 #' @section Settings:
 #' Profile methods have no settings. The others, with their defaults:
 #' * `glm`: `quadratic = FALSE` (add squared terms of the numeric
-#'   predictors, for unimodal responses).
+#'   predictors, for unimodal responses) and `balanced = FALSE` (see
+#'   below).
 #' * `maxent`: `betamultiplier = 1` (regularization multiplier).
 #' * `maxnet`: `regmult = 1` (regularization multiplier: higher values give
 #'   smoother models) and `classes = "auto"` (feature classes, for example
 #'   `"lq"` or `"lqh"`; `"auto"` chooses them from the number of presences:
 #'   linear below 10, plus quadratic from 10, plus hinge from 15).
 #' * `brt`: `tree_complexity = 3` (interaction depth), `learning_rate =
-#'   NULL` (0.005 below 250 points, 0.01 otherwise) and `bag_fraction =
-#'   0.75`.
+#'   NULL` (0.005 below 250 points, 0.01 otherwise), `bag_fraction = 0.75`
+#'   and `balanced = FALSE`.
 #' * `rf`: `ntree = 500`, `mtry = NULL` (a third of the predictors) and
 #'   `nodesize = 5`.
 #' * `svm`: `C = 1` (cost of constraint violations).
 #'
+#' With `balanced = TRUE`, presences and absences get the same total
+#' weight (each absence weighs the number of presences divided by the
+#' number of absences). This is recommended for presence-background data,
+#' where thousands of background points would otherwise swamp the
+#' presences (Barbet-Massin et al. 2012).
+#'
 #' @references
+#' Barbet-Massin, M., Jiguet, F., Albert, C. H. and Thuiller, W. (2012).
+#' Selecting pseudo-absences for species distribution models: how, where
+#' and how many? *Methods in Ecology and Evolution*, 3, 327--338.
+#' \doi{10.1111/j.2041-210X.2011.00172.x}
+#'
 #' Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
 #' boosted regression trees. *Journal of Animal Ecology*, 77, 802--813.
 #' \doi{10.1111/j.1365-2656.2008.01390.x}

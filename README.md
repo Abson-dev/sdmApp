@@ -44,7 +44,8 @@ CRAN, install it from GitHub (see below).
 * Select species predictors with an ecological-niche factor analysis
   (`sdmApp_enfa()`, Hirzel et al. 2002), which reproduces `CENFA` results
 * Thin clustered occurrences to reduce sampling bias (`sdmApp_thin()`,
-  the `spThin` algorithm)
+  the `spThin` algorithm), and draw background points within a buffer or
+  in proportion to sampling effort (`sdmApp_background()`)
 * Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
 * Fit nine species distribution models (Bioclim, Domain, Mahalanobis, GLM,
