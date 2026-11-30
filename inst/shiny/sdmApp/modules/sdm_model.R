@@ -222,7 +222,10 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
         tryCatch(
           sdmApp::sdmApp_tune(env()[[input$predictors]], occ(), species(),
             method = method, k = input$k, fold_ids = fold_ids,
-            metric = input$tune_metric
+            metric = input$tune_metric,
+            cores = app_cores(method, nrow(sdmApp::sdmApp_tuning_grid(
+              method, length(input$predictors)
+            )))
           ),
           error = function(e) {
             shiny::showNotification(
@@ -374,7 +377,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       f <- ready_fit()
       n <- input$null_n
       out <- shiny::withProgress(message = "Fitting null models", {
-        tryCatch(sdmApp::sdmApp_null(f, n = n), error = function(e) {
+        cores <- app_cores(method, n)
+        tryCatch(sdmApp::sdmApp_null(f, n, cores = cores), error = function(e) {
           shiny::showNotification(
             paste("The significance test failed:", conditionMessage(e)),
             type = "error", duration = NULL

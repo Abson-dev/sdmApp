@@ -4,7 +4,7 @@
 \alias{sdmApp_null}
 \title{Null-model significance of a model}
 \usage{
-sdmApp_null(x, n = 99, seed = 1994)
+sdmApp_null(x, n = 99, seed = 1994, cores = 1)
 }
 \arguments{
 \item{x}{An \code{sdmApp_fit} object.}
@@ -12,6 +12,9 @@ sdmApp_null(x, n = 99, seed = 1994)
 \item{n}{Number of null models (shuffles).}
 
 \item{seed}{Seed of the shuffles.}
+
+\item{cores}{Number of CPU cores: the null models are fitted in parallel
+when greater than 1, with the same results.}
 }
 \value{
 An object of class \code{sdmApp_null}: a list with the \code{method}, the

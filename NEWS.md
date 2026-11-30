@@ -1,5 +1,16 @@
 # sdmApp (development version)
 
+## Parallel computing
+
+* `sdmApp_tune()` and `sdmApp_null()` gain a `cores` argument to fit the
+  models on several CPU cores. Every model is seeded, so the results are
+  identical whatever the number of cores. Starting the workers takes a few
+  seconds: it pays off for slow methods (tuning boosted regression trees
+  was twice as fast on 4 cores) but not for fast ones.
+* The interface uses several cores for the tuning and null models of slow
+  methods, set by `options(sdmApp.cores = ...)` (by default one less than
+  the machine has, at most 4).
+
 ## HTML reports
 
 * The R-Code tab can download an HTML report of the analysis: the script

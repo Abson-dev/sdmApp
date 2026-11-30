@@ -14,7 +14,8 @@ sdmApp_tune(
   fold_ids = NULL,
   seed = 1994,
   background_size = 5000,
-  metric = c("auc", "tss", "boyce")
+  metric = c("auc", "tss", "boyce"),
+  cores = 1
 )
 }
 \arguments{
@@ -43,6 +44,10 @@ trees, support vector machines), so that results are reproducible.}
 
 \item{metric}{The metric choosing the \code{best} settings: \code{"auc"}, \code{"tss"}
 or \code{"boyce"} (highest mean).}
+
+\item{cores}{Number of CPU cores: the settings are compared in parallel
+when greater than 1. Every model is seeded, so the results do not
+depend on the number of cores.}
 }
 \value{
 An object of class \code{sdmApp_tuning}: a list with the \code{method},

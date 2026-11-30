@@ -12,6 +12,12 @@
 #' informative error listing anything missing. \pkg{rJava} (and Java) is
 #' only needed for the MaxEnt model.
 #'
+#' Tuning and null models of slow methods (boosted regression trees,
+#' MaxEnt, random forests, SVMs) run on several CPU cores: by default one
+#' less than the machine has, at most 4. Set `options(sdmApp.cores = n)`
+#' before launching the interface to change it (1 turns parallel computing
+#' off). Results do not depend on the number of cores.
+#'
 #' @param maxRequestSize Numeric. Maximum allowed size, in megabytes, for
 #'   uploaded files. Must be a single positive number. Defaults to 50.
 #' @param debug Logical. If `TRUE`, enable 'shiny' debugging options

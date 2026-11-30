@@ -61,6 +61,20 @@ read_occurrences <- function(path, type, sep = ";", dec = ",") {
   as.data.frame(out)
 }
 
+# Number of CPU cores for `n_tasks` independent model fits. Starting the
+# parallel workers takes a few seconds, which only pays off for slow
+# methods with several tasks; fast methods use one core. The number of
+# cores is set by options(sdmApp.cores = ...), by default one less than
+# the machine has, at most 4.
+app_cores <- function(method, n_tasks) {
+  fast <- c("glm", "bioclim", "domain", "mahal")
+  if (method %in% fast || n_tasks < 4) {
+    return(1L)
+  }
+  default <- max(1L, min(4L, parallel::detectCores() - 1L), na.rm = TRUE)
+  as.integer(getOption("sdmApp.cores", default))
+}
+
 # Spatial thinning of the presences of an occurrence table (absences and
 # rows without coordinates are kept), with sdmApp::sdmApp_thin(). Returns
 # the kept rows; the attribute "thinned" gives the number removed.
