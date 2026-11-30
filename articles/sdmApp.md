@@ -4,7 +4,7 @@
 
 `sdmApp` is an R package containing a Shiny application that lets
 non-expert R users model species distribution. It brings a reproducible
-workflow for species distribution modeling into a single, user friendly
+workflow for species distribution modelling into a single, user-friendly
 environment. `sdmApp` takes raster data (in any format supported by the
 `terra` package) and species occurrence data (several formats supported)
 as input, and provides an interactive graphical user interface (GUI).
@@ -346,11 +346,11 @@ enfa
 #> 
 #> Coefficients:
 #>          Marg Spec1  Spec2  Spec3  Spec4
-#> bio1   -0.040 0.458 -0.132  0.357  0.079
-#> bio12   0.120 0.489 -0.458 -0.511 -0.205
-#> Elev   -0.100 0.649  0.419 -0.369 -0.212
-#> CLYPPT -0.149 0.215 -0.764  0.441 -0.776
-#> SNDPPT  0.197 0.288 -0.112  0.530 -0.552
+#> bio1   -0.040 0.458 -0.132  0.357 -0.079
+#> bio12   0.120 0.489 -0.458 -0.511  0.205
+#> Elev   -0.100 0.649  0.419 -0.369  0.212
+#> CLYPPT -0.149 0.215 -0.764  0.441  0.776
+#> SNDPPT  0.197 0.288 -0.112  0.530  0.552
 ```
 
 Predictors with large absolute coefficients on the marginality (`Marg`)
@@ -644,7 +644,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] sdmApp_0.0.3
+#> [1] sdmApp_0.1.0
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        

@@ -1,8 +1,8 @@
-# sdmApp ![sdmApp logo](inst/docs/Logo_sdmApp.png)
+# sdmApp
 
 `sdmApp` is an R package containing a Shiny application that lets
 non-expert R users model species distribution. It brings a reproducible
-workflow for species distribution modeling into a single, user friendly
+workflow for species distribution modelling into a single, user-friendly
 environment. `sdmApp` takes raster data (in any format supported by the
 `terra` package) and species occurrence data (several formats supported)
 as input, and provides an interactive graphical user interface (GUI).
@@ -163,32 +163,35 @@ separated and uses a comma as decimal mark, so read it with
 
 ## The graphical interface
 
-![](inst/docs/sdmApp.PNG)
-
 The five tabs are `Help/About`, `Data Upload`, `Spatial Analysis`,
-`Modeling` and `R-Code`. The screenshots below follow a typical session,
-from uploading data through to exporting results and recovering the
-generated R code.
+`Modeling` and `R-Code`, meant to be visited in order. The screenshots
+below follow a session on *Faidherbia albida* in Senegal, with
+occurrences from GBIF and climate layers from WorldClim.
 
-![](inst/docs/export1.PNG)
+**Data Upload**: load your own files, or download WorldClim layers, GBIF
+occurrences and CMIP6 projections.
 
-![](inst/docs/export2.PNG)
+![Data Upload tab](reference/figures/interface-data.png)
 
-![](inst/docs/export3.PNG)
+**Modeling**: every model is cross-validated (here on spatial blocks)
+and evaluated on every fold with the AUC, TSS and Boyce index.
 
-![](inst/docs/export4.PNG)
+![Model evaluation](reference/figures/interface-evaluation.png)
 
-![](inst/docs/export5.PNG)
+**Projection**: projected suitability, range change, novel conditions
+(MESS) and uncertainty under a future climate.
 
-![](inst/docs/export6.PNG)
+![Projection and range
+change](reference/figures/interface-projection.png)
 
-![](inst/docs/export7.PNG)
+**Ensemble**: the fitted models combined with weights from their
+cross-validated AUC or TSS.
 
-![](inst/docs/export8.PNG)
+![Ensemble of models](reference/figures/interface-ensemble.png)
 
-![](inst/docs/export9.PNG)
+**R-Code**: a script of every step, which reproduces the results in R.
 
-![](inst/docs/export10.PNG)
+![R-Code tab](reference/figures/interface-code.png)
 
 ## Known compatibility notes
 
@@ -217,7 +220,7 @@ To cite `sdmApp` in publications, use:
 
 > HEMA A, NDAO B, LEROUX L, DIOUF A (2026). *sdmApp: A User-Friendly
 > Application for Species Distribution Modeling*. R package version
-> 0.0.3, <https://github.com/Abson-dev/sdmApp>.
+> 0.1.0, <https://github.com/Abson-dev/sdmApp>.
 
 A BibTeX entry for LaTeX users is:
 
@@ -226,7 +229,7 @@ A BibTeX entry for LaTeX users is:
   title  = {sdmApp: A User-Friendly Application for Species Distribution Modeling},
   author = {Aboubacar HEMA and Babacar NDAO and Louise LEROUX and Abdoul Aziz DIOUF},
   year   = {2026},
-  note   = {R package version 0.0.3},
+  note   = {R package version 0.1.0},
   url    = {https://github.com/Abson-dev/sdmApp},
 }
 ```

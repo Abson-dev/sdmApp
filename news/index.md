@@ -1,6 +1,6 @@
 # Changelog
 
-## sdmApp 0.0.3
+## sdmApp 0.1.0
 
 ### Breaking and infrastructure changes
 
