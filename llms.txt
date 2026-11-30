@@ -36,8 +36,9 @@ on CRAN, install it from GitHub (see below).
   the `spThin` algorithm), and draw background points within a buffer or
   in proportion to sampling effort
   ([`sdmApp_background()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_background.md))
-- Apply spatial blocking for cross-validation based on the
-  [blockCV](https://CRAN.R-project.org/package=blockCV) package
+- Cross-validate on spatial blocks or environmental clusters, built with
+  the [blockCV](https://CRAN.R-project.org/package=blockCV) package, to
+  test how models transfer to new places or new conditions
 - Fit nine species distribution models (Bioclim, Domain, Mahalanobis,
   GLM, MaxEnt with Java or Java-free through `maxnet`, boosted
   regression trees, random forest and SVM) with random or spatial-block
