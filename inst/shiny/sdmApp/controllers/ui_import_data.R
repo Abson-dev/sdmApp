@@ -154,6 +154,7 @@ observeEvent(input$load_occ, {
   occ_state$table <- x
   occ_state$path <- selected_occ()$path
   occ_state$source <- list(type = "file")
+  occ_state$thin <- NULL
   occ_state$lon <- input$Xcol
   occ_state$lat <- input$Ycol
   occ_state$species <- input$Pcol

@@ -32,6 +32,10 @@ reference:
       - sdmApp_enfa
       - sdmApp_enfa_plot
       - sdmApp_broken_stick
+  - title: Occurrence data
+    desc: Reduce sampling bias in occurrence records.
+    contents:
+      - sdmApp_thin
   - title: Model evaluation and predictor screening
     desc: >
       Evaluate models with presence/absence (TSS) or presence-only (Boyce)

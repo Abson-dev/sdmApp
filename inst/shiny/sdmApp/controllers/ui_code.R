@@ -86,6 +86,17 @@ current_code <- reactive({
       ""
     )
   }
+  if (!is.null(occ_state$thin)) {
+    lines <- c(
+      lines,
+      "# Spatial thinning of the presences",
+      sprintf(
+        "occ <- sdmApp::sdmApp_thin(occ, distance = %s, column = %s)",
+        occ_state$thin, dQuote(occ_state$species, FALSE)
+      ),
+      ""
+    )
+  }
   lines
 })
 

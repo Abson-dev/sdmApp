@@ -109,7 +109,7 @@ test_that("fit_sdm_kfold fits, evaluates and maps a model", {
 
   expect_drawable(h$plot_sdm_map(fit, "presence_absence"))
   expect_drawable(h$plot_response_curves(fit))
-  expect_null(h$plot_variable_importance(fit))
+  expect_drawable(h$plot_variable_importance(fit))
 })
 
 test_that("the cross-validation folds keep training and test data apart", {
@@ -134,7 +134,8 @@ test_that("every modelling method can be fitted", {
   skip_on_cran()
   methods <- c(
     bioclim = "dismo", domain = "dismo", mahal = "dismo",
-    rf = "randomForest", svm = "kernlab", maxent = "rJava"
+    rf = "randomForest", svm = "kernlab", maxent = "rJava",
+    maxnet = "maxnet", brt = "gbm"
   )
   h <- app_helpers()
   skip_if_not(app_deps_available(c("terra", "dismo")))
@@ -154,10 +155,103 @@ test_that("every modelling method can be fitted", {
       }
     )
     expect_s4_class(fit$prediction, "SpatRaster")
-    if (m %in% c("rf", "maxent")) {
-      expect_drawable(h$plot_variable_importance(fit))
+    rng <- terra::minmax(fit$prediction)
+    if (m %in% c("maxnet", "brt")) {
+      expect_true(rng[1] >= 0 && rng[2] <= 1)
     }
+    expect_drawable(h$plot_variable_importance(fit))
   }
+})
+
+test_that("a missing modelling package gives an actionable error", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  env <- small_env(h)
+  occ <- small_occ(h, env)
+  methods <- h$sdm_methods()
+  methods$package[methods$id == "brt"] <- "notAnInstalledPackage"
+  h$sdm_methods <- function() methods
+  expect_error(
+    h$fit_sdm_kfold("brt", env, occ, "Faidherbia.albida", k = 2),
+    'install.packages("notAnInstalledPackage")',
+    fixed = TRUE
+  )
+})
+
+test_that("maxnet feature classes follow MaxEnt's auto features", {
+  h <- app_helpers()
+  classes <- function(n) h$maxnet_classes(data.frame(pa = rep(1, n)))
+  expect_identical(classes(5), "l")
+  expect_identical(classes(12), "lq")
+  expect_identical(classes(40), "lqh")
+})
+
+test_that("permutation importance ranks the predictors a model uses", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  set.seed(1)
+  n <- 400
+  dat <- data.frame(a = stats::rnorm(n), b = stats::rnorm(n))
+  dat$pa <- stats::rbinom(n, 1, stats::plogis(3 * dat$a))
+  fit <- list(
+    method = "glm", predictors = c("a", "b"), data = dat,
+    model = stats::glm(pa ~ a, data = dat, family = stats::binomial())
+  )
+  imp <- h$variable_importance(fit)
+  expect_identical(imp$variable, c("a", "b"))
+  # b is not in the model: shuffling it changes nothing.
+  expect_equal(imp$importance[[2]], 0)
+  expect_gt(imp$importance[[1]], 0.5)
+  expect_equal(sum(imp$percent), 100)
+  # Reproducible.
+  expect_identical(h$variable_importance(fit), imp)
+})
+
+test_that("ensembles have response curves and importance", {
+  skip_if_not(app_deps_available(c("terra", "dismo")))
+  h <- app_helpers()
+  env <- small_env(h)
+  occ <- small_occ(h, env)
+  fits <- list(
+    h$fit_sdm_kfold("glm", env[[c("bio1", "bio12")]], occ,
+      "Faidherbia.albida",
+      k = 2
+    ),
+    h$fit_sdm_kfold("bioclim", env[[c("bio12", "Elev")]], occ,
+      "Faidherbia.albida",
+      k = 2
+    )
+  )
+  ens <- h$ensemble_sdm(fits, "equal", min_auc = 0)
+  imp <- h$variable_importance(ens)
+  expect_setequal(imp$variable, c("bio1", "bio12", "Elev"))
+  expect_true(all(imp$importance >= 0))
+  expect_drawable(h$plot_response_curves(ens))
+  expect_drawable(h$plot_variable_importance(ens))
+})
+
+test_that("thin_occurrences thins the presences of an occurrence table", {
+  skip_if_not(app_deps_available("terra"))
+  h <- app_helpers()
+  occ <- h$read_occurrences(extdata("Niakhar.csv"), "text")
+  occ <- occ[1:400, ]
+  out <- h$thin_occurrences(occ, "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+    "EPSG:4326",
+    distance = 1
+  )
+  removed <- attr(out, "thinned")
+  expect_gt(removed, 0)
+  expect_equal(nrow(out), nrow(occ) - removed)
+  expect_identical(names(out), names(occ))
+  expect_equal(
+    sum(out$Faidherbia.albida == 0), sum(occ$Faidherbia.albida == 0)
+  )
+  # Thinning twice removes nothing more.
+  again <- h$thin_occurrences(out, "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+    "EPSG:4326",
+    distance = 1
+  )
+  expect_equal(attr(again, "thinned"), 0)
 })
 
 test_that("style_plot applies the aesthetics options", {
