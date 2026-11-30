@@ -13,7 +13,9 @@ test_that("the generated script reproduces the analysis of the interface", {
   skip_if_not(ok, "Packages needed by the interface are not installed.")
 
   # Real files, as a user would load them.
-  dir <- withr::local_tempdir()
+  dir <- tempfile("sdmApp-script")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
   occ_path <- file.path(dir, "occurrences.csv")
   occ <- utils::read.csv2(extdata("Niakhar.csv"))[1:600, ]
   utils::write.table(occ, occ_path, sep = ";", dec = ",", row.names = FALSE)
