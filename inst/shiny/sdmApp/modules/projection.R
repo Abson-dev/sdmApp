@@ -13,7 +13,8 @@ projection_ui <- function(id) {
       "Upload tab (for example a future climate scenario). They must hold",
       "the predictors under the same names. Cells with negative MESS values",
       "lie outside the conditions used to fit the model: predictions there",
-      "are extrapolations."
+      "are extrapolations. The uncertainty map shows where the fold models",
+      "(or the models of an ensemble) disagree."
     ),
     shiny::uiOutput(ns("status")),
     shiny::actionButton(ns("run"), "Project", class = "btn-primary"),

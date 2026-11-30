@@ -413,6 +413,16 @@ projection
 terra::plot(projection$range_change, main = "Range change")
 ```
 
+Every fit, ensemble and projection also maps its uncertainty: the standard
+deviation across the cross-validation fold models of a fit, or across the
+members of an ensemble, with the share of members predicting presence
+(`agreement`). Here, where the two models disagree about the projected
+suitability:
+
+```{r uncertainty, fig.width = 6, fig.height = 4, eval = has_models}
+terra::plot(projection$uncertainty, main = "Uncertainty (SD across models)")
+```
+
 In the interface, the R-Code tab writes such a script for every step you
 run, with the same settings and seeds, so that the script reproduces the
 results of the interface.

@@ -16,7 +16,14 @@
 map_choices <- c(
   "Occurrence map" = "probability",
   "Occurrence map (Presence/Absence)" = "presence_absence",
-  "Occurrence map (Presence)" = "presence_probability"
+  "Occurrence map (Presence)" = "presence_probability",
+  "Uncertainty (SD across folds)" = "uncertainty"
+)
+
+ensemble_map_choices <- c(
+  map_choices[1:3],
+  "Uncertainty (SD across models)" = "uncertainty",
+  "Agreement between models" = "agreement"
 )
 
 sdm_model_ui <- function(id, method, layer_names) {

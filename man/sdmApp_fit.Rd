@@ -12,7 +12,8 @@ sdmApp_fit(
   k = 5,
   fold_ids = NULL,
   seed = 1994,
-  background_size = 5000
+  background_size = 5000,
+  uncertainty = TRUE
 )
 }
 \arguments{
@@ -32,14 +33,18 @@ points, for example from \code{\link[=sdmApp_occurrences]{sdmApp_occurrences()}}
 \item{seed}{Seed for the random folds and background sample.}
 
 \item{background_size}{Number of random cells used by the Boyce index.}
+
+\item{uncertainty}{Map the standard deviation of the fold models'
+predictions (one more prediction per fold).}
 }
 \value{
 An object of class \code{sdmApp_fit}: a list with the \code{method}, the
 \code{predictors}, the fitting \code{data}, the per-fold \code{models} and
 \code{fold_metrics} (AUC, TSS and Boyce index of each fold), the pooled
 out-of-fold predictions \code{oof} and their \code{evaluation}, the \code{threshold},
-the final \code{model}, the \code{settings} used, and three maps: \code{prediction}
-(suitability), \code{presence_absence} and \code{presence_probability}.
+the final \code{model}, the \code{settings} used, and the maps: \code{prediction}
+(suitability), \code{presence_absence}, \code{presence_probability} and, when
+asked for, \code{uncertainty} (standard deviation across fold models).
 }
 \description{
 The occurrence points are split into folds, randomly or with \code{fold_ids}
@@ -49,7 +54,10 @@ left-out points with the AUC, the maximum true skill statistic
 (\code{\link[=sdmApp_tss]{sdmApp_tss()}}) and the continuous Boyce index (\code{\link[=sdmApp_boyce]{sdmApp_boyce()}},
 against \code{background_size} random cells). The out-of-fold predictions of
 all folds are pooled to choose the presence/absence threshold (maximum
-TSS). The model used for the maps is then fitted on all the data.
+TSS). The model used for the maps is then fitted on all the data. The
+spread of the fold models' predictions (their standard deviation, cell
+by cell) maps where the prediction depends on which points were used,
+that is its uncertainty.
 }
 \details{
 Methods (see \code{\link[=sdmApp_methods]{sdmApp_methods()}}): \code{"bioclim"}, \code{"domain"} and \code{"mahal"}

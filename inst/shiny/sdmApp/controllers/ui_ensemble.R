@@ -116,7 +116,7 @@ output$ui_ensemble <- renderUI({
       list(type = "tabs"),
       list(tabPanel(
         "Map",
-        selectInput("ensemble_map_type", NULL, map_choices),
+        selectInput("ensemble_map_type", NULL, ensemble_map_choices),
         radioButtons("ensemble_format", "Select the file type to export",
           c("png", "pdf", "tif"),
           inline = TRUE

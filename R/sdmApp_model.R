@@ -141,7 +141,10 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' ([sdmApp_tss()]) and the continuous Boyce index ([sdmApp_boyce()],
 #' against `background_size` random cells). The out-of-fold predictions of
 #' all folds are pooled to choose the presence/absence threshold (maximum
-#' TSS). The model used for the maps is then fitted on all the data.
+#' TSS). The model used for the maps is then fitted on all the data. The
+#' spread of the fold models' predictions (their standard deviation, cell
+#' by cell) maps where the prediction depends on which points were used,
+#' that is its uncertainty.
 #'
 #' Methods (see [sdmApp_methods()]): `"bioclim"`, `"domain"` and `"mahal"`
 #' (profile methods of \pkg{dismo}, using the presences only), `"glm"`
@@ -162,13 +165,16 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' @param fold_ids Optional fold number of each row of `occ`.
 #' @param seed Seed for the random folds and background sample.
 #' @param background_size Number of random cells used by the Boyce index.
+#' @param uncertainty Map the standard deviation of the fold models'
+#'   predictions (one more prediction per fold).
 #'
 #' @return An object of class `sdmApp_fit`: a list with the `method`, the
 #'   `predictors`, the fitting `data`, the per-fold `models` and
 #'   `fold_metrics` (AUC, TSS and Boyce index of each fold), the pooled
 #'   out-of-fold predictions `oof` and their `evaluation`, the `threshold`,
-#'   the final `model`, the `settings` used, and three maps: `prediction`
-#'   (suitability), `presence_absence` and `presence_probability`.
+#'   the final `model`, the `settings` used, and the maps: `prediction`
+#'   (suitability), `presence_absence`, `presence_probability` and, when
+#'   asked for, `uncertainty` (standard deviation across fold models).
 #'
 #' @references
 #' Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
@@ -202,7 +208,7 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' @export
 sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
                        fold_ids = NULL, seed = 1994,
-                       background_size = 5000) {
+                       background_size = 5000, uncertainty = TRUE) {
   methods <- sdmApp_methods()
   if (!method %in% methods$id) {
     stop("Unknown modelling method '", method, "'. Choose one of: ",
@@ -285,6 +291,9 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
   maps <- sdm_maps(
     terra::predict(env, model, fun = predict_sdm, na.rm = TRUE), threshold
   )
+  if (uncertainty && length(models) > 1L) {
+    maps$uncertainty <- fold_sd(models, env)
+  }
 
   out <- c(
     list(
@@ -369,6 +378,12 @@ rescale_to_map <- function(x, fit) {
 #' `min_auc` are left out. The ensemble is evaluated on the weighted average
 #' of the members' out-of-fold predictions, which are out-of-sample.
 #'
+#' Two maps show where the members disagree: the weighted standard
+#' deviation of their rescaled predictions (`uncertainty`), and the
+#' weighted share of members predicting presence with their own threshold
+#' (`agreement`, the committee average of Araujo and New 2007): 0 or 1
+#' where they all agree, intermediate values where they do not.
+#'
 #' @param fits A list of `sdmApp_fit` objects fitted on the same grid
 #'   (`NULL` elements are dropped).
 #' @param weight `"auc"`, `"tss"` or `"equal"`.
@@ -376,8 +391,8 @@ rescale_to_map <- function(x, fit) {
 #'
 #' @return An object of class `sdmApp_ensemble`: a list with the `members`
 #'   and their `member_weights`, a `weights` table, out-of-fold `metrics`,
-#'   the `threshold`, the `settings` used and the same maps as
-#'   [sdmApp_fit()].
+#'   the `threshold`, the `settings` used, the same maps as
+#'   [sdmApp_fit()] and the `uncertainty` and `agreement` maps.
 #'
 #' @references Araujo, M. B. and New, M. (2007). Ensemble forecasting of
 #'   species distributions. *Trends in Ecology and Evolution*, 22, 42--47.
@@ -422,9 +437,13 @@ sdmApp_ensemble <- function(fits, weight = c("auc", "tss", "equal"),
   if (!all(same_grid)) {
     stop("All models must be fitted on the same grid.", call. = FALSE)
   }
-  prediction <- Reduce(`+`, Map(function(f, wi) {
-    rescale_to_map(f$prediction, f) * wi
-  }, members, w_members))
+  rescaled <- lapply(members, function(f) rescale_to_map(f$prediction, f))
+  prediction <- Reduce(`+`, Map(`*`, rescaled, w_members))
+  uncertainty <- weighted_sd(rescaled, w_members)
+  names(uncertainty) <- "Uncertainty (SD across models)"
+  agreement <- weighted_share(
+    lapply(members, `[[`, "presence_absence"), w_members
+  )
 
   # Out-of-fold ensemble predictions, on the points evaluated by every
   # member.
@@ -470,9 +489,36 @@ sdmApp_ensemble <- function(fits, weight = c("auc", "tss", "equal"),
         weight = weight, min_auc = min_auc
       )
     ),
-    sdm_maps(prediction, tss$threshold)
+    sdm_maps(prediction, tss$threshold),
+    list(uncertainty = uncertainty, agreement = agreement)
   )
   class(out) <- "sdmApp_ensemble"
+  out
+}
+
+# Weighted standard deviation across maps, cell by cell (weights summing
+# to one: the spread of a weighted average).
+weighted_sd <- function(layers, weights = rep(1, length(layers))) {
+  r <- terra::rast(layers)
+  w <- weights / sum(weights)
+  m <- sum(r * w)
+  sqrt(sum((r - m)^2 * w))
+}
+
+# Weighted share of presence/absence maps predicting presence.
+weighted_share <- function(layers, weights) {
+  out <- sum(terra::rast(layers) * (weights / sum(weights)))
+  names(out) <- "Agreement (share of models predicting presence)"
+  out
+}
+
+# Standard deviation of the predictions of a fit's fold models on `env`.
+fold_sd <- function(models, env) {
+  preds <- lapply(models, function(m) {
+    terra::predict(env, m, fun = predict_sdm, na.rm = TRUE)
+  })
+  out <- weighted_sd(preds)
+  names(out) <- "Uncertainty (SD across folds)"
   out
 }
 
@@ -508,17 +554,42 @@ predict_surface <- function(x, newenv) {
 #'
 #' @param x An `sdmApp_fit` or `sdmApp_ensemble` object.
 #' @param newenv A `SpatRaster` of the projection layers.
+#' @param uncertainty Map the uncertainty of the projection: the standard
+#'   deviation across the fold models of a fit, or across the members of an
+#'   ensemble (with their `agreement`, see [sdmApp_ensemble()]). For
+#'   projections to future climates the spread between models is often the
+#'   largest source of uncertainty.
 #'
 #' @return An object of class `sdmApp_projection`: a list with the
 #'   projected suitability (`prediction`) and `presence_absence` (with the
-#'   model's threshold), and the `mess` map ([sdmApp_mess()]; for an
-#'   ensemble, the minimum over its members). When `newenv` shares the grid
-#'   of the fitted maps, also the `change` in suitability, the
+#'   model's threshold), the `mess` map ([sdmApp_mess()]; for an
+#'   ensemble, the minimum over its members) and, when asked for,
+#'   `uncertainty` (and `agreement` for an ensemble). When `newenv` shares
+#'   the grid of the fitted maps, also the `change` in suitability, the
 #'   `range_change` map (absent, lost, gained, stable presence) and a
 #'   `range_summary` table.
 #' @export
-sdmApp_project <- function(x, newenv) {
-  future <- sdm_maps(predict_surface(x, newenv), x$threshold)
+sdmApp_project <- function(x, newenv, uncertainty = TRUE) {
+  extra <- list()
+  if (identical(x$method, "ensemble")) {
+    raw <- lapply(x$members, predict_surface, newenv = newenv)
+    rescaled <- Map(rescale_to_map, raw, x$members)
+    projected <- Reduce(`+`, Map(`*`, rescaled, x$member_weights))
+    if (uncertainty) {
+      extra$uncertainty <- weighted_sd(rescaled, x$member_weights)
+      names(extra$uncertainty) <- "Uncertainty (SD across models)"
+      extra$agreement <- weighted_share(
+        Map(function(r, f) r >= f$threshold, raw, x$members),
+        x$member_weights
+      )
+    }
+  } else {
+    projected <- predict_surface(x, newenv)
+    if (uncertainty && length(x$models) > 1L) {
+      extra$uncertainty <- fold_sd(x$models, newenv[[x$predictors]])
+    }
+  }
+  future <- sdm_maps(projected, x$threshold)
   names(future$prediction) <- "Projected suitability"
   names(future$presence_absence) <- "Projected presence/absence"
 
@@ -537,6 +608,7 @@ sdmApp_project <- function(x, newenv) {
     presence_absence = future$presence_absence,
     mess = mess
   )
+  out <- c(out, extra)
 
   if (terra::compareGeom(x$prediction, newenv, stopOnError = FALSE)) {
     out$change <- future$prediction - x$prediction
