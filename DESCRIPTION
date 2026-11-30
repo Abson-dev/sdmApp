@@ -52,6 +52,7 @@ Suggests:
     highr,
     kernlab (>= 0.9-29),
     knitr,
+    markdown (>= 1.5),
     maxnet (>= 0.1.4),
     randomForest (>= 4.6.10),
     readxl (>= 1.3.1),

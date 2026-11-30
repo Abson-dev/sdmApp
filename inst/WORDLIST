@@ -130,10 +130,12 @@ ecolmodel
 ecospat
 georeferenced
 heuristical
+knitr
 leiocarpus
 linted
 modeling
 nd
+pandoc
 pkgdown
 png
 rJava

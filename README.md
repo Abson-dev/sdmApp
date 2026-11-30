@@ -70,7 +70,8 @@ CRAN, install it from GitHub (see below).
   (`sdmApp_mess()`)
 * Export results
 * Stay reproducible: the R-Code tab writes a script of every step run in
-  the interface, which gives the same results when run in R
+  the interface, which gives the same results when run in R, and an HTML
+  report of the analysis with its results and maps
 * Script the whole workflow without the interface, with `sdmApp_fit()`,
   `sdmApp_ensemble()`, `sdmApp_project()` and friends
 

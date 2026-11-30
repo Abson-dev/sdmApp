@@ -119,6 +119,25 @@ output$btn_save_script <- downloadHandler(
   content = function(file) writeLines(current_code(), file)
 )
 
+# HTML report: the script run again, with its results and maps.
+output$btn_report <- downloadHandler(
+  filename = function() paste0("sdmApp_report_", Sys.Date(), ".html"),
+  content = function(file) {
+    withProgress(message = "Running the analysis for the report", {
+      tryCatch(
+        render_report(report_script(analysis_steps()), file),
+        error = function(e) {
+          showNotification(
+            paste("The report could not be created:", conditionMessage(e)),
+            type = "error", duration = NULL
+          )
+          stop(e)
+        }
+      )
+    })
+  }
+)
+
 output$ui_code <- renderUI({
   if (!has_data()) {
     return(no_data_ui())
@@ -137,6 +156,13 @@ output$ui_code <- renderUI({
       tableOutput("code_steps"),
       downloadButton("btn_save_script", "Save script to file",
         class = "btn-primary"
+      ),
+      tags$br(), tags$br(),
+      downloadButton("btn_report", "Download report (HTML)"),
+      p(
+        class = "text-muted",
+        "The report runs the script again and shows every result and map:",
+        "it can take as long as the analysis itself."
       )
     ),
     column(8, uiOutput("current_code"))
