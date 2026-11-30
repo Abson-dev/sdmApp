@@ -19,6 +19,7 @@ test_that("weighted_sd is the spread of a weighted average", {
 })
 
 test_that("fits, ensembles and projections map their uncertainty", {
+  skip_on_cran()
   skip_if_not(app_deps_available(c("terra", "dismo")))
   h <- app_helpers()
   env <- small_env(h)
@@ -77,6 +78,7 @@ test_that("fits, ensembles and projections map their uncertainty", {
 })
 
 test_that("the interface maps uncertainty and agreement", {
+  skip_on_cran()
   skip_if_not(app_deps_available(c("terra", "dismo")))
   h <- app_helpers()
   env <- small_env(h)

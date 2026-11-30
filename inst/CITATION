@@ -1,0 +1,17 @@
+bibentry(
+  bibtype = "Manual",
+  header = "To cite sdmApp in publications, use:",
+  title = paste(
+    "{sdmApp}: A User-Friendly Application for Species Distribution",
+    "Modeling"
+  ),
+  author = c(
+    person("Aboubacar", "Hema"),
+    person("Babacar", "Ndao"),
+    person("Louise", "Leroux"),
+    person("Abdoul Aziz", "Diouf")
+  ),
+  year = "2026",
+  note = sprintf("R package version %s", meta$Version),
+  url = "https://github.com/Abson-dev/sdmApp"
+)
