@@ -36,6 +36,13 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="background-points-for-presence-only-data-development-version">Background points for presence-only data<a class="anchor" aria-label="anchor" href="#background-points-for-presence-only-data-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/sdmApp_background.html">sdmApp_background()</a></code> can draw background points within a distance of the presences (<code>buffer</code>, VanDerWal et al. 2009) or in proportion to a sampling-effort surface (<code>bias</code>, for example a target-group density, Phillips et al. 2009). The default random draw is unchanged.</li>
+<li>GLMs and boosted regression trees have a <code>balanced</code> setting giving presences and absences the same total weight, recommended with background points (Barbet-Massin et al. 2012).</li>
+<li>The interface offers both: a buffer distance for GBIF background points, and a weighting checkbox on the GLM and BRT pages; the R-Code tab records them.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="tuning-model-settings-development-version">Tuning model settings<a class="anchor" aria-label="anchor" href="#tuning-model-settings-development-version"></a></h3>
 <ul><li>New <code>params</code> argument of <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> to change the settings of a method: quadratic terms for GLMs, the regularization multiplier and feature classes of MaxEnt, tree complexity, learning rate and bag fraction of boosted regression trees, <code>mtry</code>, <code>ntree</code> and <code>nodesize</code> of random forests, and the cost <code>C</code> of SVMs. The defaults are the previous fixed settings, so results are unchanged.</li>
 <li>New <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> compares settings by cross-validation, with the same folds as <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> (spatial blocks included), and returns the best ones by mean AUC, TSS or Boyce index; <code><a href="../reference/sdmApp_tuning_grid.html">sdmApp_tuning_grid()</a></code> gives the default grid of each method.</li>

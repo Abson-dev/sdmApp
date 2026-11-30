@@ -110,7 +110,8 @@ vector machine with kernlab).
 Profile methods have no settings. The others, with their defaults:
 
 - `glm`: `quadratic = FALSE` (add squared terms of the numeric
-  predictors, for unimodal responses).
+  predictors, for unimodal responses) and `balanced = FALSE` (see
+  below).
 
 - `maxent`: `betamultiplier = 1` (regularization multiplier).
 
@@ -120,15 +121,26 @@ Profile methods have no settings. The others, with their defaults:
   linear below 10, plus quadratic from 10, plus hinge from 15).
 
 - `brt`: `tree_complexity = 3` (interaction depth),
-  `learning_rate = NULL` (0.005 below 250 points, 0.01 otherwise) and
-  `bag_fraction = 0.75`.
+  `learning_rate = NULL` (0.005 below 250 points, 0.01 otherwise),
+  `bag_fraction = 0.75` and `balanced = FALSE`.
 
 - `rf`: `ntree = 500`, `mtry = NULL` (a third of the predictors) and
   `nodesize = 5`.
 
 - `svm`: `C = 1` (cost of constraint violations).
 
+With `balanced = TRUE`, presences and absences get the same total weight
+(each absence weighs the number of presences divided by the number of
+absences). This is recommended for presence-background data, where
+thousands of background points would otherwise swamp the presences
+(Barbet-Massin et al. 2012).
+
 ## References
+
+Barbet-Massin, M., Jiguet, F., Albert, C. H. and Thuiller, W. (2012).
+Selecting pseudo-absences for species distribution models: how, where
+and how many? *Methods in Ecology and Evolution*, 3, 327–338.
+[doi:10.1111/j.2041-210X.2011.00172.x](https://doi.org/10.1111/j.2041-210X.2011.00172.x)
 
 Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
 boosted regression trees. *Journal of Animal Ecology*, 77, 802–813.

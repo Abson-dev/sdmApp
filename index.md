@@ -33,7 +33,9 @@ on CRAN, install it from GitHub (see below).
   Hirzel et al. 2002), which reproduces `CENFA` results
 - Thin clustered occurrences to reduce sampling bias
   ([`sdmApp_thin()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_thin.md),
-  the `spThin` algorithm)
+  the `spThin` algorithm), and draw background points within a buffer or
+  in proportion to sampling effort
+  ([`sdmApp_background()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_background.md))
 - Apply spatial blocking for cross-validation based on the
   [blockCV](https://CRAN.R-project.org/package=blockCV) package
 - Fit nine species distribution models (Bioclim, Domain, Mahalanobis,
