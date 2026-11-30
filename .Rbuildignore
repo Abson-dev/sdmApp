@@ -11,3 +11,5 @@
 ^docs$
 ^pkgdown$
 ^\.lintr$
+^Rplots\.pdf$
+^figure$
