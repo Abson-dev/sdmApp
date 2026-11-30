@@ -1,6 +1,6 @@
 Package: sdmApp
 Title: A User-Friendly Application for Species Distribution Modeling
-Version: 0.0.3
+Version: 0.1.0
 Authors@R: c(
     person("Aboubacar", "HEMA", , "aboubacarhema94@gmail.com",
            role = c("aut", "cre")),
@@ -8,13 +8,20 @@ Authors@R: c(
     person("Louise", "LEROUX", , "louise.leroux@cirad.fr", role = "aut"),
     person("Abdoul Aziz", "DIOUF", , "aziz.diouf@cse.sn", role = "aut")
   )
-Description: A 'shiny' application that allows non-expert 'R' users to
-    easily model species distribution. It offers a reproducible work flow
-    for species distribution modeling into a single and user friendly
-    environment.  'sdmApp' takes 'raster' data (in format supported by the
-    'raster' or 'terra' packages) and species occurrence data (several format
-    supported) as input argument.  It provides an interactive graphical
-    user interface (GUI).
+Description: A 'shiny' application, and the functions behind it, for
+    reproducible species distribution modelling by users with little 'R'
+    experience. It covers the whole workflow: reading or downloading data
+    (occurrences from 'GBIF', current and future climate from 'WorldClim'),
+    spatial thinning of occurrences, screening predictors by correlation,
+    variance inflation factor and ecological-niche factor analysis (Hirzel
+    et al. 2002), spatial cross-validation with 'blockCV' (Valavi et al.
+    2019) <doi:10.1111/2041-210X.13107>, nine modelling methods including
+    'MaxEnt' (Phillips et al. 2017) <doi:10.1111/ecog.03049> and boosted
+    regression trees, evaluation with the AUC, true skill statistic and
+    Boyce index, weighted ensembles (Araujo and New 2007)
+    <doi:10.1016/j.tree.2006.09.010>, and projection to future climates
+    with change, novel-condition and uncertainty maps. Every step run in
+    the interface is written to an 'R' script that reproduces the results.
 License: GPL-3
 URL: https://github.com/Abson-dev/sdmApp,
     https://abson-dev.github.io/sdmApp/
@@ -56,7 +63,7 @@ Suggests:
 VignetteBuilder: knitr
 Config/testthat/edition: 3
 Encoding: UTF-8
-Language: en-US
+Language: en-GB
 LazyData: no
 Roxygen: list(markdown = TRUE)
 SystemRequirements: Java (>= 8), optional, for the MaxEnt model

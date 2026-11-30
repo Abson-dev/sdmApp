@@ -30,7 +30,7 @@ knitr::opts_chunk$set(
 
 `sdmApp` is an R package containing a Shiny application that lets non-expert
 R users model species distribution. It brings a reproducible workflow for
-species distribution modeling into a single, user friendly environment.
+species distribution modelling into a single, user-friendly environment.
 `sdmApp` takes raster data (in any format supported by the `terra` package)
 and species occurrence data (several formats supported) as input, and
 provides an interactive graphical user interface (GUI).

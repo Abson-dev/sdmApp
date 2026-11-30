@@ -210,6 +210,7 @@ test_that("permutation importance ranks the predictors a model uses", {
 })
 
 test_that("ensembles have response curves and importance", {
+  skip_on_cran()
   skip_if_not(app_deps_available(c("terra", "dismo")))
   h <- app_helpers()
   env <- small_env(h)
@@ -314,6 +315,7 @@ test_that("cross-validation reports AUC, TSS and Boyce for every fold", {
 })
 
 test_that("ensembles weight models by their cross-validated skill", {
+  skip_on_cran()
   skip_if_not(app_deps_available(c("terra", "dismo")))
   h <- app_helpers()
   env <- small_env(h)
@@ -344,6 +346,7 @@ test_that("ensembles weight models by their cross-validated skill", {
 })
 
 test_that("projections give suitability, MESS and range change", {
+  skip_on_cran()
   skip_if_not(app_deps_available(c("terra", "dismo")))
   h <- app_helpers()
   env <- small_env(h)
