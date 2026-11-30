@@ -5,6 +5,41 @@
 - [`sdmApp()`](https://abson-dev.github.io/sdmApp/reference/sdmApp.md) :
   Start the sdmApp graphical user interface
 
+## Data
+
+Read layers and occurrences, or download them from WorldClim and GBIF.
+
+- [`sdmApp_read_layers()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_read_layers.md)
+  : Read environmental layers
+- [`sdmApp_occurrences()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_occurrences.md)
+  : Occurrence table as presence/absence points
+- [`sdmApp_gbif()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_gbif.md)
+  : Download occurrences from GBIF
+- [`sdmApp_background()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_background.md)
+  : Add background points to presences
+- [`sdmApp_worldclim()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_worldclim.md)
+  : Download current WorldClim bioclimatic variables
+- [`sdmApp_cmip6()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cmip6.md)
+  : Download future CMIP6 bioclimatic variables
+
+## Models
+
+Fit and cross-validate models, combine them, project them to new
+conditions and interpret them.
+
+- [`sdmApp_methods()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_methods.md)
+  : Modelling methods available in sdmApp
+- [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md)
+  : Fit and cross-validate a species distribution model
+- [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md)
+  : Ensemble of fitted models
+- [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)
+  : Project a model to new conditions
+- [`sdmApp_importance()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_importance.md)
+  : Permutation importance of the predictors
+- [`sdmApp_response()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_response.md)
+  : Response curves
+
 ## Mapping helpers
 
 Plot rasters and presence/absence surfaces.

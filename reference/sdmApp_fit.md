@@ -1,0 +1,130 @@
+# Fit and cross-validate a species distribution model
+
+The occurrence points are split into folds, randomly or with `fold_ids`
+(for example the `folds_ids` of a
+[`blockCV::cv_spatial()`](https://rdrr.io/pkg/blockCV/man/cv_spatial.html)
+object). For each fold a model is fitted on the other folds and
+evaluated on the left-out points with the AUC, the maximum true skill
+statistic
+([`sdmApp_tss()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tss.md))
+and the continuous Boyce index
+([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md),
+against `background_size` random cells). The out-of-fold predictions of
+all folds are pooled to choose the presence/absence threshold (maximum
+TSS). The model used for the maps is then fitted on all the data.
+
+## Usage
+
+``` r
+sdmApp_fit(
+  env,
+  occ,
+  species,
+  method = "glm",
+  k = 5,
+  fold_ids = NULL,
+  seed = 1994,
+  background_size = 5000
+)
+```
+
+## Arguments
+
+- env:
+
+  A `SpatRaster` of the predictors (all its layers are used).
+
+- occ:
+
+  An `sf` object of presence (1) and absence or background (0) points,
+  for example from
+  [`sdmApp_occurrences()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_occurrences.md).
+
+- species:
+
+  Name of the 0/1 column of `occ`.
+
+- method:
+
+  Modelling method, see Details.
+
+- k:
+
+  Number of random folds (ignored when `fold_ids` is given).
+
+- fold_ids:
+
+  Optional fold number of each row of `occ`.
+
+- seed:
+
+  Seed for the random folds and background sample.
+
+- background_size:
+
+  Number of random cells used by the Boyce index.
+
+## Value
+
+An object of class `sdmApp_fit`: a list with the `method`, the
+`predictors`, the fitting `data`, the per-fold `models` and
+`fold_metrics` (AUC, TSS and Boyce index of each fold), the pooled
+out-of-fold predictions `oof` and their `evaluation`, the `threshold`,
+the final `model`, the `settings` used, and three maps: `prediction`
+(suitability), `presence_absence` and `presence_probability`.
+
+## Details
+
+Methods (see
+[`sdmApp_methods()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_methods.md)):
+`"bioclim"`, `"domain"` and `"mahal"` (profile methods of dismo, using
+the presences only), `"glm"` (logistic regression), `"maxent"` (MaxEnt,
+needs Java and rJava), `"maxnet"` (MaxEnt without Java, Phillips et al.
+2017, with feature classes chosen from the number of presences as in
+MaxEnt's auto features), `"brt"` (boosted regression trees with gbm, set
+up as recommended by Elith et al. 2008, the number of trees chosen by
+internal cross-validation), `"rf"` (random forest) and `"svm"` (support
+vector machine with kernlab).
+
+## References
+
+Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
+boosted regression trees. *Journal of Animal Ecology*, 77, 802–813.
+[doi:10.1111/j.1365-2656.2008.01390.x](https://doi.org/10.1111/j.1365-2656.2008.01390.x)
+
+Phillips, S. J., Anderson, R. P., Dudik, M., Schapire, R. E. and Blair,
+M. E. (2017). Opening the black box: an open-source release of Maxent.
+*Ecography*, 40, 887–893.
+[doi:10.1111/ecog.03049](https://doi.org/10.1111/ecog.03049)
+
+## See also
+
+[`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md),
+[`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md),
+[`sdmApp_importance()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_importance.md)
+
+## Examples
+
+``` r
+# \donttest{
+if (requireNamespace("dismo", quietly = TRUE)) {
+  env <- sdmApp_read_layers(system.file("extdata",
+    c("bio1.tif", "bio12.tif"),
+    package = "sdmApp"
+  ))
+  occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+    package = "sdmApp"
+  ))
+  occ <- sdmApp_occurrences(occ[1:500, ], "X_WGS84", "Y_WGS84",
+    "Faidherbia.albida",
+    crs = terra::crs(env)
+  )
+  fit <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm", k = 3)
+  fit
+  sdmApp_importance(fit)
+}
+#>   variable importance percent
+#> 1     bio1     1.0054    63.2
+#> 2    bio12     0.5850    36.8
+# }
+```

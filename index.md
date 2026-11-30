@@ -53,7 +53,13 @@ on CRAN, install it from GitHub (see below).
   range-change maps, and flag novel conditions with a MESS map
   ([`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md))
 - Export results
-- Stay reproducible by downloading the underlying R code from `sdmApp`
+- Stay reproducible: the R-Code tab writes a script of every step run in
+  the interface, which gives the same results when run in R
+- Script the whole workflow without the interface, with
+  [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md),
+  [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md),
+  [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)
+  and friends
 
 The GUI is built around five main windows, selectable from the
 navigation bar at the top of the screen. Some of these windows start
@@ -95,27 +101,39 @@ cryptic error halfway through a session.
 
 ## Quick start without the GUI
 
-The package also exports a small set of mapping helpers that you can use
-directly in a script. They all work on the example data shipped with the
-package.
+Everything the interface does can be scripted. A full workflow on the
+example data:
 
 ``` r
 
 library(sdmApp)
 
-# a continuous predictor: actual evapotranspiration and interception
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
-sdmApp_RasterPlot(r)
+env <- sdmApp_read_layers(system.file("extdata",
+  c("bio1.tif", "bio12.tif", "Elev.tif"),
+  package = "sdmApp"
+))
+occ <- read.csv2(system.file("extdata", "Niakhar.csv", package = "sdmApp"))
+occ <- sdmApp_occurrences(occ, "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+  crs = terra::crs(env)
+)
 
-# a presence/absence surface
-pa <- r > 4000
-sdmApp_PA(pa)
+# cross-validated models, evaluated with AUC, TSS and the Boyce index
+glm <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm")
+rf <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "rf")
+sdmApp_importance(rf)
 
-# mask a probability surface by a presence/absence surface
-prob <- r / raster::cellStats(r, "max")
-names(prob) <- "probability of occurrence"
-sdmApp_RasterPlot(sdmApp_TimesRasters(prob, pa))
+# an ensemble, projected to a warmer climate
+ensemble <- sdmApp_ensemble(list(glm, rf), weight = "tss")
+warmer <- env
+warmer[["bio1"]] <- warmer[["bio1"]] + 2
+projection <- sdmApp_project(ensemble, warmer)
+projection
+terra::plot(projection$range_change)
 ```
+
+The R-Code tab of the interface writes such a script for you, with every
+step you ran and the same settings, so that the script reproduces your
+results.
 
 See
 [`vignette("sdmApp")`](https://abson-dev.github.io/sdmApp/articles/sdmApp.md)

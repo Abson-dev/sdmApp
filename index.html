@@ -75,8 +75,8 @@
 <li>Combine the models into an ensemble weighted by their cross-validated AUC or TSS</li>
 <li>Project models and ensembles to future climates, with change and range-change maps, and flag novel conditions with a MESS map (<code><a href="reference/sdmApp_mess.html">sdmApp_mess()</a></code>)</li>
 <li>Export results</li>
-<li>Stay reproducible by downloading the underlying R code from <code>sdmApp</code>
-</li>
+<li>Stay reproducible: the R-Code tab writes a script of every step run in the interface, which gives the same results when run in R</li>
+<li>Script the whole workflow without the interface, with <code><a href="reference/sdmApp_fit.html">sdmApp_fit()</a></code>, <code><a href="reference/sdmApp_ensemble.html">sdmApp_ensemble()</a></code>, <code><a href="reference/sdmApp_project.html">sdmApp_project()</a></code> and friends</li>
 </ul>
 <p>The GUI is built around five main windows, selectable from the navigation bar at the top of the screen. Some of these windows start empty and fill in once raster and species occurrence data have been uploaded.</p>
 </div>
@@ -105,22 +105,32 @@
 <div class="section level2">
 <h2 id="quick-start-without-the-gui">Quick start without the GUI<a class="anchor" aria-label="anchor" href="#quick-start-without-the-gui"></a>
 </h2>
-<p>The package also exports a small set of mapping helpers that you can use directly in a script. They all work on the example data shipped with the package.</p>
+<p>Everything the interface does can be scripted. A full workflow on the example data:</p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/Abson-dev/sdmApp" class="external-link">sdmApp</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># a continuous predictor: actual evapotranspiration and interception</span></span>
-<span><span class="va">r</span> <span class="op">&lt;-</span> <span class="fu">raster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/raster/man/raster.html" class="external-link">raster</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"AETI.tif"</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span>
-<span><span class="fu"><a href="reference/sdmApp_RasterPlot.html">sdmApp_RasterPlot</a></span><span class="op">(</span><span class="va">r</span><span class="op">)</span></span>
+<span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_read_layers.html">sdmApp_read_layers</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1.tif"</span>, <span class="st">"bio12.tif"</span>, <span class="st">"Elev.tif"</span><span class="op">)</span>,</span>
+<span>  package <span class="op">=</span> <span class="st">"sdmApp"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv2</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Niakhar.csv"</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_occurrences.html">sdmApp_occurrences</a></span><span class="op">(</span><span class="va">occ</span>, <span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span>, <span class="st">"Faidherbia.albida"</span>,</span>
+<span>  crs <span class="op">=</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/crs.html" class="external-link">crs</a></span><span class="op">(</span><span class="va">env</span><span class="op">)</span></span>
+<span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># a presence/absence surface</span></span>
-<span><span class="va">pa</span> <span class="op">&lt;-</span> <span class="va">r</span> <span class="op">&gt;</span> <span class="fl">4000</span></span>
-<span><span class="fu"><a href="reference/sdmApp_PA.html">sdmApp_PA</a></span><span class="op">(</span><span class="va">pa</span><span class="op">)</span></span>
+<span><span class="co"># cross-validated models, evaluated with AUC, TSS and the Boyce index</span></span>
+<span><span class="va">glm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_fit.html">sdmApp_fit</a></span><span class="op">(</span><span class="va">env</span>, <span class="va">occ</span>, <span class="st">"Faidherbia.albida"</span>, method <span class="op">=</span> <span class="st">"glm"</span><span class="op">)</span></span>
+<span><span class="va">rf</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_fit.html">sdmApp_fit</a></span><span class="op">(</span><span class="va">env</span>, <span class="va">occ</span>, <span class="st">"Faidherbia.albida"</span>, method <span class="op">=</span> <span class="st">"rf"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/sdmApp_importance.html">sdmApp_importance</a></span><span class="op">(</span><span class="va">rf</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># mask a probability surface by a presence/absence surface</span></span>
-<span><span class="va">prob</span> <span class="op">&lt;-</span> <span class="va">r</span> <span class="op">/</span> <span class="fu">raster</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/raster/man/cellStats.html" class="external-link">cellStats</a></span><span class="op">(</span><span class="va">r</span>, <span class="st">"max"</span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">prob</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="st">"probability of occurrence"</span></span>
-<span><span class="fu"><a href="reference/sdmApp_RasterPlot.html">sdmApp_RasterPlot</a></span><span class="op">(</span><span class="fu"><a href="reference/sdmApp_TimesRasters.html">sdmApp_TimesRasters</a></span><span class="op">(</span><span class="va">prob</span>, <span class="va">pa</span><span class="op">)</span><span class="op">)</span></span></code></pre></div>
+<span><span class="co"># an ensemble, projected to a warmer climate</span></span>
+<span><span class="va">ensemble</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_ensemble.html">sdmApp_ensemble</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">glm</span>, <span class="va">rf</span><span class="op">)</span>, weight <span class="op">=</span> <span class="st">"tss"</span><span class="op">)</span></span>
+<span><span class="va">warmer</span> <span class="op">&lt;-</span> <span class="va">env</span></span>
+<span><span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fl">2</span></span>
+<span><span class="va">projection</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sdmApp_project.html">sdmApp_project</a></span><span class="op">(</span><span class="va">ensemble</span>, <span class="va">warmer</span><span class="op">)</span></span>
+<span><span class="va">projection</span></span>
+<span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">projection</span><span class="op">$</span><span class="va">range_change</span><span class="op">)</span></span></code></pre></div>
+<p>The R-Code tab of the interface writes such a script for you, with every step you ran and the same settings, so that the script reproduces your results.</p>
 <p>See <code><a href="articles/sdmApp.html">vignette("sdmApp")</a></code> for a longer walkthrough.</p>
 </div>
 <div class="section level2">

@@ -462,6 +462,82 @@ terra::plot(sdmApp_mess(warmer, reference), main = "MESS")
 
 ![](sdmApp_files/figure-html/mess-1.png)
 
+### Modelling from R
+
+Everything the interface does is also available from R. Here two models
+are fitted on a sample of the occurrences, with 3-fold cross-validation,
+combined into an ensemble and projected to a climate 1 degree warmer:
+
+``` r
+
+set.seed(1)
+sample_occ <- sdmApp_occurrences(occ[sample(nrow(occ), 600), ],
+  "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+  crs = terra::crs(env)
+)
+predictors <- env[[c("bio1", "bio12")]]
+glm <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "glm", k = 3
+)
+glm
+#> sdmApp model: Generalized Linear Models for Faidherbia.albida 
+#> Predictors: bio1, bio12 
+#> 243 presences and 357 absences; 3 random cross-validation folds
+#> 
+#>        Metric   Mean     SD
+#> 1         AUC 0.6040 0.0463
+#> 2   TSS (max) 0.2048 0.0617
+#> 3 Boyce index 0.0473 0.1868
+#> 
+#> Threshold (maximum TSS): 0.385
+sdmApp_importance(glm)
+#>   variable importance percent
+#> 1     bio1     0.3083    23.9
+#> 2    bio12     0.9810    76.1
+
+rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "rf", k = 3
+)
+ensemble <- sdmApp_ensemble(list(glm, rf), weight = "auc")
+ensemble
+#> sdmApp ensemble for Faidherbia.albida 
+#> 
+#>                      Model Mean AUC Mean TSS Weight
+#>  Generalized Linear Models    0.604    0.205  0.503
+#>              Random Forest    0.597    0.199  0.497
+#> 
+#> Out-of-fold evaluation:
+#>       Metric Value
+#>          AUC 0.610
+#>    TSS (max) 0.196
+#>  Boyce index 0.089
+
+warmer <- predictors
+warmer[["bio1"]] <- warmer[["bio1"]] + 1
+projection <- sdmApp_project(ensemble, warmer)
+projection
+#> sdmApp projection: prediction, presence_absence, mess, change, range_change, range_summary 
+#>                  Measure  Value
+#>    Current range (cells)   2660
+#>  Projected range (cells)   8463
+#>             Lost (cells)      0
+#>           Gained (cells)   5803
+#>           Stable (cells)   2660
+#>         Range change (%)  218.2
+#> Cells with novel conditions (MESS < 0): 100%
+```
+
+``` r
+
+terra::plot(projection$range_change, main = "Range change")
+```
+
+![](sdmApp_files/figure-html/range-change-1.png)
+
+In the interface, the R-Code tab writes such a script for every step you
+run, with the same settings and seeds, so that the script reproduces the
+results of the interface.
+
 ### Exploring spatial cross-validation folds
 
 Random splits of spatially structured data give over-optimistic error
@@ -558,24 +634,30 @@ sessionInfo()
 #> [1] sdmApp_0.0.3
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] gtable_0.3.6       xfun_0.62          bslib_0.12.0       ggplot2_4.0.4     
-#>  [5] raster_3.6-32      htmlwidgets_1.6.4  lattice_0.23-1     vctrs_0.7.3       
-#>  [9] tools_4.6.2        generics_0.1.4     tibble_3.3.1       proxy_0.4-29      
-#> [13] pkgconfig_2.0.3    KernSmooth_2.23-27 RColorBrewer_1.1-3 S7_1.0.0          
-#> [17] desc_1.4.3         lifecycle_1.0.5    compiler_4.6.2     farver_2.1.2      
-#> [21] textshaping_1.1.0  terra_1.9-60       codetools_0.2-20   httpuv_1.6.17     
-#> [25] htmltools_0.5.9    class_7.3-24       sass_0.5.0         yaml_2.3.12       
-#> [29] pillar_1.11.1      pkgdown_2.2.1      later_1.4.8        jquerylib_0.1.4   
-#> [33] classInt_0.4-11    cachem_1.1.0       wk_0.9.5           mime_0.13         
-#> [37] tidyselect_1.2.1   digest_0.6.39      sf_1.1-3           dplyr_1.2.1       
-#> [41] labeling_0.4.3     cowplot_1.2.0      fastmap_1.2.0      grid_4.6.2        
-#> [45] cli_3.6.6          magrittr_2.0.5     e1071_1.7-17       withr_3.0.3       
-#> [49] scales_1.4.0       promises_1.5.0     sp_2.2-4           rmarkdown_2.32    
-#> [53] otel_0.3.0         ragg_1.5.2         shiny_1.15.0       evaluate_1.0.5    
-#> [57] knitr_1.52         s2_1.1.13          rlang_1.3.0        Rcpp_1.1.2        
-#> [61] xtable_1.8-8       glue_1.8.1         DBI_1.3.0          blockCV_4.0-1     
-#> [65] jsonlite_2.0.0     R6_2.6.1           systemfonts_1.3.4  fs_2.1.0          
-#> [69] units_1.0-1
+#>  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        
+#>  [4] ggplot2_4.0.4        raster_3.6-32        htmlwidgets_1.6.4   
+#>  [7] lattice_0.23-1       vctrs_0.7.3          tools_4.6.2         
+#> [10] generics_0.1.4       tibble_3.3.1         proxy_0.4-29        
+#> [13] pkgconfig_2.0.3      KernSmooth_2.23-27   RColorBrewer_1.1-3  
+#> [16] S7_1.0.0             desc_1.4.3           lifecycle_1.0.5     
+#> [19] compiler_4.6.2       farver_2.1.2         textshaping_1.1.0   
+#> [22] terra_1.9-60         dismo_1.3-16         codetools_0.2-20    
+#> [25] httpuv_1.6.17        htmltools_0.5.9      class_7.3-24        
+#> [28] sass_0.5.0           yaml_2.3.12          pillar_1.11.1       
+#> [31] pkgdown_2.2.1        later_1.4.8          jquerylib_0.1.4     
+#> [34] classInt_0.4-11      cachem_1.1.0         wk_0.9.5            
+#> [37] mime_0.13            tidyselect_1.2.1     digest_0.6.39       
+#> [40] sf_1.1-3             dplyr_1.2.1          labeling_0.4.3      
+#> [43] cowplot_1.2.0        fastmap_1.2.0        grid_4.6.2          
+#> [46] cli_3.6.6            magrittr_2.0.5       randomForest_4.7-1.2
+#> [49] e1071_1.7-17         withr_3.0.3          scales_1.4.0        
+#> [52] promises_1.5.0       sp_2.2-4             rmarkdown_2.32      
+#> [55] otel_0.3.0           ragg_1.5.2           shiny_1.15.0        
+#> [58] evaluate_1.0.5       knitr_1.52           s2_1.1.13           
+#> [61] rlang_1.3.0          Rcpp_1.1.2           xtable_1.8-8        
+#> [64] glue_1.8.1           DBI_1.3.0            blockCV_4.0-1       
+#> [67] jsonlite_2.0.0       R6_2.6.1             systemfonts_1.3.4   
+#> [70] fs_2.1.0             units_1.0-1
 ```
 
 ## References
