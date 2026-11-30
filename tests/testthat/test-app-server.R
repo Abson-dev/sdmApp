@@ -96,6 +96,10 @@ test_that("the shiny app runs a full analysis", {
     expect_identical(ens$method, "ensemble")
     expect_equal(sum(ens$weights$Weight), 1)
     expect_s3_class(ensemble_map(), "ggplot")
+    session$setInputs(ensemble_map_type = "agreement")
+    expect_s3_class(ensemble_map(), "ggplot")
+    session$setInputs(`glm-map_type` = "uncertainty")
+    expect_type(output$`glm-map`$src, "character")
     expect_type(
       output$`ensemble_interpretation-importance_table`, "character"
     )

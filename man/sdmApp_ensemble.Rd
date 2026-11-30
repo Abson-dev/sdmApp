@@ -17,8 +17,8 @@ sdmApp_ensemble(fits, weight = c("auc", "tss", "equal"), min_auc = 0.5)
 \value{
 An object of class \code{sdmApp_ensemble}: a list with the \code{members}
 and their \code{member_weights}, a \code{weights} table, out-of-fold \code{metrics},
-the \code{threshold}, the \code{settings} used and the same maps as
-\code{\link[=sdmApp_fit]{sdmApp_fit()}}.
+the \code{threshold}, the \code{settings} used, the same maps as
+\code{\link[=sdmApp_fit]{sdmApp_fit()}} and the \code{uncertainty} and \code{agreement} maps.
 }
 \description{
 Weighted average of models fitted with \code{\link[=sdmApp_fit]{sdmApp_fit()}} (Araujo and New
@@ -26,6 +26,13 @@ Weighted average of models fitted with \code{\link[=sdmApp_fit]{sdmApp_fit()}} (
 cross-validated AUC or TSS, or equally. Models whose mean AUC is below
 \code{min_auc} are left out. The ensemble is evaluated on the weighted average
 of the members' out-of-fold predictions, which are out-of-sample.
+}
+\details{
+Two maps show where the members disagree: the weighted standard
+deviation of their rescaled predictions (\code{uncertainty}), and the
+weighted share of members predicting presence with their own threshold
+(\code{agreement}, the committee average of Araujo and New 2007): 0 or 1
+where they all agree, intermediate values where they do not.
 }
 \references{
 Araujo, M. B. and New, M. (2007). Ensemble forecasting of

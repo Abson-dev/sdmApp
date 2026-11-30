@@ -205,7 +205,9 @@ projection_choices <- function(projection) {
     "Projected presence/absence" = "presence_absence",
     "Change in suitability" = "change",
     "Range change" = "range_change",
-    "Novel conditions (MESS)" = "mess"
+    "Novel conditions (MESS)" = "mess",
+    "Uncertainty (SD)" = "uncertainty",
+    "Agreement between models" = "agreement"
   )
   choices[choices %in% names(projection)]
 }
@@ -216,7 +218,8 @@ plot_projection <- function(projection, which) {
     presence_absence = sdmApp::sdmApp_PA(projection$presence_absence),
     change = plot_change(projection$change),
     range_change = plot_range_change(projection$range_change),
-    mess = plot_mess(projection$mess)
+    mess = plot_mess(projection$mess),
+    plot_layer(projection[[which]])
   )
 }
 
@@ -276,20 +279,24 @@ plot_evaluation <- function(fit, type) {
 # Map of a fitted model: "probability", "presence_absence" or
 # "presence_probability".
 plot_sdm_map <- function(fit, which = "probability") {
-  switch(which,
-    probability = sdmApp::sdmApp_RasterPlot(fit$prediction),
-    presence_absence = sdmApp::sdmApp_PA(fit$presence_absence),
-    presence_probability = sdmApp::sdmApp_RasterPlot(fit$presence_probability),
-    stop("Unknown map type: ", which, call. = FALSE)
-  )
+  r <- sdm_map_raster(fit, which)
+  if (which == "presence_absence") sdmApp::sdmApp_PA(r) else plot_layer(r)
+}
+
+# A continuous map titled with the layer name.
+plot_layer <- function(r) {
+  sdmApp::sdmApp_RasterPlot(r) + ggplot2::ggtitle(names(r))
 }
 
 sdm_map_raster <- function(fit, which = "probability") {
-  switch(which,
+  r <- switch(which,
     probability = fit$prediction,
-    presence_absence = fit$presence_absence,
-    presence_probability = fit$presence_probability
+    fit[[which]]
   )
+  if (is.null(r)) {
+    stop("This map is not available for this model.", call. = FALSE)
+  }
+  r
 }
 
 # Plot customisation (Data Upload tab) ---------------------------------------

@@ -4,19 +4,26 @@
 \alias{sdmApp_project}
 \title{Project a model to new conditions}
 \usage{
-sdmApp_project(x, newenv)
+sdmApp_project(x, newenv, uncertainty = TRUE)
 }
 \arguments{
 \item{x}{An \code{sdmApp_fit} or \code{sdmApp_ensemble} object.}
 
 \item{newenv}{A \code{SpatRaster} of the projection layers.}
+
+\item{uncertainty}{Map the uncertainty of the projection: the standard
+deviation across the fold models of a fit, or across the members of an
+ensemble (with their \code{agreement}, see \code{\link[=sdmApp_ensemble]{sdmApp_ensemble()}}). For
+projections to future climates the spread between models is often the
+largest source of uncertainty.}
 }
 \value{
 An object of class \code{sdmApp_projection}: a list with the
 projected suitability (\code{prediction}) and \code{presence_absence} (with the
-model's threshold), and the \code{mess} map (\code{\link[=sdmApp_mess]{sdmApp_mess()}}; for an
-ensemble, the minimum over its members). When \code{newenv} shares the grid
-of the fitted maps, also the \code{change} in suitability, the
+model's threshold), the \code{mess} map (\code{\link[=sdmApp_mess]{sdmApp_mess()}}; for an
+ensemble, the minimum over its members) and, when asked for,
+\code{uncertainty} (and \code{agreement} for an ensemble). When \code{newenv} shares
+the grid of the fitted maps, also the \code{change} in suitability, the
 \code{range_change} map (absent, lost, gained, stable presence) and a
 \code{range_summary} table.
 }
