@@ -77,8 +77,16 @@ of the members' out-of-fold predictions, which are out-of-sample.</p>
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>sdmApp_ensemble</code>: a list with the <code>members</code>
 and their <code>member_weights</code>, a <code>weights</code> table, out-of-fold <code>metrics</code>,
-the <code>threshold</code>, the <code>settings</code> used and the same maps as
-<code><a href="sdmApp_fit.html">sdmApp_fit()</a></code>.</p>
+the <code>threshold</code>, the <code>settings</code> used, the same maps as
+<code><a href="sdmApp_fit.html">sdmApp_fit()</a></code> and the <code>uncertainty</code> and <code>agreement</code> maps.</p>
+    </div>
+    <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>Two maps show where the members disagree: the weighted standard
+deviation of their rescaled predictions (<code>uncertainty</code>), and the
+weighted share of members predicting presence with their own threshold
+(<code>agreement</code>, the committee average of Araujo and New 2007): 0 or 1
+where they all agree, intermediate values where they do not.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

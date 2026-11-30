@@ -49,6 +49,9 @@ on CRAN, install it from GitHub (see below).
   algorithms
 - Combine the models into an ensemble weighted by their cross-validated
   AUC or TSS
+- Map the uncertainty of every model, ensemble and projection: the
+  spread of the cross-validation fold models, and the disagreement
+  between ensemble members
 - Project models and ensembles to future climates, with change and
   range-change maps, and flag novel conditions with a MESS map
   ([`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md))

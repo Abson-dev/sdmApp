@@ -10,7 +10,7 @@ future climate scenario.
 ## Usage
 
 ``` r
-sdmApp_project(x, newenv)
+sdmApp_project(x, newenv, uncertainty = TRUE)
 ```
 
 ## Arguments
@@ -23,13 +23,23 @@ sdmApp_project(x, newenv)
 
   A `SpatRaster` of the projection layers.
 
+- uncertainty:
+
+  Map the uncertainty of the projection: the standard deviation across
+  the fold models of a fit, or across the members of an ensemble (with
+  their `agreement`, see
+  [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md)).
+  For projections to future climates the spread between models is often
+  the largest source of uncertainty.
+
 ## Value
 
 An object of class `sdmApp_projection`: a list with the projected
 suitability (`prediction`) and `presence_absence` (with the model's
-threshold), and the `mess` map
+threshold), the `mess` map
 ([`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md);
-for an ensemble, the minimum over its members). When `newenv` shares the
-grid of the fitted maps, also the `change` in suitability, the
+for an ensemble, the minimum over its members) and, when asked for,
+`uncertainty` (and `agreement` for an ensemble). When `newenv` shares
+the grid of the fitted maps, also the `change` in suitability, the
 `range_change` map (absent, lost, gained, stable presence) and a
 `range_summary` table.

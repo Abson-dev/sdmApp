@@ -6,14 +6,20 @@ left-out points with the AUC, the maximum true skill statistic
 (sdmApp_tss()) and the continuous Boyce index (sdmApp_boyce(),
 against background_size random cells). The out-of-fold predictions of
 all folds are pooled to choose the presence/absence threshold (maximum
-TSS). The model used for the maps is then fitted on all the data."><meta property="og:description" content="The occurrence points are split into folds, randomly or with fold_ids
+TSS). The model used for the maps is then fitted on all the data. The
+spread of the fold models' predictions (their standard deviation, cell
+by cell) maps where the prediction depends on which points were used,
+that is its uncertainty."><meta property="og:description" content="The occurrence points are split into folds, randomly or with fold_ids
 (for example the folds_ids of a blockCV::cv_spatial() object). For
 each fold a model is fitted on the other folds and evaluated on the
 left-out points with the AUC, the maximum true skill statistic
 (sdmApp_tss()) and the continuous Boyce index (sdmApp_boyce(),
 against background_size random cells). The out-of-fold predictions of
 all folds are pooled to choose the presence/absence threshold (maximum
-TSS). The model used for the maps is then fitted on all the data."></head><body>
+TSS). The model used for the maps is then fitted on all the data. The
+spread of the fold models' predictions (their standard deviation, cell
+by cell) maps where the prediction depends on which points were used,
+that is its uncertainty."></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -57,7 +63,10 @@ left-out points with the AUC, the maximum true skill statistic
 (<code><a href="sdmApp_tss.html">sdmApp_tss()</a></code>) and the continuous Boyce index (<code><a href="sdmApp_boyce.html">sdmApp_boyce()</a></code>,
 against <code>background_size</code> random cells). The out-of-fold predictions of
 all folds are pooled to choose the presence/absence threshold (maximum
-TSS). The model used for the maps is then fitted on all the data.</p>
+TSS). The model used for the maps is then fitted on all the data. The
+spread of the fold models' predictions (their standard deviation, cell
+by cell) maps where the prediction depends on which points were used,
+that is its uncertainty.</p>
     </div>
 
     <div class="section level2">
@@ -70,7 +79,8 @@ TSS). The model used for the maps is then fitted on all the data.</p>
 <span>  k <span class="op">=</span> <span class="fl">5</span>,</span>
 <span>  fold_ids <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1994</span>,</span>
-<span>  background_size <span class="op">=</span> <span class="fl">5000</span></span>
+<span>  background_size <span class="op">=</span> <span class="fl">5000</span>,</span>
+<span>  uncertainty <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -110,6 +120,11 @@ points, for example from <code><a href="sdmApp_occurrences.html">sdmApp_occurren
 <dt id="arg-background-size">background_size<a class="anchor" aria-label="anchor" href="#arg-background-size"></a></dt>
 <dd><p>Number of random cells used by the Boyce index.</p></dd>
 
+
+<dt id="arg-uncertainty">uncertainty<a class="anchor" aria-label="anchor" href="#arg-uncertainty"></a></dt>
+<dd><p>Map the standard deviation of the fold models'
+predictions (one more prediction per fold).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
@@ -117,8 +132,9 @@ points, for example from <code><a href="sdmApp_occurrences.html">sdmApp_occurren
 <code>predictors</code>, the fitting <code>data</code>, the per-fold <code>models</code> and
 <code>fold_metrics</code> (AUC, TSS and Boyce index of each fold), the pooled
 out-of-fold predictions <code>oof</code> and their <code>evaluation</code>, the <code>threshold</code>,
-the final <code>model</code>, the <code>settings</code> used, and three maps: <code>prediction</code>
-(suitability), <code>presence_absence</code> and <code>presence_probability</code>.</p>
+the final <code>model</code>, the <code>settings</code> used, and the maps: <code>prediction</code>
+(suitability), <code>presence_absence</code>, <code>presence_probability</code> and, when
+asked for, <code>uncertainty</code> (standard deviation across fold models).</p>
     </div>
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>

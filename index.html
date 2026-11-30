@@ -73,6 +73,7 @@
 <li>Fit nine species distribution models (Bioclim, Domain, Mahalanobis, GLM, MaxEnt with Java or Java-free through <code>maxnet</code>, boosted regression trees, random forest and SVM) with random or spatial-block cross-validation, evaluated on every fold with the AUC, the true skill statistic (<code><a href="reference/sdmApp_tss.html">sdmApp_tss()</a></code>) and the presence-only Boyce index (<code><a href="reference/sdmApp_boyce.html">sdmApp_boyce()</a></code>)</li>
 <li>Interpret every model and ensemble with response curves and a permutation importance of the predictors that is comparable across algorithms</li>
 <li>Combine the models into an ensemble weighted by their cross-validated AUC or TSS</li>
+<li>Map the uncertainty of every model, ensemble and projection: the spread of the cross-validation fold models, and the disagreement between ensemble members</li>
 <li>Project models and ensembles to future climates, with change and range-change maps, and flag novel conditions with a MESS map (<code><a href="reference/sdmApp_mess.html">sdmApp_mess()</a></code>)</li>
 <li>Export results</li>
 <li>Stay reproducible: the R-Code tab writes a script of every step run in the interface, which gives the same results when run in R</li>

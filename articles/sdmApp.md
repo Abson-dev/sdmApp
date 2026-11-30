@@ -516,7 +516,7 @@ warmer <- predictors
 warmer[["bio1"]] <- warmer[["bio1"]] + 1
 projection <- sdmApp_project(ensemble, warmer)
 projection
-#> sdmApp projection: prediction, presence_absence, mess, change, range_change, range_summary 
+#> sdmApp projection: prediction, presence_absence, mess, uncertainty, agreement, change, range_change, range_summary 
 #>                  Measure  Value
 #>    Current range (cells)   2660
 #>  Projected range (cells)   8463
@@ -533,6 +533,19 @@ terra::plot(projection$range_change, main = "Range change")
 ```
 
 ![](sdmApp_files/figure-html/range-change-1.png)
+
+Every fit, ensemble and projection also maps its uncertainty: the
+standard deviation across the cross-validation fold models of a fit, or
+across the members of an ensemble, with the share of members predicting
+presence (`agreement`). Here, where the two models disagree about the
+projected suitability:
+
+``` r
+
+terra::plot(projection$uncertainty, main = "Uncertainty (SD across models)")
+```
+
+![](sdmApp_files/figure-html/uncertainty-1.png)
 
 In the interface, the R-Code tab writes such a script for every step you
 run, with the same settings and seeds, so that the script reproduces the

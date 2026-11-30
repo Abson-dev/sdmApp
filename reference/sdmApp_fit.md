@@ -11,7 +11,10 @@ and the continuous Boyce index
 ([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md),
 against `background_size` random cells). The out-of-fold predictions of
 all folds are pooled to choose the presence/absence threshold (maximum
-TSS). The model used for the maps is then fitted on all the data.
+TSS). The model used for the maps is then fitted on all the data. The
+spread of the fold models' predictions (their standard deviation, cell
+by cell) maps where the prediction depends on which points were used,
+that is its uncertainty.
 
 ## Usage
 
@@ -24,7 +27,8 @@ sdmApp_fit(
   k = 5,
   fold_ids = NULL,
   seed = 1994,
-  background_size = 5000
+  background_size = 5000,
+  uncertainty = TRUE
 )
 ```
 
@@ -64,14 +68,20 @@ sdmApp_fit(
 
   Number of random cells used by the Boyce index.
 
+- uncertainty:
+
+  Map the standard deviation of the fold models' predictions (one more
+  prediction per fold).
+
 ## Value
 
 An object of class `sdmApp_fit`: a list with the `method`, the
 `predictors`, the fitting `data`, the per-fold `models` and
 `fold_metrics` (AUC, TSS and Boyce index of each fold), the pooled
 out-of-fold predictions `oof` and their `evaluation`, the `threshold`,
-the final `model`, the `settings` used, and three maps: `prediction`
-(suitability), `presence_absence` and `presence_probability`.
+the final `model`, the `settings` used, and the maps: `prediction`
+(suitability), `presence_absence`, `presence_probability` and, when
+asked for, `uncertainty` (standard deviation across fold models).
 
 ## Details
 

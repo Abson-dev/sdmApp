@@ -33,8 +33,17 @@ sdmApp_ensemble(fits, weight = c("auc", "tss", "equal"), min_auc = 0.5)
 
 An object of class `sdmApp_ensemble`: a list with the `members` and
 their `member_weights`, a `weights` table, out-of-fold `metrics`, the
-`threshold`, the `settings` used and the same maps as
-[`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md).
+`threshold`, the `settings` used, the same maps as
+[`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md)
+and the `uncertainty` and `agreement` maps.
+
+## Details
+
+Two maps show where the members disagree: the weighted standard
+deviation of their rescaled predictions (`uncertainty`), and the
+weighted share of members predicting presence with their own threshold
+(`agreement`, the committee average of Araujo and New 2007): 0 or 1
+where they all agree, intermediate values where they do not.
 
 ## References
 

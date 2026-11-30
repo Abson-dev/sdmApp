@@ -47,7 +47,7 @@ future climate scenario.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sdmApp_project</span><span class="op">(</span><span class="va">x</span>, <span class="va">newenv</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sdmApp_project</span><span class="op">(</span><span class="va">x</span>, <span class="va">newenv</span>, uncertainty <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -61,14 +61,23 @@ future climate scenario.</p>
 <dt id="arg-newenv">newenv<a class="anchor" aria-label="anchor" href="#arg-newenv"></a></dt>
 <dd><p>A <code>SpatRaster</code> of the projection layers.</p></dd>
 
+
+<dt id="arg-uncertainty">uncertainty<a class="anchor" aria-label="anchor" href="#arg-uncertainty"></a></dt>
+<dd><p>Map the uncertainty of the projection: the standard
+deviation across the fold models of a fit, or across the members of an
+ensemble (with their <code>agreement</code>, see <code><a href="sdmApp_ensemble.html">sdmApp_ensemble()</a></code>). For
+projections to future climates the spread between models is often the
+largest source of uncertainty.</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
     <p>An object of class <code>sdmApp_projection</code>: a list with the
 projected suitability (<code>prediction</code>) and <code>presence_absence</code> (with the
-model's threshold), and the <code>mess</code> map (<code><a href="sdmApp_mess.html">sdmApp_mess()</a></code>; for an
-ensemble, the minimum over its members). When <code>newenv</code> shares the grid
-of the fitted maps, also the <code>change</code> in suitability, the
+model's threshold), the <code>mess</code> map (<code><a href="sdmApp_mess.html">sdmApp_mess()</a></code>; for an
+ensemble, the minimum over its members) and, when asked for,
+<code>uncertainty</code> (and <code>agreement</code> for an ensemble). When <code>newenv</code> shares
+the grid of the fitted maps, also the <code>change</code> in suitability, the
 <code>range_change</code> map (absent, lost, gained, stable presence) and a
 <code>range_summary</code> table.</p>
     </div>
