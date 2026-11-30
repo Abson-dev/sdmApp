@@ -632,6 +632,17 @@ script_blocks <- function(blocks, species) {
   if (is.null(blocks)) {
     return(NULL)
   }
+  if (identical(blocks$type, "cluster")) {
+    return(c(
+      r_section("Environmental clusters for cross-validation"),
+      "set.seed(1994)",
+      r_call("blockCV::cv_cluster", list(
+        x = r_code("occ"), column = species, r = r_code("env"),
+        k = blocks$k, biomod2 = r_code("FALSE"), progress = r_code("FALSE"),
+        report = r_code("FALSE")
+      ), assign = "blocks")
+    ))
+  }
   c(
     r_section("Spatial blocks for cross-validation"),
     "set.seed(1994)",
@@ -689,7 +700,7 @@ script_models <- function(models, species, has_blocks) {
       },
       if (isTRUE(m$spatial) && !has_blocks) {
         paste(
-          "# (cross-validated on spatial blocks that have since been",
+          "# (cross-validated on blocks that have since been",
           "reset: random folds here)"
         )
       },

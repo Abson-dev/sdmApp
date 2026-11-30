@@ -63,7 +63,8 @@ steps_done <- reactive({
     Step = c(
       "Environmental variables", "Species occurrences", "Spatial thinning",
       "Projection layers", "Correlation and VIF", "ENFA",
-      "Spatial autocorrelation", "Spatial blocks", "Models", "Ensemble",
+      "Spatial autocorrelation", "Cross-validation folds", "Models",
+      "Ensemble",
       "Projections"
     ),
     Included = c(
@@ -80,10 +81,12 @@ steps_done <- reactive({
       if (!is.null(s$future)) s$future$type else "",
       if (!is.null(s$vif)) paste("VIF threshold", s$vif) else "",
       "", paste(s$autocor, collapse = ", "),
-      if (!is.null(s$blocks)) {
-        sprintf("%s m, %s folds", s$blocks$size, s$blocks$k)
-      } else {
+      if (is.null(s$blocks)) {
         ""
+      } else if (identical(s$blocks$type, "cluster")) {
+        sprintf("%s environmental clusters", s$blocks$k)
+      } else {
+        sprintf("%s m blocks, %s folds", s$blocks$size, s$blocks$k)
       },
       paste(model_names, collapse = ", "),
       if (!is.null(s$ensemble)) s$ensemble$weight else "",

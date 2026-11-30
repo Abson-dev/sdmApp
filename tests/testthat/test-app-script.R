@@ -130,7 +130,7 @@ test_that("the script flags models fitted on older occurrences", {
     ))
   ))
   expect_true(any(grepl("fitted before the occurrences", code)))
-  expect_true(any(grepl("spatial blocks that have since been reset", code)))
+  expect_true(any(grepl("blocks that have since been reset", code)))
   expect_true(any(grepl("k = 5", code, fixed = TRUE)))
   balanced <- h$analysis_script(list(
     version = "1", date = "today",
@@ -181,4 +181,64 @@ test_that("the script records downloads from WorldClim, GBIF and CMIP6", {
   expect_match(text, "template = env", fixed = TRUE)
   expect_match(text, "buffer = 50", fixed = TRUE)
   expect_silent(parse(text = code))
+})
+
+test_that("environmental folds are created and reproduced by the script", {
+  skip_on_cran()
+  ok <- tryCatch(
+    {
+      sdmApp:::.sdmApp_check_deps()
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  skip_if_not(ok, "Packages needed by the interface are not installed.")
+  dir <- tempfile("sdmApp-clusters")
+  dir.create(dir)
+  on.exit(unlink(dir, recursive = TRUE), add = TRUE)
+  occ_path <- file.path(dir, "occurrences.csv")
+  occ <- utils::read.csv2(extdata("Niakhar.csv"))[1:400, ]
+  utils::write.table(occ, occ_path, sep = ";", dec = ",", row.names = FALSE)
+  env_paths <- extdata(c("bio1.tif", "bio12.tif", "Elev.tif"))
+
+  app <- sdmApp(shiny.server = TRUE)
+  h <- app_helpers()
+  shiny::testServer(app, {
+    env_state$env <- sdmApp_read_layers(env_paths)
+    env_state$paths <- env_paths
+    env_state$source <- list(type = "files", categorical = NULL)
+    occ_state$table <- h$read_occurrences(occ_path, "text")
+    occ_state$path <- occ_path
+    occ_state$source <- list(
+      type = "file", file_type = "text", sep = ";", dec = ","
+    )
+    occ_state$lon <- "X_WGS84"
+    occ_state$lat <- "Y_WGS84"
+    occ_state$species <- "Faidherbia.albida"
+
+    session$setInputs(fold_method = "cluster", number_fold = 3)
+    session$setInputs(block_button = 1)
+    expect_s3_class(spatial_state$blocks, "cv_cluster")
+    expect_match(output$folds_status$html, "3 environmental clusters")
+    expect_type(output$sp_block$src, "character")
+
+    session$setInputs(
+      `glm-predictors` = c("bio1", "bio12"), `glm-cv` = "spatial"
+    )
+    session$setInputs(`glm-run` = 1)
+    expect_true(model_fits$glm()$settings$spatial)
+
+    code <- current_code()
+    expect_true(any(grepl("blockCV::cv_cluster(", code, fixed = TRUE)))
+    steps <- steps_done()
+    expect_match(
+      steps$Details[steps$Step == "Cross-validation folds"], "environmental"
+    )
+    script <- new.env(parent = globalenv())
+    eval(parse(text = code[code != "library(sdmApp)"]), envir = script)
+    expect_equal(script$blocks$folds_ids, spatial_state$blocks$folds_ids)
+    expect_equal(
+      script$fit_glm$fold_metrics, model_fits$glm()$fold_metrics
+    )
+  })
 })

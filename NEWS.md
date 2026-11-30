@@ -1,5 +1,17 @@
 # sdmApp (development version)
 
+## Environmental cross-validation
+
+* The Spatial Analysis page "Cross-validation folds" (formerly "Spatial
+  blocking") can also build environmental folds with
+  `blockCV::cv_cluster()`: points are grouped by k-means clustering of
+  their predictor values, so each test fold holds conditions the model
+  was not fitted on, as when projecting to a future climate (Roberts et
+  al. 2017). Models, tuning and the R-Code tab use them like spatial
+  blocks.
+* Folds are seeded before calling blockCV, as `cv_cluster()` does not use
+  its `seed` argument for point data.
+
 ## Background points for presence-only data
 
 * `sdmApp_background()` can draw background points within a distance of
