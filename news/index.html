@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -33,6 +33,16 @@
       <small>Source: <a href="https://github.com/Abson-dev/sdmApp/blob/master/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
+<div class="section level3">
+<h3 id="tuning-model-settings-development-version">Tuning model settings<a class="anchor" aria-label="anchor" href="#tuning-model-settings-development-version"></a></h3>
+<ul><li>New <code>params</code> argument of <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> to change the settings of a method: quadratic terms for GLMs, the regularization multiplier and feature classes of MaxEnt, tree complexity, learning rate and bag fraction of boosted regression trees, <code>mtry</code>, <code>ntree</code> and <code>nodesize</code> of random forests, and the cost <code>C</code> of SVMs. The defaults are the previous fixed settings, so results are unchanged.</li>
+<li>New <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> compares settings by cross-validation, with the same folds as <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> (spatial blocks included), and returns the best ones by mean AUC, TSS or Boyce index; <code><a href="../reference/sdmApp_tuning_grid.html">sdmApp_tuning_grid()</a></code> gives the default grid of each method.</li>
+<li>Model pages of the interface have a Tuning tab; the model is then fitted with the best settings, and the R-Code tab writes the tuning.</li>
+<li>Random forests, boosted regression trees and SVMs are now seeded, so fitting them twice gives the same results (and the R-Code script reproduces them exactly).</li>
+</ul></div>
+</div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.0" id="sdmapp-010">sdmApp 0.1.0<a class="anchor" aria-label="anchor" href="#sdmapp-010"></a></h2>
 <div class="section level3">

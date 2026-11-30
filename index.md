@@ -47,6 +47,9 @@ on CRAN, install it from GitHub (see below).
 - Interpret every model and ensemble with response curves and a
   permutation importance of the predictors that is comparable across
   algorithms
+- Tune the settings of each method (regularization, complexity…) by
+  cross-validation with
+  [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)
 - Combine the models into an ensemble weighted by their cross-validated
   AUC or TSS
 - Map the uncertainty of every model, ensemble and projection: the

@@ -1,5 +1,31 @@
 # Changelog
 
+## sdmApp (development version)
+
+### Tuning model settings
+
+- New `params` argument of
+  [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md)
+  to change the settings of a method: quadratic terms for GLMs, the
+  regularization multiplier and feature classes of MaxEnt, tree
+  complexity, learning rate and bag fraction of boosted regression
+  trees, `mtry`, `ntree` and `nodesize` of random forests, and the cost
+  `C` of SVMs. The defaults are the previous fixed settings, so results
+  are unchanged.
+- New
+  [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)
+  compares settings by cross-validation, with the same folds as
+  [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md)
+  (spatial blocks included), and returns the best ones by mean AUC, TSS
+  or Boyce index;
+  [`sdmApp_tuning_grid()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tuning_grid.md)
+  gives the default grid of each method.
+- Model pages of the interface have a Tuning tab; the model is then
+  fitted with the best settings, and the R-Code tab writes the tuning.
+- Random forests, boosted regression trees and SVMs are now seeded, so
+  fitting them twice gives the same results (and the R-Code script
+  reproduces them exactly).
+
 ## sdmApp 0.1.0
 
 ### Breaking and infrastructure changes

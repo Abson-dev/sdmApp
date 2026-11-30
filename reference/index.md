@@ -31,6 +31,10 @@ conditions and interpret them.
   : Modelling methods available in sdmApp
 - [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md)
   : Fit and cross-validate a species distribution model
+- [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)
+  : Tune the settings of a model by cross-validation
+- [`sdmApp_tuning_grid()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tuning_grid.md)
+  : Default grid of settings to tune
 - [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md)
   : Ensemble of fitted models
 - [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)

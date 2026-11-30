@@ -346,11 +346,11 @@ enfa
 #> 
 #> Coefficients:
 #>          Marg Spec1  Spec2  Spec3  Spec4
-#> bio1   -0.040 0.458 -0.132  0.357 -0.079
-#> bio12   0.120 0.489 -0.458 -0.511  0.205
-#> Elev   -0.100 0.649  0.419 -0.369  0.212
-#> CLYPPT -0.149 0.215 -0.764  0.441  0.776
-#> SNDPPT  0.197 0.288 -0.112  0.530  0.552
+#> bio1   -0.040 0.458 -0.132  0.357  0.079
+#> bio12   0.120 0.489 -0.458 -0.511 -0.205
+#> Elev   -0.100 0.649  0.419 -0.369 -0.212
+#> CLYPPT -0.149 0.215 -0.764  0.441 -0.776
+#> SNDPPT  0.197 0.288 -0.112  0.530 -0.552
 ```
 
 Predictors with large absolute coefficients on the marginality (`Marg`)
@@ -495,22 +495,36 @@ sdmApp_importance(glm)
 #> 1     bio1     0.3083    23.9
 #> 2    bio12     0.9810    76.1
 
-rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+# Random forest, with settings chosen by cross-validation
+tuning <- sdmApp_tune(predictors, sample_occ, "Faidherbia.albida",
   method = "rf", k = 3
+)
+tuning
+#> sdmApp tuning: Random Forest - 4 settings compared by mean AUC 
+#> 
+#>  mtry nodesize   auc auc_sd   tss tss_sd boyce boyce_sd
+#>     2       20 0.614 0.0252 0.217 0.0457 0.285    0.239
+#>     1       20 0.608 0.0250 0.214 0.0390 0.287    0.116
+#>     2        5 0.596 0.0206 0.198 0.0279 0.437    0.164
+#>     1        5 0.595 0.0210 0.194 0.0481 0.397    0.228
+#> 
+#> Best settings: mtry = 2, nodesize = 20
+rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "rf", k = 3, params = tuning$best
 )
 ensemble <- sdmApp_ensemble(list(glm, rf), weight = "auc")
 ensemble
 #> sdmApp ensemble for Faidherbia.albida 
 #> 
 #>                      Model Mean AUC Mean TSS Weight
-#>  Generalized Linear Models    0.604    0.205  0.503
-#>              Random Forest    0.597    0.199  0.497
+#>  Generalized Linear Models    0.604    0.205  0.496
+#>              Random Forest    0.614    0.217  0.504
 #> 
 #> Out-of-fold evaluation:
 #>       Metric Value
-#>          AUC 0.610
-#>    TSS (max) 0.196
-#>  Boyce index 0.089
+#>          AUC 0.617
+#>    TSS (max) 0.205
+#>  Boyce index 0.319
 
 warmer <- predictors
 warmer[["bio1"]] <- warmer[["bio1"]] + 1
@@ -518,12 +532,12 @@ projection <- sdmApp_project(ensemble, warmer)
 projection
 #> sdmApp projection: prediction, presence_absence, mess, uncertainty, agreement, change, range_change, range_summary 
 #>                  Measure  Value
-#>    Current range (cells)   2660
+#>    Current range (cells)   4375
 #>  Projected range (cells)   8463
 #>             Lost (cells)      0
-#>           Gained (cells)   5803
-#>           Stable (cells)   2660
-#>         Range change (%)  218.2
+#>           Gained (cells)   4088
+#>           Stable (cells)   4375
+#>         Range change (%)   93.4
 #> Cells with novel conditions (MESS < 0): 100%
 ```
 
@@ -644,7 +658,7 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] sdmApp_0.1.0
+#> [1] sdmApp_0.1.0.9000
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        

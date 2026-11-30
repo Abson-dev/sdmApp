@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -75,6 +75,8 @@
 <li>Apply spatial blocking for cross-validation based on the <a href="https://CRAN.R-project.org/package=blockCV" class="external-link">blockCV</a> package</li>
 <li>Fit nine species distribution models (Bioclim, Domain, Mahalanobis, GLM, MaxEnt with Java or Java-free through <code>maxnet</code>, boosted regression trees, random forest and SVM) with random or spatial-block cross-validation, evaluated on every fold with the AUC, the true skill statistic (<code><a href="reference/sdmApp_tss.html">sdmApp_tss()</a></code>) and the presence-only Boyce index (<code><a href="reference/sdmApp_boyce.html">sdmApp_boyce()</a></code>)</li>
 <li>Interpret every model and ensemble with response curves and a permutation importance of the predictors that is comparable across algorithms</li>
+<li>Tune the settings of each method (regularization, complexity…) by cross-validation with <code><a href="reference/sdmApp_tune.html">sdmApp_tune()</a></code>
+</li>
 <li>Combine the models into an ensemble weighted by their cross-validated AUC or TSS</li>
 <li>Map the uncertainty of every model, ensemble and projection: the spread of the cross-validation fold models, and the disagreement between ensemble members</li>
 <li>Project models and ensembles to future climates, with change and range-change maps, and flag novel conditions with a MESS map (<code><a href="reference/sdmApp_mess.html">sdmApp_mess()</a></code>)</li>

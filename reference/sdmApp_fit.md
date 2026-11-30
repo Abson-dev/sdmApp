@@ -28,7 +28,8 @@ sdmApp_fit(
   fold_ids = NULL,
   seed = 1994,
   background_size = 5000,
-  uncertainty = TRUE
+  uncertainty = TRUE,
+  params = list()
 )
 ```
 
@@ -62,7 +63,9 @@ sdmApp_fit(
 
 - seed:
 
-  Seed for the random folds and background sample.
+  Seed for the random folds, the background sample and the methods
+  drawing random numbers (random forests, boosted regression trees,
+  support vector machines), so that results are reproducible.
 
 - background_size:
 
@@ -72,6 +75,12 @@ sdmApp_fit(
 
   Map the standard deviation of the fold models' predictions (one more
   prediction per fold).
+
+- params:
+
+  Settings of the method, as a named list replacing its defaults (see
+  the Settings section), for example the `best` settings found by
+  [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md).
 
 ## Value
 
@@ -96,6 +105,29 @@ up as recommended by Elith et al. 2008, the number of trees chosen by
 internal cross-validation), `"rf"` (random forest) and `"svm"` (support
 vector machine with kernlab).
 
+## Settings
+
+Profile methods have no settings. The others, with their defaults:
+
+- `glm`: `quadratic = FALSE` (add squared terms of the numeric
+  predictors, for unimodal responses).
+
+- `maxent`: `betamultiplier = 1` (regularization multiplier).
+
+- `maxnet`: `regmult = 1` (regularization multiplier: higher values give
+  smoother models) and `classes = "auto"` (feature classes, for example
+  `"lq"` or `"lqh"`; `"auto"` chooses them from the number of presences:
+  linear below 10, plus quadratic from 10, plus hinge from 15).
+
+- `brt`: `tree_complexity = 3` (interaction depth),
+  `learning_rate = NULL` (0.005 below 250 points, 0.01 otherwise) and
+  `bag_fraction = 0.75`.
+
+- `rf`: `ntree = 500`, `mtry = NULL` (a third of the predictors) and
+  `nodesize = 5`.
+
+- `svm`: `C = 1` (cost of constraint violations).
+
 ## References
 
 Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
@@ -109,6 +141,8 @@ M. E. (2017). Opening the black box: an open-source release of Maxent.
 
 ## See also
 
+[`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)
+to choose the settings,
 [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md),
 [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md),
 [`sdmApp_importance()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_importance.md)

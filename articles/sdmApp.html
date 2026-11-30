@@ -19,7 +19,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -373,11 +373,11 @@ narrower the range of conditions used by the species is).
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Coefficients:</span></span>
 <span><span class="co">#&gt;          Marg Spec1  Spec2  Spec3  Spec4</span></span>
-<span><span class="co">#&gt; bio1   -0.040 0.458 -0.132  0.357 -0.079</span></span>
-<span><span class="co">#&gt; bio12   0.120 0.489 -0.458 -0.511  0.205</span></span>
-<span><span class="co">#&gt; Elev   -0.100 0.649  0.419 -0.369  0.212</span></span>
-<span><span class="co">#&gt; CLYPPT -0.149 0.215 -0.764  0.441  0.776</span></span>
-<span><span class="co">#&gt; SNDPPT  0.197 0.288 -0.112  0.530  0.552</span></span></code></pre></div>
+<span><span class="co">#&gt; bio1   -0.040 0.458 -0.132  0.357  0.079</span></span>
+<span><span class="co">#&gt; bio12   0.120 0.489 -0.458 -0.511 -0.205</span></span>
+<span><span class="co">#&gt; Elev   -0.100 0.649  0.419 -0.369 -0.212</span></span>
+<span><span class="co">#&gt; CLYPPT -0.149 0.215 -0.764  0.441 -0.776</span></span>
+<span><span class="co">#&gt; SNDPPT  0.197 0.288 -0.112  0.530 -0.552</span></span></code></pre></div>
 <p>Predictors with large absolute coefficients on the marginality
 (<code>Marg</code>) and on the first specialization factors drive the
 niche, and are good candidates for the models. The biplot shows the
@@ -502,22 +502,36 @@ degree warmer:</p>
 <span><span class="co">#&gt; 1     bio1     0.3083    23.9</span></span>
 <span><span class="co">#&gt; 2    bio12     0.9810    76.1</span></span>
 <span></span>
-<span><span class="va">rf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_fit.html">sdmApp_fit</a></span><span class="op">(</span><span class="va">predictors</span>, <span class="va">sample_occ</span>, <span class="st">"Faidherbia.albida"</span>,</span>
+<span><span class="co"># Random forest, with settings chosen by cross-validation</span></span>
+<span><span class="va">tuning</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_tune.html">sdmApp_tune</a></span><span class="op">(</span><span class="va">predictors</span>, <span class="va">sample_occ</span>, <span class="st">"Faidherbia.albida"</span>,</span>
 <span>  method <span class="op">=</span> <span class="st">"rf"</span>, k <span class="op">=</span> <span class="fl">3</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">tuning</span></span>
+<span><span class="co">#&gt; sdmApp tuning: Random Forest - 4 settings compared by mean AUC </span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  mtry nodesize   auc auc_sd   tss tss_sd boyce boyce_sd</span></span>
+<span><span class="co">#&gt;     2       20 0.614 0.0252 0.217 0.0457 0.285    0.239</span></span>
+<span><span class="co">#&gt;     1       20 0.608 0.0250 0.214 0.0390 0.287    0.116</span></span>
+<span><span class="co">#&gt;     2        5 0.596 0.0206 0.198 0.0279 0.437    0.164</span></span>
+<span><span class="co">#&gt;     1        5 0.595 0.0210 0.194 0.0481 0.397    0.228</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt; Best settings: mtry = 2, nodesize = 20</span></span>
+<span><span class="va">rf</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_fit.html">sdmApp_fit</a></span><span class="op">(</span><span class="va">predictors</span>, <span class="va">sample_occ</span>, <span class="st">"Faidherbia.albida"</span>,</span>
+<span>  method <span class="op">=</span> <span class="st">"rf"</span>, k <span class="op">=</span> <span class="fl">3</span>, params <span class="op">=</span> <span class="va">tuning</span><span class="op">$</span><span class="va">best</span></span>
 <span><span class="op">)</span></span>
 <span><span class="va">ensemble</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_ensemble.html">sdmApp_ensemble</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">glm</span>, <span class="va">rf</span><span class="op">)</span>, weight <span class="op">=</span> <span class="st">"auc"</span><span class="op">)</span></span>
 <span><span class="va">ensemble</span></span>
 <span><span class="co">#&gt; sdmApp ensemble for Faidherbia.albida </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;                      Model Mean AUC Mean TSS Weight</span></span>
-<span><span class="co">#&gt;  Generalized Linear Models    0.604    0.205  0.503</span></span>
-<span><span class="co">#&gt;              Random Forest    0.597    0.199  0.497</span></span>
+<span><span class="co">#&gt;  Generalized Linear Models    0.604    0.205  0.496</span></span>
+<span><span class="co">#&gt;              Random Forest    0.614    0.217  0.504</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; Out-of-fold evaluation:</span></span>
 <span><span class="co">#&gt;       Metric Value</span></span>
-<span><span class="co">#&gt;          AUC 0.610</span></span>
-<span><span class="co">#&gt;    TSS (max) 0.196</span></span>
-<span><span class="co">#&gt;  Boyce index 0.089</span></span>
+<span><span class="co">#&gt;          AUC 0.617</span></span>
+<span><span class="co">#&gt;    TSS (max) 0.205</span></span>
+<span><span class="co">#&gt;  Boyce index 0.319</span></span>
 <span></span>
 <span><span class="va">warmer</span> <span class="op">&lt;-</span> <span class="va">predictors</span></span>
 <span><span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">warmer</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1</span></span>
@@ -525,12 +539,12 @@ degree warmer:</p>
 <span><span class="va">projection</span></span>
 <span><span class="co">#&gt; sdmApp projection: prediction, presence_absence, mess, uncertainty, agreement, change, range_change, range_summary </span></span>
 <span><span class="co">#&gt;                  Measure  Value</span></span>
-<span><span class="co">#&gt;    Current range (cells)   2660</span></span>
+<span><span class="co">#&gt;    Current range (cells)   4375</span></span>
 <span><span class="co">#&gt;  Projected range (cells)   8463</span></span>
 <span><span class="co">#&gt;             Lost (cells)      0</span></span>
-<span><span class="co">#&gt;           Gained (cells)   5803</span></span>
-<span><span class="co">#&gt;           Stable (cells)   2660</span></span>
-<span><span class="co">#&gt;         Range change (%)  218.2</span></span>
+<span><span class="co">#&gt;           Gained (cells)   4088</span></span>
+<span><span class="co">#&gt;           Stable (cells)   4375</span></span>
+<span><span class="co">#&gt;         Range change (%)   93.4</span></span>
 <span><span class="co">#&gt; Cells with novel conditions (MESS &lt; 0): 100%</span></span></code></pre></div>
 <div class="sourceCode" id="cb22"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">projection</span><span class="op">$</span><span class="va">range_change</span>, main <span class="op">=</span> <span class="st">"Range change"</span><span class="op">)</span></span></code></pre></div>
@@ -645,7 +659,7 @@ code.</p>
 <span><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; other attached packages:</span></span>
-<span><span class="co">#&gt; [1] sdmApp_0.1.0</span></span>
+<span><span class="co">#&gt; [1] sdmApp_0.1.0.9000</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
 <span><span class="co">#&gt;  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        </span></span>

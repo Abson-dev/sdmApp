@@ -27,7 +27,7 @@ that is its uncertainty."><meta property="og:image" content="https://abson-dev.g
 
     <a class="navbar-brand me-2" href="../index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -79,7 +79,8 @@ that is its uncertainty.</p>
 <span>  fold_ids <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  seed <span class="op">=</span> <span class="fl">1994</span>,</span>
 <span>  background_size <span class="op">=</span> <span class="fl">5000</span>,</span>
-<span>  uncertainty <span class="op">=</span> <span class="cn">TRUE</span></span>
+<span>  uncertainty <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  params <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -113,7 +114,9 @@ points, for example from <code><a href="sdmApp_occurrences.html">sdmApp_occurren
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
-<dd><p>Seed for the random folds and background sample.</p></dd>
+<dd><p>Seed for the random folds, the background sample and the
+methods drawing random numbers (random forests, boosted regression
+trees, support vector machines), so that results are reproducible.</p></dd>
 
 
 <dt id="arg-background-size">background_size<a class="anchor" aria-label="anchor" href="#arg-background-size"></a></dt>
@@ -123,6 +126,12 @@ points, for example from <code><a href="sdmApp_occurrences.html">sdmApp_occurren
 <dt id="arg-uncertainty">uncertainty<a class="anchor" aria-label="anchor" href="#arg-uncertainty"></a></dt>
 <dd><p>Map the standard deviation of the fold models'
 predictions (one more prediction per fold).</p></dd>
+
+
+<dt id="arg-params">params<a class="anchor" aria-label="anchor" href="#arg-params"></a></dt>
+<dd><p>Settings of the method, as a named list replacing its
+defaults (see the Settings section), for example the <code>best</code> settings
+found by <code><a href="sdmApp_tune.html">sdmApp_tune()</a></code>.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -148,6 +157,22 @@ cross-validation), <code>"rf"</code> (random forest) and <code>"svm"</code> (sup
 machine with <span class="pkg">kernlab</span>).</p>
     </div>
     <div class="section level2">
+    <h2 id="settings">Settings<a class="anchor" aria-label="anchor" href="#settings"></a></h2>
+
+
+<p>Profile methods have no settings. The others, with their defaults:</p><ul><li><p><code>glm</code>: <code>quadratic = FALSE</code> (add squared terms of the numeric
+predictors, for unimodal responses).</p></li>
+<li><p><code>maxent</code>: <code>betamultiplier = 1</code> (regularization multiplier).</p></li>
+<li><p><code>maxnet</code>: <code>regmult = 1</code> (regularization multiplier: higher values give
+smoother models) and <code>classes = "auto"</code> (feature classes, for example
+<code>"lq"</code> or <code>"lqh"</code>; <code>"auto"</code> chooses them from the number of presences:
+linear below 10, plus quadratic from 10, plus hinge from 15).</p></li>
+<li><p><code>brt</code>: <code>tree_complexity = 3</code> (interaction depth), <code>learning_rate = NULL</code> (0.005 below 250 points, 0.01 otherwise) and <code>bag_fraction = 0.75</code>.</p></li>
+<li><p><code>rf</code>: <code>ntree = 500</code>, <code>mtry = NULL</code> (a third of the predictors) and
+<code>nodesize = 5</code>.</p></li>
+<li><p><code>svm</code>: <code>C = 1</code> (cost of constraint violations).</p></li>
+</ul></div>
+    <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>
     <p>Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
 boosted regression trees. <em>Journal of Animal Ecology</em>, 77, 802–813.
@@ -158,7 +183,8 @@ M. E. (2017). Opening the black box: an open-source release of Maxent.
     </div>
     <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="sdmApp_ensemble.html">sdmApp_ensemble()</a></code>, <code><a href="sdmApp_project.html">sdmApp_project()</a></code>, <code><a href="sdmApp_importance.html">sdmApp_importance()</a></code></p></div>
+    <div class="dont-index"><p><code><a href="sdmApp_tune.html">sdmApp_tune()</a></code> to choose the settings, <code><a href="sdmApp_ensemble.html">sdmApp_ensemble()</a></code>,
+<code><a href="sdmApp_project.html">sdmApp_project()</a></code>, <code><a href="sdmApp_importance.html">sdmApp_importance()</a></code></p></div>
     </div>
 
     <div class="section level2">
