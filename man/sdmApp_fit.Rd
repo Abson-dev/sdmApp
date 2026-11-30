@@ -13,7 +13,8 @@ sdmApp_fit(
   fold_ids = NULL,
   seed = 1994,
   background_size = 5000,
-  uncertainty = TRUE
+  uncertainty = TRUE,
+  params = list()
 )
 }
 \arguments{
@@ -30,12 +31,18 @@ points, for example from \code{\link[=sdmApp_occurrences]{sdmApp_occurrences()}}
 
 \item{fold_ids}{Optional fold number of each row of \code{occ}.}
 
-\item{seed}{Seed for the random folds and background sample.}
+\item{seed}{Seed for the random folds, the background sample and the
+methods drawing random numbers (random forests, boosted regression
+trees, support vector machines), so that results are reproducible.}
 
 \item{background_size}{Number of random cells used by the Boyce index.}
 
 \item{uncertainty}{Map the standard deviation of the fold models'
 predictions (one more prediction per fold).}
+
+\item{params}{Settings of the method, as a named list replacing its
+defaults (see the Settings section), for example the \code{best} settings
+found by \code{\link[=sdmApp_tune]{sdmApp_tune()}}.}
 }
 \value{
 An object of class \code{sdmApp_fit}: a list with the \code{method}, the
@@ -70,6 +77,24 @@ recommended by Elith et al. 2008, the number of trees chosen by internal
 cross-validation), \code{"rf"} (random forest) and \code{"svm"} (support vector
 machine with \pkg{kernlab}).
 }
+\section{Settings}{
+
+Profile methods have no settings. The others, with their defaults:
+\itemize{
+\item \code{glm}: \code{quadratic = FALSE} (add squared terms of the numeric
+predictors, for unimodal responses).
+\item \code{maxent}: \code{betamultiplier = 1} (regularization multiplier).
+\item \code{maxnet}: \code{regmult = 1} (regularization multiplier: higher values give
+smoother models) and \code{classes = "auto"} (feature classes, for example
+\code{"lq"} or \code{"lqh"}; \code{"auto"} chooses them from the number of presences:
+linear below 10, plus quadratic from 10, plus hinge from 15).
+\item \code{brt}: \code{tree_complexity = 3} (interaction depth), \code{learning_rate = NULL} (0.005 below 250 points, 0.01 otherwise) and \code{bag_fraction = 0.75}.
+\item \code{rf}: \code{ntree = 500}, \code{mtry = NULL} (a third of the predictors) and
+\code{nodesize = 5}.
+\item \code{svm}: \code{C = 1} (cost of constraint violations).
+}
+}
+
 \examples{
 \donttest{
 if (requireNamespace("dismo", quietly = TRUE)) {
@@ -100,5 +125,6 @@ M. E. (2017). Opening the black box: an open-source release of Maxent.
 \emph{Ecography}, 40, 887--893. \doi{10.1111/ecog.03049}
 }
 \seealso{
-\code{\link[=sdmApp_ensemble]{sdmApp_ensemble()}}, \code{\link[=sdmApp_project]{sdmApp_project()}}, \code{\link[=sdmApp_importance]{sdmApp_importance()}}
+\code{\link[=sdmApp_tune]{sdmApp_tune()}} to choose the settings, \code{\link[=sdmApp_ensemble]{sdmApp_ensemble()}},
+\code{\link[=sdmApp_project]{sdmApp_project()}}, \code{\link[=sdmApp_importance]{sdmApp_importance()}}
 }

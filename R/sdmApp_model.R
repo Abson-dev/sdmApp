@@ -48,25 +48,52 @@ extract_predictors <- function(env, occ, species) {
 
 # Fit one model on a training table holding the predictors and a 0/1 `pa`
 # column. Profile methods only use the presences.
-fit_sdm <- function(method, train, predictors) {
+fit_sdm <- function(method, train, predictors, params = list()) {
+  p <- method_params(method, params)
   x <- train[, predictors, drop = FALSE]
   presences <- x[train$pa == 1, , drop = FALSE]
   switch(method,
     bioclim = dismo::bioclim(presences),
     domain = dismo::domain(presences),
     mahal = dismo::mahal(presences),
-    maxent = dismo::maxent(x = x, p = train$pa),
-    maxnet = maxnet::maxnet(
-      p = train$pa, data = x,
-      f = maxnet::maxnet.formula(train$pa, x, classes = maxnet_classes(train))
+    maxent = if (p$betamultiplier == 1) {
+      dismo::maxent(x = x, p = train$pa)
+    } else {
+      dismo::maxent(
+        x = x, p = train$pa,
+        args = paste0("betamultiplier=", p$betamultiplier)
+      )
+    },
+    maxnet = {
+      classes <- if (identical(p$classes, "auto")) {
+        maxnet_classes(train)
+      } else {
+        p$classes
+      }
+      maxnet::maxnet(
+        p = train$pa, data = x,
+        f = maxnet::maxnet.formula(train$pa, x, classes = classes),
+        regmult = p$regmult
+      )
+    },
+    brt = fit_brt(x, train$pa,
+      tree_complexity = p$tree_complexity,
+      learning_rate = p$learning_rate, bag_fraction = p$bag_fraction
     ),
-    brt = fit_brt(x, train$pa),
-    glm = stats::glm(pa ~ .,
+    glm = stats::glm(glm_formula(x, p$quadratic),
       data = cbind(x, pa = train$pa),
       family = stats::binomial()
     ),
     rf = withCallingHandlers(
-      randomForest::randomForest(x = x, y = train$pa),
+      randomForest::randomForest(
+        x = x, y = train$pa, ntree = p$ntree,
+        mtry = if (is.null(p$mtry)) {
+          max(floor(ncol(x) / 3), 1)
+        } else {
+          min(p$mtry, ncol(x))
+        },
+        nodesize = p$nodesize
+      ),
       warning = function(w) {
         # 0/1 response fitted as a regression on purpose, to get a
         # probability-like output.
@@ -75,9 +102,57 @@ fit_sdm <- function(method, train, predictors) {
         }
       }
     ),
-    svm = kernlab::ksvm(pa ~ ., data = cbind(x, pa = train$pa)),
+    svm = kernlab::ksvm(pa ~ ., data = cbind(x, pa = train$pa), C = p$C),
     stop("Unknown modelling method: ", method, call. = FALSE)
   )
+}
+
+# Default settings of each method; see sdmApp_fit() for their meaning.
+default_params <- function(method) {
+  switch(method,
+    glm = list(quadratic = FALSE),
+    maxent = list(betamultiplier = 1),
+    maxnet = list(regmult = 1, classes = "auto"),
+    brt = list(
+      tree_complexity = 3, learning_rate = NULL, bag_fraction = 0.75
+    ),
+    rf = list(ntree = 500, mtry = NULL, nodesize = 5),
+    svm = list(C = 1),
+    list()
+  )
+}
+
+# The settings of a method: its defaults, replaced by `params`.
+method_params <- function(method, params = list()) {
+  defaults <- default_params(method)
+  unknown <- setdiff(names(params), names(defaults))
+  if (length(unknown)) {
+    allowed <- if (length(defaults)) {
+      settings <- paste(names(defaults), collapse = ", ")
+      paste0(" Settings of this method: ", settings, ".")
+    } else {
+      " This method has no settings."
+    }
+    stop("Unknown setting(s) for ", sdm_method_label(method), ": ",
+      paste(unknown, collapse = ", "), ".", allowed,
+      call. = FALSE
+    )
+  }
+  utils::modifyList(defaults, as.list(params))
+}
+
+# Logistic regression formula: linear terms, plus squared terms of the
+# numeric predictors when `quadratic` (unimodal responses).
+glm_formula <- function(x, quadratic = FALSE) {
+  if (!isTRUE(quadratic)) {
+    return(pa ~ .)
+  }
+  numeric_vars <- names(x)[vapply(x, is.numeric, logical(1))]
+  terms <- c(
+    paste0("`", names(x), "`"),
+    sprintf("I(`%s`^2)", numeric_vars)
+  )
+  stats::as.formula(paste("pa ~", paste(terms, collapse = " + ")))
 }
 
 # Predicted suitability for a table of predictor values, as a numeric
@@ -114,16 +189,24 @@ maxnet_classes <- function(train) {
 # 0.01, the number of trees being chosen by an internal 5-fold
 # cross-validation. Small data sets get a slower learning rate so that
 # enough trees are fitted.
-fit_brt <- function(x, pa, n_trees = 2000) {
+fit_brt <- function(x, pa, tree_complexity = 3, learning_rate = NULL,
+                    bag_fraction = 0.75, n_trees = 2000) {
   dat <- cbind(x, pa = pa)
-  shrinkage <- if (nrow(dat) < 250) 0.005 else 0.01
+  shrinkage <- if (!is.null(learning_rate)) {
+    learning_rate
+  } else if (nrow(dat) < 250) {
+    0.005
+  } else {
+    0.01
+  }
   # gbm prints the cross-validation progress with cat().
   model <- NULL
   utils::capture.output(
     model <- suppressMessages(gbm::gbm(pa ~ .,
       data = dat, distribution = "bernoulli", n.trees = n_trees,
-      interaction.depth = 3, shrinkage = shrinkage, bag.fraction = 0.75,
-      cv.folds = 5, n.cores = 1, verbose = FALSE
+      interaction.depth = tree_complexity, shrinkage = shrinkage,
+      bag.fraction = bag_fraction, cv.folds = 5, n.cores = 1,
+      verbose = FALSE
     ))
   )
   model$best_trees <- suppressWarnings(
@@ -163,10 +246,15 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' @param method Modelling method, see Details.
 #' @param k Number of random folds (ignored when `fold_ids` is given).
 #' @param fold_ids Optional fold number of each row of `occ`.
-#' @param seed Seed for the random folds and background sample.
+#' @param seed Seed for the random folds, the background sample and the
+#'   methods drawing random numbers (random forests, boosted regression
+#'   trees, support vector machines), so that results are reproducible.
 #' @param background_size Number of random cells used by the Boyce index.
 #' @param uncertainty Map the standard deviation of the fold models'
 #'   predictions (one more prediction per fold).
+#' @param params Settings of the method, as a named list replacing its
+#'   defaults (see the Settings section), for example the `best` settings
+#'   found by [sdmApp_tune()].
 #'
 #' @return An object of class `sdmApp_fit`: a list with the `method`, the
 #'   `predictors`, the fitting `data`, the per-fold `models` and
@@ -175,6 +263,22 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #'   the final `model`, the `settings` used, and the maps: `prediction`
 #'   (suitability), `presence_absence`, `presence_probability` and, when
 #'   asked for, `uncertainty` (standard deviation across fold models).
+#'
+#' @section Settings:
+#' Profile methods have no settings. The others, with their defaults:
+#' * `glm`: `quadratic = FALSE` (add squared terms of the numeric
+#'   predictors, for unimodal responses).
+#' * `maxent`: `betamultiplier = 1` (regularization multiplier).
+#' * `maxnet`: `regmult = 1` (regularization multiplier: higher values give
+#'   smoother models) and `classes = "auto"` (feature classes, for example
+#'   `"lq"` or `"lqh"`; `"auto"` chooses them from the number of presences:
+#'   linear below 10, plus quadratic from 10, plus hinge from 15).
+#' * `brt`: `tree_complexity = 3` (interaction depth), `learning_rate =
+#'   NULL` (0.005 below 250 points, 0.01 otherwise) and `bag_fraction =
+#'   0.75`.
+#' * `rf`: `ntree = 500`, `mtry = NULL` (a third of the predictors) and
+#'   `nodesize = 5`.
+#' * `svm`: `C = 1` (cost of constraint violations).
 #'
 #' @references
 #' Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
@@ -185,7 +289,8 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' M. E. (2017). Opening the black box: an open-source release of Maxent.
 #' *Ecography*, 40, 887--893. \doi{10.1111/ecog.03049}
 #'
-#' @seealso [sdmApp_ensemble()], [sdmApp_project()], [sdmApp_importance()]
+#' @seealso [sdmApp_tune()] to choose the settings, [sdmApp_ensemble()],
+#'   [sdmApp_project()], [sdmApp_importance()]
 #' @examples
 #' \donttest{
 #' if (requireNamespace("dismo", quietly = TRUE)) {
@@ -208,78 +313,19 @@ fit_brt <- function(x, pa, n_trees = 2000) {
 #' @export
 sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
                        fold_ids = NULL, seed = 1994,
-                       background_size = 5000, uncertainty = TRUE) {
-  methods <- sdmApp_methods()
-  if (!method %in% methods$id) {
-    stop("Unknown modelling method '", method, "'. Choose one of: ",
-      paste(methods$id, collapse = ", "), ".",
-      call. = FALSE
-    )
-  }
-  for (pkg in unique(c("dismo", methods$package[methods$id == method]))) {
-    if (!requireNamespace(pkg, quietly = TRUE)) {
-      stop(sdm_method_label(method), " needs the '", pkg, "' package: ",
-        "install.packages(\"", pkg, "\")",
-        call. = FALSE
-      )
-    }
-  }
+                       background_size = 5000, uncertainty = TRUE,
+                       params = list()) {
+  setup <- cv_setup(env, occ, species, method, k, fold_ids, seed,
+    background_size
+  )
+  dat <- setup$dat
   predictors <- names(env)
-  dat <- extract_predictors(env, occ, species)
-  if (sum(dat$pa == 1) < 2 || sum(dat$pa == 0) < 1) {
-    stop("At least two presences and one absence falling inside the ",
-      "rasters are needed.",
-      call. = FALSE
-    )
-  }
-
-  if (is.null(fold_ids)) {
-    set.seed(seed)
-    folds <- dismo::kfold(nrow(dat), k = k)
-  } else {
-    if (length(fold_ids) != nrow(occ)) {
-      stop("'fold_ids' must have one entry per occurrence point. Re-run ",
-        "the spatial blocking with the current occurrence data.",
-        call. = FALSE
-      )
-    }
-    folds <- fold_ids[dat$row]
-  }
-
-  background <- sample_cells(env, background_size, seed)
-
-  oof <- rep(NA_real_, nrow(dat))
-  models <- list()
-  metrics <- list()
-  for (fold in sort(unique(folds))) {
-    is_test <- folds == fold
-    train <- dat[!is_test, , drop = FALSE]
-    test <- dat[is_test, , drop = FALSE]
-    if (!any(test$pa == 1) || !any(test$pa == 0) || !any(train$pa == 1)) {
-      next
-    }
-    model <- fit_sdm(method, train, predictors)
-    pred <- predict_sdm(model, test[, predictors, drop = FALSE])
-    oof[is_test] <- pred
-    models[[length(models) + 1]] <- model
-    pres <- pred[test$pa == 1]
-    abs <- pred[test$pa == 0]
-    metrics[[length(metrics) + 1]] <- data.frame(
-      fold = fold,
-      n_presence = length(pres),
-      n_absence = length(abs),
-      auc = evaluate_pa(p = pres, a = abs)@auc,
-      tss = sdmApp_tss(pres, abs)$tss,
-      boyce = sdmApp_boyce(predict_sdm(model, background), pres)$boyce
-    )
-  }
-  if (length(models) == 0L) {
-    stop("No fold contains both presences and absences in its test set. ",
-      "Use fewer folds.",
-      call. = FALSE
-    )
-  }
-  fold_metrics <- do.call(rbind, metrics)
+  params <- as.list(params)
+  method_params(method, params)
+  cv <- cv_sdm(method, setup, predictors, params)
+  models <- cv$models
+  fold_metrics <- cv$fold_metrics
+  oof <- cv$oof
 
   evaluated <- !is.na(oof)
   oof_p <- oof[evaluated & dat$pa == 1]
@@ -287,7 +333,8 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
   evaluation <- evaluate_pa(p = oof_p, a = oof_a)
   threshold <- sdmApp_tss(oof_p, oof_a)$threshold
 
-  model <- fit_sdm(method, dat, predictors)
+  set.seed(seed)
+  model <- fit_sdm(method, dat, predictors, params)
   maps <- sdm_maps(
     terra::predict(env, model, fun = predict_sdm, na.rm = TRUE), threshold
   )
@@ -311,13 +358,100 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
       settings = list(
         k = if (is.null(fold_ids)) k else length(unique(fold_ids)),
         spatial = !is.null(fold_ids), seed = seed,
-        background_size = background_size, n_points = nrow(occ)
+        background_size = background_size, n_points = nrow(occ),
+        params = params
       )
     ),
     maps
   )
   class(out) <- "sdmApp_fit"
   out
+}
+
+# Checks shared by sdmApp_fit() and sdmApp_tune(), and what they share:
+# the fitting data, the folds and the background sample of the Boyce index.
+cv_setup <- function(env, occ, species, method, k, fold_ids, seed,
+                     background_size) {
+  methods <- sdmApp_methods()
+  if (!method %in% methods$id) {
+    stop("Unknown modelling method '", method, "'. Choose one of: ",
+      paste(methods$id, collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  for (pkg in unique(c("dismo", methods$package[methods$id == method]))) {
+    if (!requireNamespace(pkg, quietly = TRUE)) {
+      stop(sdm_method_label(method), " needs the '", pkg, "' package: ",
+        "install.packages(\"", pkg, "\")",
+        call. = FALSE
+      )
+    }
+  }
+  dat <- extract_predictors(env, occ, species)
+  if (sum(dat$pa == 1) < 2 || sum(dat$pa == 0) < 1) {
+    stop("At least two presences and one absence falling inside the ",
+      "rasters are needed.",
+      call. = FALSE
+    )
+  }
+  if (is.null(fold_ids)) {
+    set.seed(seed)
+    folds <- dismo::kfold(nrow(dat), k = k)
+  } else {
+    if (length(fold_ids) != nrow(occ)) {
+      stop("'fold_ids' must have one entry per occurrence point. Re-run ",
+        "the spatial blocking with the current occurrence data.",
+        call. = FALSE
+      )
+    }
+    folds <- fold_ids[dat$row]
+  }
+  list(
+    dat = dat, folds = folds, seed = seed,
+    background = sample_cells(env, background_size, seed)
+  )
+}
+
+# k-fold cross-validation of one method with one set of settings: the fold
+# models, their metrics and the out-of-fold predictions.
+cv_sdm <- function(method, setup, predictors, params = list()) {
+  dat <- setup$dat
+  folds <- setup$folds
+  oof <- rep(NA_real_, nrow(dat))
+  models <- list()
+  metrics <- list()
+  for (fold in sort(unique(folds))) {
+    is_test <- folds == fold
+    train <- dat[!is_test, , drop = FALSE]
+    test <- dat[is_test, , drop = FALSE]
+    if (!any(test$pa == 1) || !any(test$pa == 0) || !any(train$pa == 1)) {
+      next
+    }
+    # Random forests, boosted trees and SVMs draw random numbers: seed
+    # every fit so that results can be reproduced.
+    set.seed(setup$seed + fold)
+    model <- fit_sdm(method, train, predictors, params)
+    pred <- predict_sdm(model, test[, predictors, drop = FALSE])
+    oof[is_test] <- pred
+    models[[length(models) + 1]] <- model
+    pres <- pred[test$pa == 1]
+    abs <- pred[test$pa == 0]
+    metrics[[length(metrics) + 1]] <- data.frame(
+      fold = fold,
+      n_presence = length(pres),
+      n_absence = length(abs),
+      auc = evaluate_pa(p = pres, a = abs)@auc,
+      tss = sdmApp_tss(pres, abs)$tss,
+      boyce = sdmApp_boyce(predict_sdm(model, setup$background), pres)$boyce
+    )
+  }
+  if (length(models) == 0L) {
+    stop("No fold contains both presences and absences in its test set. ",
+      "Use fewer folds.",
+      call. = FALSE
+    )
+  }
+  list(models = models, fold_metrics = do.call(rbind, metrics), oof = oof)
 }
 
 # dismo::evaluate() quietly: a model predicting the same value everywhere
@@ -796,5 +930,161 @@ print.sdmApp_projection <- function(x, ...) {
     "Cells with novel conditions (MESS < 0):",
     paste0(round(100 * mean(mess < 0, na.rm = TRUE), 1), "%\n")
   )
+  invisible(x)
+}
+
+#' Default grid of settings to tune
+#'
+#' The settings compared by [sdmApp_tune()] when no grid is given, chosen
+#' to span the usual range of each method (see the Settings section of
+#' [sdmApp_fit()]).
+#'
+#' @param method A modelling method with settings (all but the profile
+#'   methods `"bioclim"`, `"domain"` and `"mahal"`).
+#' @param n_predictors Number of predictors, which bounds `mtry` for random
+#'   forests.
+#'
+#' @return A data frame with one row per combination of settings.
+#' @examples
+#' sdmApp_tuning_grid("maxnet")
+#' sdmApp_tuning_grid("rf", n_predictors = 4)
+#' @export
+sdmApp_tuning_grid <- function(method, n_predictors = 3) {
+  grid <- switch(method,
+    glm = expand.grid(quadratic = c(FALSE, TRUE)),
+    maxent = expand.grid(betamultiplier = c(0.5, 1, 2, 4)),
+    maxnet = expand.grid(
+      regmult = c(0.5, 1, 2, 4), classes = c("l", "lq", "lqh"),
+      stringsAsFactors = FALSE
+    ),
+    brt = expand.grid(
+      tree_complexity = c(1, 3, 5), learning_rate = c(0.005, 0.01)
+    ),
+    rf = expand.grid(
+      mtry = seq_len(min(n_predictors, 6)), nodesize = c(5, 20)
+    ),
+    svm = expand.grid(C = c(0.25, 1, 4, 16)),
+    NULL
+  )
+  if (is.null(grid)) {
+    stop(sdm_method_label(method), " has no settings to tune.",
+      call. = FALSE
+    )
+  }
+  grid
+}
+
+#' Tune the settings of a model by cross-validation
+#'
+#' Fits a method with every combination of settings of a grid, with the
+#' same folds and background sample as [sdmApp_fit()], and compares them
+#' with their mean cross-validated AUC, TSS and Boyce index. Choosing
+#' settings this way, rather than relying on defaults, avoids over- or
+#' under-fitted models (Radosavljevic and Anderson 2014; Muscarella et al.
+#' 2014); with spatial folds it favours models that transfer to new areas.
+#'
+#' @inheritParams sdmApp_fit
+#' @param grid A data frame of settings, one combination per row (see the
+#'   Settings section of [sdmApp_fit()]); by default
+#'   [sdmApp_tuning_grid()].
+#' @param metric The metric choosing the `best` settings: `"auc"`, `"tss"`
+#'   or `"boyce"` (highest mean).
+#'
+#' @return An object of class `sdmApp_tuning`: a list with the `method`,
+#'   the `metric`, the `results` (the grid with the mean and standard
+#'   deviation of each metric, best first) and the `best` settings, a list
+#'   to pass to the `params` argument of [sdmApp_fit()].
+#'
+#' @references
+#' Muscarella, R., Galante, P. J., Soley-Guardia, M., Boria, R. A., Kass,
+#' J. M., Uriarte, M. and Anderson, R. P. (2014). ENMeval: an R package for
+#' conducting spatially independent evaluations and estimating optimal
+#' model complexity for Maxent ecological niche models. *Methods in Ecology
+#' and Evolution*, 5, 1198--1205. \doi{10.1111/2041-210X.12261}
+#'
+#' Radosavljevic, A. and Anderson, R. P. (2014). Making better Maxent
+#' models of species distributions: complexity, overfitting and evaluation.
+#' *Journal of Biogeography*, 41, 629--643. \doi{10.1111/jbi.12227}
+#'
+#' @examples
+#' \donttest{
+#' if (requireNamespace("dismo", quietly = TRUE)) {
+#'   env <- sdmApp_read_layers(system.file("extdata",
+#'     c("bio1.tif", "bio12.tif"),
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- sdmApp_occurrences(occ[1:500, ], "X_WGS84", "Y_WGS84",
+#'     "Faidherbia.albida",
+#'     crs = terra::crs(env)
+#'   )
+#'   tuning <- sdmApp_tune(env, occ, "Faidherbia.albida",
+#'     method = "glm", k = 3
+#'   )
+#'   tuning
+#'   fit <- sdmApp_fit(env, occ, "Faidherbia.albida",
+#'     method = "glm", k = 3, params = tuning$best
+#'   )
+#' }
+#' }
+#' @export
+sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
+                        fold_ids = NULL, seed = 1994,
+                        background_size = 5000,
+                        metric = c("auc", "tss", "boyce")) {
+  metric <- match.arg(metric)
+  if (is.null(grid)) {
+    grid <- sdmApp_tuning_grid(method, n_predictors = terra::nlyr(env))
+  }
+  grid <- as.data.frame(grid, stringsAsFactors = FALSE)
+  if (nrow(grid) == 0L) {
+    stop("'grid' has no rows.", call. = FALSE)
+  }
+  method_params(method, as.list(grid[1, , drop = FALSE]))
+  setup <- cv_setup(env, occ, species, method, k, fold_ids, seed,
+    background_size
+  )
+  predictors <- names(env)
+  rows <- lapply(seq_len(nrow(grid)), function(i) {
+    params <- as.list(grid[i, , drop = FALSE])
+    m <- cv_sdm(method, setup, predictors, params)$fold_metrics
+    data.frame(
+      auc = mean(m$auc), auc_sd = stats::sd(m$auc),
+      tss = mean(m$tss), tss_sd = stats::sd(m$tss),
+      boyce = mean(m$boyce, na.rm = TRUE),
+      boyce_sd = stats::sd(m$boyce, na.rm = TRUE)
+    )
+  })
+  results <- cbind(grid, do.call(rbind, rows))
+  results <- results[order(-results[[metric]]), , drop = FALSE]
+  rownames(results) <- NULL
+  best <- as.list(results[1, names(grid), drop = FALSE])
+  out <- list(
+    method = method, metric = metric, results = results, best = best,
+    settings = list(
+      k = if (is.null(fold_ids)) k else length(unique(fold_ids)),
+      spatial = !is.null(fold_ids), seed = seed,
+      background_size = background_size
+    )
+  )
+  class(out) <- "sdmApp_tuning"
+  out
+}
+
+#' @export
+print.sdmApp_tuning <- function(x, ...) {
+  cat(
+    "sdmApp tuning:", sdm_method_label(x$method), "-",
+    nrow(x$results), "settings compared by mean", toupper(x$metric), "\n\n"
+  )
+  print(utils::head(x$results, 10), digits = 3, row.names = FALSE)
+  if (nrow(x$results) > 10) {
+    cat("...", nrow(x$results) - 10, "more rows\n")
+  }
+  best <- vapply(x$best, function(v) format(v), "")
+  best <- paste(names(best), best, sep = " = ", collapse = ", ")
+  cat("\nBest settings:", best, "\n")
   invisible(x)
 }

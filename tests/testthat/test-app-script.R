@@ -61,7 +61,13 @@ test_that("the generated script reproduces the analysis of the interface", {
       `glm-predictors` = c("bio1", "bio12"), `glm-cv` = "spatial",
       `glm-k` = 3
     )
+    # Settings chosen by tuning, then used for the fit.
+    session$setInputs(
+      `glm-tune_metric` = "tss", `glm-use_tuned` = "tuned", `glm-tune` = 1
+    )
+    expect_type(output$`glm-tune_results`, "character")
     session$setInputs(`glm-run` = 1)
+    expect_identical(model_fits$glm()$settings$tuning$metric, "tss")
     session$setInputs(
       `bioclim-predictors` = c("bio1", "bio12", "Elev"),
       `bioclim-cv` = "random", `bioclim-k` = 4
@@ -87,6 +93,10 @@ test_that("the generated script reproduces the analysis of the interface", {
     script <- new.env(parent = globalenv())
     eval(parse(text = code[code != "library(sdmApp)"]), envir = script)
 
+    expect_true(any(grepl("tuning_glm <- sdmApp_tune(", code, fixed = TRUE)))
+    expect_equal(
+      script$fit_glm$settings$params, model_fits$glm()$settings$params
+    )
     expect_equal(nrow(script$occ), nrow(occ_sf()))
     expect_equal(script$blocks$folds_ids, spatial_state$blocks$folds_ids)
     expect_equal(

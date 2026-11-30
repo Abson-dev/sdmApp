@@ -653,6 +653,25 @@ script_models <- function(models, species, has_blocks) {
       list(k = m$k)
     }
     name <- paste0("fit_", m$method)
+    data <- r_code(paste0("env[[", r_value(m$predictors), "]]"))
+    tune <- NULL
+    params <- list()
+    if (!is.null(m$tuning)) {
+      tuning <- paste0("tuning_", m$method)
+      tune <- c(
+        r_call("sdmApp_tune", c(
+          list(data, r_code("occ"), species, method = m$method),
+          folds, list(metric = m$tuning$metric)
+        ), assign = tuning),
+        tuning
+      )
+      params <- list(params = r_code(paste0(tuning, "$best")))
+    } else if (length(m$params)) {
+      values <- vapply(m$params, r_value, "")
+      params <- list(params = r_code(paste0(
+        "list(", paste(names(m$params), "=", values, collapse = ", "), ")"
+      )))
+    }
     c(
       paste("#", sdm_method_label(m$method)),
       if (isTRUE(m$stale)) {
@@ -667,11 +686,11 @@ script_models <- function(models, species, has_blocks) {
           "reset: random folds here)"
         )
       },
+      tune,
       r_call("sdmApp_fit", c(list(
-        r_code(paste0("env[[", r_value(m$predictors), "]]")),
-        r_code("occ"), species,
+        data, r_code("occ"), species,
         method = m$method
-      ), folds), assign = name),
+      ), folds, params), assign = name),
       name,
       paste0("sdmApp_importance(", name, ")"),
       paste0("terra::plot(", name, "$prediction)"),
