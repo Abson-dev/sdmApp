@@ -12,18 +12,23 @@
 
 sdm_methods <- function() {
   data.frame(
-    id = c("bioclim", "domain", "mahal", "glm", "maxent", "rf", "svm"),
+    id = c(
+      "bioclim", "domain", "mahal", "glm", "maxent", "maxnet", "brt", "rf",
+      "svm"
+    ),
     label = c(
       "Bioclim", "Domain", "Mahalanobis distance",
-      "Generalized Linear Models", "MaxEnt", "Random Forest",
-      "Support Vector Machines"
+      "Generalized Linear Models", "MaxEnt (Java)", "MaxEnt (maxnet)",
+      "Boosted Regression Trees", "Random Forest", "Support Vector Machines"
     ),
     group = c(
       "Profile models", "Profile models", "Profile models",
-      "Classical regression models", "Machine learning models",
-      "Machine learning models", "Machine learning models"
+      "Classical regression models", rep("Machine learning models", 5)
     ),
-    importance = c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE),
+    package = c(
+      "dismo", "dismo", "dismo", "stats", "rJava", "maxnet", "gbm",
+      "randomForest", "kernlab"
+    ),
     stringsAsFactors = FALSE
   )
 }
@@ -136,6 +141,19 @@ occ_as_sf <- function(df, lon, lat, species, crs) {
   sf::st_as_sf(out, coords = c("lon", "lat"), crs = crs)
 }
 
+# Spatial thinning of the presences of an occurrence table (absences and
+# rows without coordinates are kept), with sdmApp::sdmApp_thin(). Returns
+# the kept rows; the attribute "thinned" gives the number removed.
+thin_occurrences <- function(df, lon, lat, species, crs, distance) {
+  pts <- occ_as_sf(df, lon, lat, species, crs)
+  pts$.row <- as.integer(rownames(pts))
+  kept <- sdmApp::sdmApp_thin(pts, distance, column = species)
+  drop <- setdiff(pts$.row, kept$.row)
+  out <- if (length(drop)) df[-drop, , drop = FALSE] else df
+  attr(out, "thinned") <- length(drop)
+  out
+}
+
 # Summaries ------------------------------------------------------------------
 
 env_summary <- function(env) {
@@ -219,12 +237,17 @@ fit_sdm <- function(method, train, predictors) {
     domain = dismo::domain(presences),
     mahal = dismo::mahal(presences),
     maxent = dismo::maxent(x = x, p = train$pa),
+    maxnet = maxnet::maxnet(
+      p = train$pa, data = x,
+      f = maxnet::maxnet.formula(train$pa, x, classes = maxnet_classes(train))
+    ),
+    brt = fit_brt(x, train$pa),
     glm = stats::glm(pa ~ .,
       data = cbind(x, pa = train$pa),
       family = stats::binomial()
     ),
     rf = withCallingHandlers(
-      randomForest::randomForest(x = x, y = train$pa, importance = TRUE),
+      randomForest::randomForest(x = x, y = train$pa),
       warning = function(w) {
         # 0/1 response fitted as a regression on purpose, to get a
         # probability-like output.
@@ -247,10 +270,47 @@ predict_sdm <- function(model, newdata, ...) {
     out <- kernlab::predict(model, newdata)
   } else if (inherits(model, "randomForest")) {
     out <- stats::predict(model, newdata)
+  } else if (inherits(model, "maxnet")) {
+    out <- stats::predict(model, newdata, type = "cloglog")
+  } else if (inherits(model, "gbm")) {
+    out <- gbm::predict.gbm(model, newdata,
+      n.trees = model$best_trees, type = "response"
+    )
   } else {
     out <- dismo::predict(model, newdata)
   }
   as.numeric(out)
+}
+
+# Feature classes of maxnet, chosen from the number of presences as in
+# MaxEnt's "auto features" (Phillips and Dudik 2008): linear below 10
+# presences, plus quadratic from 10, plus hinge from 15.
+maxnet_classes <- function(train) {
+  n <- sum(train$pa == 1)
+  if (n < 10) "l" else if (n < 15) "lq" else "lqh"
+}
+
+# Boosted regression trees as recommended by Elith et al. (2008): Bernoulli
+# deviance, tree complexity 3, bag fraction 0.75 and a learning rate of
+# 0.01, the number of trees being chosen by an internal 5-fold
+# cross-validation. Small data sets get a slower learning rate so that
+# enough trees are fitted.
+fit_brt <- function(x, pa, n_trees = 2000) {
+  dat <- cbind(x, pa = pa)
+  shrinkage <- if (nrow(dat) < 250) 0.005 else 0.01
+  # gbm prints the cross-validation progress with cat().
+  model <- NULL
+  utils::capture.output(
+    model <- suppressMessages(gbm::gbm(pa ~ .,
+      data = dat, distribution = "bernoulli", n.trees = n_trees,
+      interaction.depth = 3, shrinkage = shrinkage, bag.fraction = 0.75,
+      cv.folds = 5, n.cores = 1, verbose = FALSE
+    ))
+  )
+  model$best_trees <- suppressWarnings(
+    gbm::gbm.perf(model, method = "cv", plot.it = FALSE)
+  )
+  model
 }
 
 # k-fold cross-validated species distribution model.
@@ -266,6 +326,13 @@ predict_sdm <- function(model, newdata, ...) {
 fit_sdm_kfold <- function(method, env, occ, species, k = 5,
                           fold_ids = NULL, seed = 1994,
                           background_size = 5000) {
+  pkg <- sdm_methods()$package[sdm_methods()$id == method]
+  if (length(pkg) == 1L && !requireNamespace(pkg, quietly = TRUE)) {
+    stop(sdm_method_label(method), " needs the '", pkg, "' package: ",
+      "install.packages(\"", pkg, "\")",
+      call. = FALSE
+    )
+  }
   predictors <- names(env)
   dat <- extract_predictors(env, occ, species)
   if (sum(dat$pa == 1) < 2 || sum(dat$pa == 0) < 1) {
@@ -310,7 +377,7 @@ fit_sdm_kfold <- function(method, env, occ, species, k = 5,
       fold = fold,
       n_presence = length(pres),
       n_absence = length(abs),
-      auc = dismo::evaluate(p = pres, a = abs)@auc,
+      auc = evaluate_pa(p = pres, a = abs)@auc,
       tss = sdmApp::sdmApp_tss(pres, abs)$tss,
       boyce = sdmApp::sdmApp_boyce(predict_sdm(model, background), pres)$boyce
     )
@@ -326,7 +393,7 @@ fit_sdm_kfold <- function(method, env, occ, species, k = 5,
   evaluated <- !is.na(oof)
   oof_p <- oof[evaluated & dat$pa == 1]
   oof_a <- oof[evaluated & dat$pa == 0]
-  evaluation <- dismo::evaluate(p = oof_p, a = oof_a)
+  evaluation <- evaluate_pa(p = oof_p, a = oof_a)
   threshold <- sdmApp::sdmApp_tss(oof_p, oof_a)$threshold
 
   model <- fit_sdm(method, dat, predictors)
@@ -350,6 +417,17 @@ fit_sdm_kfold <- function(method, env, occ, species, k = 5,
     ),
     maps
   )
+}
+
+# dismo::evaluate() quietly: a model predicting the same value everywhere
+# (for example a lasso-penalised maxnet with very few presences) makes its
+# correlation warn, while its AUC of 0.5 already tells the story.
+evaluate_pa <- function(p, a) {
+  withCallingHandlers(dismo::evaluate(p = p, a = a), warning = function(w) {
+    if (grepl("standard deviation is zero", conditionMessage(w))) {
+      invokeRestart("muffleWarning")
+    }
+  })
 }
 
 # Random sample of up to `size` cells with values in every layer, as a data
@@ -465,7 +543,7 @@ ensemble_sdm <- function(fits, weight = c("auc", "tss", "equal"),
   oof_p <- oof$prediction[oof$pa == 1]
   oof_a <- oof$prediction[oof$pa == 0]
   tss <- sdmApp::sdmApp_tss(oof_p, oof_a)
-  evaluation <- dismo::evaluate(p = oof_p, a = oof_a)
+  evaluation <- evaluate_pa(p = oof_p, a = oof_a)
   background <- sample_cells(prediction, 5000)[[1]]
 
   c(
@@ -773,8 +851,9 @@ worldclim_future <- function(extent, model, ssp, time, res = 10,
 # Marginal response curves: each numeric predictor varies over its observed
 # range while the others are held at their median.
 response_curves <- function(fit, n = 100) {
-  dat <- fit$data[, fit$predictors, drop = FALSE]
-  numeric_vars <- fit$predictors[vapply(dat, is.numeric, logical(1))]
+  predictors <- model_predictors(fit)
+  dat <- model_data(fit)[, predictors, drop = FALSE]
+  numeric_vars <- predictors[vapply(dat, is.numeric, logical(1))]
   base <- lapply(dat, function(x) {
     if (is.numeric(x)) stats::median(x) else x[[1]]
   })
@@ -784,7 +863,7 @@ response_curves <- function(fit, n = 100) {
     data.frame(
       variable = v,
       value = grid[[v]],
-      prediction = predict_sdm(fit$model, grid)
+      prediction = predict_table(fit, grid)
     )
   })
   do.call(rbind, curves)
@@ -804,34 +883,62 @@ plot_response_curves <- function(fit) {
     ggplot2::theme_bw()
 }
 
-# Variable importance, for the methods that provide one; NULL otherwise.
-variable_importance <- function(fit) {
-  model <- fit$model
-  if (inherits(model, "randomForest")) {
-    imp <- randomForest::importance(model, type = 1)
-    return(data.frame(
-      variable = rownames(imp),
-      importance = as.numeric(imp[, 1]),
-      measure = "% increase in MSE"
-    ))
+# Predicted suitability of a fit (or an ensemble) for a table of predictor
+# values. Ensemble members are rescaled as in ensemble_sdm().
+predict_table <- function(x, newdata) {
+  if (identical(x$method, "ensemble")) {
+    parts <- Map(function(f, w) {
+      rescale_to_map(predict_table(f, newdata), f) * w
+    }, x$members, x$member_weights)
+    return(Reduce(`+`, parts))
   }
-  if (inherits(model, "MaxEnt")) {
-    res <- model@results
-    rows <- grep("[.]contribution$", rownames(res))
-    return(data.frame(
-      variable = sub("[.]contribution$", "", rownames(res)[rows]),
-      importance = as.numeric(res[rows, 1]),
-      measure = "Percent contribution"
-    ))
-  }
-  NULL
+  predict_sdm(x$model, newdata[, x$predictors, drop = FALSE])
 }
 
-plot_variable_importance <- function(fit) {
-  imp <- variable_importance(fit)
-  if (is.null(imp)) {
-    return(NULL)
+# The data a fit (or an ensemble) was fitted on: for an ensemble, the
+# points shared by every member, with the union of their predictors.
+model_data <- function(x) {
+  if (identical(x$method, "ensemble")) {
+    return(Reduce(merge, lapply(x$members, model_data)))
   }
+  x$data
+}
+
+model_predictors <- function(x) {
+  if (identical(x$method, "ensemble")) {
+    return(unique(unlist(lapply(x$members, model_predictors))))
+  }
+  x$predictors
+}
+
+# Permutation importance of each predictor, as in biomod2 (Thuiller et al.
+# 2009): one minus the correlation between the predictions on the fitting
+# data and the predictions once the predictor's values are shuffled,
+# averaged over `n_rep` shuffles. 0 means the model ignores the predictor;
+# values near 1 mean it drives the predictions. Unlike the importance
+# measures built into some algorithms, it works the same way for every
+# model and for ensembles, so models can be compared.
+variable_importance <- function(x, n_rep = 5, seed = 1994) {
+  dat <- model_data(x)
+  predictors <- model_predictors(x)
+  base <- predict_table(x, dat)
+  set.seed(seed)
+  imp <- vapply(predictors, function(v) {
+    mean(vapply(seq_len(n_rep), function(i) {
+      shuffled <- dat
+      shuffled[[v]] <- sample(shuffled[[v]])
+      r <- suppressWarnings(stats::cor(base, predict_table(x, shuffled)))
+      if (is.na(r)) 0 else 1 - r
+    }, numeric(1)))
+  }, numeric(1))
+  data.frame(
+    variable = predictors,
+    importance = round(unname(imp), 4),
+    percent = round(100 * unname(imp) / max(sum(imp), .Machine$double.eps), 1)
+  )
+}
+
+plot_variable_importance <- function(fit, imp = variable_importance(fit)) {
   imp$variable <- stats::reorder(imp$variable, imp$importance)
   ggplot2::ggplot(
     imp,
@@ -840,7 +947,10 @@ plot_variable_importance <- function(fit) {
     )
   ) +
     ggplot2::geom_col(fill = "steelblue") +
-    ggplot2::labs(x = imp$measure[[1]], y = NULL, title = fit$species) +
+    ggplot2::labs(
+      x = "Permutation importance (1 - correlation)", y = NULL,
+      title = fit$species
+    ) +
     ggplot2::theme_bw()
 }
 

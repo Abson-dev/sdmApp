@@ -86,6 +86,7 @@ observeEvent(input$gbif_run, {
   req(table)
   species_col <- make.names(name)
   occ_state$table <- table
+  occ_state$thin <- NULL
   occ_state$path <- NULL
   occ_state$lon <- "x"
   occ_state$lat <- "y"

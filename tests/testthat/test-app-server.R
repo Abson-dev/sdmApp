@@ -68,6 +68,7 @@ test_that("the shiny app runs a full analysis", {
     expect_length(fit$auc, 3)
     expect_identical(fit$predictors, c("bio1", "bio12"))
     expect_equal(nrow(fit$fold_metrics), 3)
+    expect_type(output$`glm-interpretation-importance_table`, "character")
 
     # Collinearity screening.
     session$setInputs(vif_threshold = 10)
@@ -79,7 +80,13 @@ test_that("the shiny app runs a full analysis", {
       `bioclim-cv` = "random", `bioclim-k` = 3
     )
     session$setInputs(`bioclim-run` = 1)
-    expect_length(fitted_models(), 2)
+    session$setInputs(
+      `maxnet-predictors` = c("bio1", "bio12"),
+      `maxnet-cv` = "random", `maxnet-k` = 3
+    )
+    session$setInputs(`maxnet-run` = 1)
+    expect_s3_class(model_fits$maxnet()$model, "maxnet")
+    expect_length(fitted_models(), 3)
     session$setInputs(
       ensemble_weight = "auc", ensemble_min_auc = 0,
       ensemble_map_type = "probability"
@@ -89,6 +96,9 @@ test_that("the shiny app runs a full analysis", {
     expect_identical(ens$method, "ensemble")
     expect_equal(sum(ens$weights$Weight), 1)
     expect_s3_class(ensemble_map(), "ggplot")
+    expect_type(
+      output$`ensemble_interpretation-importance_table`, "character"
+    )
 
     # Projection onto warmer layers, from a model page and from the
     # ensemble page.
@@ -103,5 +113,12 @@ test_that("the shiny app runs a full analysis", {
     )
     expect_type(output$`glm-projection-summary`, "character")
     expect_type(output$`ensemble_projection-summary`, "character")
+
+    # Spatial thinning of the presences, which resets the spatial blocks.
+    n_before <- nrow(occ_state$table)
+    session$setInputs(thin_distance = 0.5, thin_run = 1)
+    expect_lt(nrow(occ_state$table), n_before)
+    expect_null(spatial_state$blocks)
+    expect_match(paste(current_code(), collapse = "\n"), "sdmApp_thin")
   })
 })

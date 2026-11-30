@@ -12,7 +12,7 @@ function(input, output, session) {
   )
   occ_state <- reactiveValues(
     table = NULL, path = NULL, lon = NULL, lat = NULL, species = NULL,
-    source = NULL
+    source = NULL, thin = NULL
   )
   spatial_state <- reactiveValues(autocor = NULL, blocks = NULL)
   ui_state <- reactiveValues(

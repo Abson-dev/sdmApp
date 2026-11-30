@@ -80,6 +80,7 @@ output$download_ensemble <- downloadHandler(
   }
 )
 
+interpretation_server("ensemble_interpretation", ready_ensemble, "ensemble")
 projection_server("ensemble_projection", ready_ensemble, future_env, "ensemble")
 
 output$ui_ensemble <- renderUI({
@@ -108,9 +109,9 @@ output$ui_ensemble <- renderUI({
       ),
       actionButton("ensemble_run", "Build ensemble", class = "btn-primary")
     ),
-    mainPanel(width = 8, tabsetPanel(
-      type = "tabs",
-      tabPanel(
+    mainPanel(width = 8, do.call(tabsetPanel, c(
+      list(type = "tabs"),
+      list(tabPanel(
         "Map",
         selectInput("ensemble_map_type", NULL, map_choices),
         radioButtons("ensemble_format", "Select the file type to export",
@@ -119,15 +120,16 @@ output$ui_ensemble <- renderUI({
         ),
         downloadButton("download_ensemble", "Download"),
         plotOutput("ensemble_map")
-      ),
-      tabPanel(
+      )),
+      list(tabPanel(
         "Weights and evaluation",
         h4("Weights"),
         tableOutput("ensemble_weights"),
         h4("Out-of-fold evaluation"),
         tableOutput("ensemble_metrics")
-      ),
-      tabPanel("Projection", projection_ui("ensemble_projection"))
-    ))
+      )),
+      interpretation_tabs("ensemble_interpretation"),
+      list(tabPanel("Projection", projection_ui("ensemble_projection")))
+    )))
   )
 })

@@ -4,7 +4,7 @@
 # user pick predictors and a cross-validation scheme, fits the model with
 # fit_sdm_kfold() and shows the maps, the cross-validation metrics (AUC, TSS
 # and Boyce index for every fold), evaluation plots, response curves,
-# variable importance (when available) and projections, each with a
+# permutation importance of the predictors and projections, each with a
 # download button.
 #
 # The helpers it calls (sdm_methods(), fit_sdm_kfold(), ...) are defined in
@@ -74,28 +74,9 @@ sdm_model_ui <- function(id, method, layer_names) {
       shiny::downloadButton(ns("download_evaluation"), "Download"),
       shiny::plotOutput(ns("evaluation"))
     ),
-    shiny::tabPanel(
-      "Variable response",
-      shiny::radioButtons(ns("response_format"),
-        "Select the file type to export", c("png", "pdf"),
-        inline = TRUE
-      ),
-      shiny::downloadButton(ns("download_response"), "Download"),
-      shiny::plotOutput(ns("response"))
-    ),
     shiny::tabPanel("Projection", projection_ui(ns("projection")))
   )
-  if (info$importance) {
-    tabs <- c(tabs, list(shiny::tabPanel(
-      "Variable importance",
-      shiny::radioButtons(ns("importance_format"),
-        "Select the file type to export", c("png", "pdf"),
-        inline = TRUE
-      ),
-      shiny::downloadButton(ns("download_importance"), "Download"),
-      shiny::plotOutput(ns("importance"))
-    )))
-  }
+  tabs <- append(tabs, interpretation_tabs(ns("interpretation")), after = 3)
 
   shiny::tagList(
     shiny::fluidRow(
@@ -241,27 +222,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       }
     )
 
-    response_plot <- shiny::reactive(plot_response_curves(ready_fit()))
-    output$response <- shiny::renderPlot(response_plot())
-    output$download_response <- shiny::downloadHandler(
-      filename = function() {
-        paste0(method, "_response.", input$response_format)
-      },
-      content = function(file) {
-        save_plot(file, response_plot(), input$response_format)
-      }
-    )
-
-    importance_plot <- shiny::reactive(plot_variable_importance(ready_fit()))
-    output$importance <- shiny::renderPlot(importance_plot())
-    output$download_importance <- shiny::downloadHandler(
-      filename = function() {
-        paste0(method, "_importance.", input$importance_format)
-      },
-      content = function(file) {
-        save_plot(file, importance_plot(), input$importance_format)
-      }
-    )
+    interpretation_server("interpretation", ready_fit, method)
 
     projection_server("projection", ready_fit, future_env, method)
 
