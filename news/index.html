@@ -36,6 +36,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="significance-of-models-development-version">Significance of models<a class="anchor" aria-label="anchor" href="#significance-of-models-development-version"></a></h3>
+<ul><li>New <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> tests whether a model predicts better than chance: the presence/absence labels are shuffled and the model cross-validated again <code>n</code> times, with the same method, settings and folds, giving null distributions of the AUC, TSS and Boyce index, z scores and p-values (Raes and ter Steege 2007; Bohl et al. 2019).</li>
+<li>Fits keep their cross-validation folds and Boyce background (<code>cv</code>) for this purpose.</li>
+<li>The Model evaluation tab of every model page has a significance test with a plot of the null distributions; the R-Code tab records it.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="environmental-cross-validation-development-version">Environmental cross-validation<a class="anchor" aria-label="anchor" href="#environmental-cross-validation-development-version"></a></h3>
 <ul><li>The Spatial Analysis page “Cross-validation folds” (formerly “Spatial blocking”) can also build environmental folds with <code><a href="https://rdrr.io/pkg/blockCV/man/cv_cluster.html" class="external-link">blockCV::cv_cluster()</a></code>: points are grouped by k-means clustering of their predictor values, so each test fold holds conditions the model was not fitted on, as when projecting to a future climate (Roberts et al. 2017). Models, tuning and the R-Code tab use them like spatial blocks.</li>
 <li>Folds are seeded before calling blockCV, as <code>cv_cluster()</code> does not use its <code>seed</code> argument for point data.</li>

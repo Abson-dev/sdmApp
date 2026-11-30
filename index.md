@@ -46,7 +46,9 @@ on CRAN, install it from GitHub (see below).
   statistic
   ([`sdmApp_tss()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tss.md))
   and the presence-only Boyce index
-  ([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md))
+  ([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md)),
+  and tested against null models
+  ([`sdmApp_null()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_null.md))
 - Interpret every model and ensemble with response curves and a
   permutation importance of the predictors that is comparable across
   algorithms

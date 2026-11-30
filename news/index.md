@@ -2,6 +2,20 @@
 
 ## sdmApp (development version)
 
+### Significance of models
+
+- New
+  [`sdmApp_null()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_null.md)
+  tests whether a model predicts better than chance: the
+  presence/absence labels are shuffled and the model cross-validated
+  again `n` times, with the same method, settings and folds, giving null
+  distributions of the AUC, TSS and Boyce index, z scores and p-values
+  (Raes and ter Steege 2007; Bohl et al. 2019).
+- Fits keep their cross-validation folds and Boyce background (`cv`) for
+  this purpose.
+- The Model evaluation tab of every model page has a significance test
+  with a plot of the null distributions; the R-Code tab records it.
+
 ### Environmental cross-validation
 
 - The Spatial Analysis page “Cross-validation folds” (formerly “Spatial

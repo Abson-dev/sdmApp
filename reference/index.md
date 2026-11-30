@@ -35,6 +35,8 @@ conditions and interpret them.
   : Tune the settings of a model by cross-validation
 - [`sdmApp_tuning_grid()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tuning_grid.md)
   : Default grid of settings to tune
+- [`sdmApp_null()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_null.md)
+  : Null-model significance of a model
 - [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md)
   : Ensemble of fitted models
 - [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)
