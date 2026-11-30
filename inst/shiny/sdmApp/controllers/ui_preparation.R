@@ -3,7 +3,7 @@
 preparation_items <- data.frame(
   label = c(
     "Summary", "Correlation", "ENFA", "Spatial autocorrelation",
-    "Spatial blocking"
+    "Cross-validation folds"
   ),
   header = c("View", "Spatial Analysis", NA, NA, NA)
 )

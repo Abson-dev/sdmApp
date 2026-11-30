@@ -136,7 +136,8 @@ sdm_model_ui <- function(id, method, layer_names) {
         ns("cv"), "Cross-validation",
         c(
           "Random k-fold" = "random",
-          "Spatial blocks (from the Spatial blocking tab)" = "spatial"
+          "Blocks from the Spatial Analysis tab (spatial or environmental)" =
+            "spatial"
         )
       ),
       shiny::conditionalPanel(
@@ -183,8 +184,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       if (input$cv == "spatial" && is.null(spatial_cv())) {
         shiny::p(
           class = "text-danger",
-          "No spatial blocks yet: run the Spatial blocking step in the",
-          "Spatial Analysis tab first."
+          "No folds yet: create them in Spatial Analysis > Cross-validation",
+          "folds first."
         )
       }
     })
@@ -196,7 +197,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
         ),
         shiny::need(
           input$cv == "random" || !is.null(spatial_cv()),
-          "Run the spatial blocking first, or choose random k-fold."
+          "Create the cross-validation folds first, or choose random k-fold."
         )
       )
       fold_ids <- if (input$cv == "spatial") spatial_cv()$folds_ids else NULL
@@ -248,7 +249,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
         ),
         shiny::need(
           input$cv == "random" || !is.null(spatial_cv()),
-          "Run the spatial blocking first, or choose random k-fold."
+          "Create the cross-validation folds first, or choose random k-fold."
         )
       )
       fold_ids <- if (input$cv == "spatial") spatial_cv()$folds_ids else NULL

@@ -16,9 +16,12 @@ output$ui_about <- renderUI({
       tags$li("Data Upload: load the environmental rasters and occurrences."),
       tags$li(
         "Spatial Analysis: inspect correlation, run the ENFA, and build",
-        "spatial blocks for cross-validation."
+        "spatial or environmental folds for cross-validation."
       ),
-      tags$li("Modeling: fit, evaluate and map one of seven models."),
+      tags$li(
+        "Modeling: tune, fit, evaluate and map nine kinds of models, and",
+        "combine and project them."
+      ),
       tags$li("R-Code: download a script that reloads your data.")
     )),
     column(width = 8, offset = 2, h4("Contact and feedback")),
