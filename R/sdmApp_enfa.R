@@ -187,7 +187,7 @@ print.sdmApp_enfa <- function(x, digits = 3, ...) {
 #' 1993). Used by [sdmApp_enfa()] to count the significant factors.
 #'
 #' The \eqn{j}-th of \eqn{k} eigenvalues is retained when its share of the
-#' total exceeds \eqn{rac{1}{k}\sum_{i=j}^{k} 1/i}. By default every such
+#' total exceeds \eqn{\frac{1}{k}\sum_{i=j}^{k} 1/i}. By default every such
 #' eigenvalue is counted, which is the convention of \pkg{CENFA}. With
 #' `sequential = TRUE` counting stops at the first eigenvalue that fails the
 #' test, as recommended by Jackson (1993); this is stricter and assumes the

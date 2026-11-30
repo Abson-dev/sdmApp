@@ -1,4 +1,16 @@
-## Resubmission of an archived package
+## Resubmission
+
+This resubmission fixes the problem found by the incoming pre-tests of
+2026-11-30: a stray control character in the formula of
+`sdmApp_broken_stick()`'s help page broke the PDF manual (LaTeX errors,
+and the HTML math rendering note). The formula is fixed and the PDF manual
+is now built by our continuous integration.
+
+The incoming feasibility NOTE lists author names in DESCRIPTION (Araujo,
+Boyce, Hirzel, Valavi, et al.) as possibly misspelled words; they are the
+correct spellings of the cited references.
+
+## Archived package
 
 sdmApp was archived on 2024-02-10 because check problems were not
 corrected in time, after an earlier archival on 2021-07-06 caused by its
