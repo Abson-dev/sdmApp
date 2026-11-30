@@ -68,6 +68,12 @@ footprint small; `sdmApp()` checks that they are available and returns
 an informative error listing anything missing. rJava (and Java) is only
 needed for the MaxEnt model.
 
+Tuning and null models of slow methods (boosted regression trees,
+MaxEnt, random forests, SVMs) run on several CPU cores: by default one
+less than the machine has, at most 4. Set `options(sdmApp.cores = n)`
+before launching the interface to change it (1 turns parallel computing
+off). Results do not depend on the number of cores.
+
 ## Author
 
 Aboubacar HEMA

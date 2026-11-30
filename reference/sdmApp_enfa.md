@@ -145,8 +145,8 @@ enfa
 #> 
 #> Coefficients:
 #>        Marg Spec1  Spec2
-#> bio1  -0.04 0.333 -0.455
-#> bio12  0.12 0.667  0.475
-#> Elev  -0.10 0.666  0.753
+#> bio1  -0.04 0.333  0.455
+#> bio12  0.12 0.667 -0.475
+#> Elev  -0.10 0.666 -0.753
 sdmApp_enfa_plot(enfa)
 ```

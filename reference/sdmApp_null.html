@@ -67,7 +67,7 @@ score is unusual.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sdmApp_null</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1994</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">sdmApp_null</span><span class="op">(</span><span class="va">x</span>, n <span class="op">=</span> <span class="fl">99</span>, seed <span class="op">=</span> <span class="fl">1994</span>, cores <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -84,6 +84,11 @@ score is unusual.</p>
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
 <dd><p>Seed of the shuffles.</p></dd>
+
+
+<dt id="arg-cores">cores<a class="anchor" aria-label="anchor" href="#arg-cores"></a></dt>
+<dd><p>Number of CPU cores: the null models are fitted in parallel
+when greater than 1, with the same results.</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -128,9 +133,9 @@ testing of presence-only species distribution models. <em>Ecography</em>, 30,
 <span class="r-out co"><span class="r-pr">#&gt;</span> sdmApp null models: Generalized Linear Models - 19 models fitted on shuffled presence/absence labels</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>       metric observed null_mean null_sd      z p_value  n</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>          AUC   0.4424    0.4929   0.035 -1.444    0.90 19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>    TSS (max)   0.0584    0.0758   0.036 -0.484    0.65 19</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span>  Boyce index  -0.3470   -0.0634   0.460 -0.617    0.80 19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          AUC   0.4424    0.4928  0.0351 -1.436    0.90 19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    TSS (max)   0.0584    0.0758  0.0359 -0.483    0.65 19</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  Boyce index  -0.3470   -0.0634  0.4597 -0.617    0.80 19</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> p_value: share of null models scoring at least as well.</span>
 <span class="r-in"><span><span class="co"># }</span></span></span>

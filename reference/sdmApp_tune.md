@@ -22,7 +22,8 @@ sdmApp_tune(
   fold_ids = NULL,
   seed = 1994,
   background_size = 5000,
-  metric = c("auc", "tss", "boyce")
+  metric = c("auc", "tss", "boyce"),
+  cores = 1
 )
 ```
 
@@ -76,6 +77,12 @@ sdmApp_tune(
 
   The metric choosing the `best` settings: `"auc"`, `"tss"` or `"boyce"`
   (highest mean).
+
+- cores:
+
+  Number of CPU cores: the settings are compared in parallel when
+  greater than 1. Every model is seeded, so the results do not depend on
+  the number of cores.
 
 ## Value
 

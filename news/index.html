@@ -36,6 +36,12 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="parallel-computing-development-version">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-development-version"></a></h3>
+<ul><li>
+<code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> and <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> gain a <code>cores</code> argument to fit the models on several CPU cores. Every model is seeded, so the results are identical whatever the number of cores. Starting the workers takes a few seconds: it pays off for slow methods (tuning boosted regression trees was twice as fast on 4 cores) but not for fast ones.</li>
+<li>The interface uses several cores for the tuning and null models of slow methods, set by <code>options(sdmApp.cores = ...)</code> (by default one less than the machine has, at most 4).</li>
+</ul></div>
+<div class="section level3">
 <h3 id="html-reports-development-version">HTML reports<a class="anchor" aria-label="anchor" href="#html-reports-development-version"></a></h3>
 <ul><li>The R-Code tab can download an HTML report of the analysis: the script of every step is run again and shown with its results and maps, as a single self-contained file (images embedded, nothing fetched from the internet). It is made with knitr and the markdown package, so pandoc is not needed; markdown is added to Suggests.</li>
 </ul></div>

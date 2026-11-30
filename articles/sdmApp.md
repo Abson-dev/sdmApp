@@ -346,11 +346,11 @@ enfa
 #> 
 #> Coefficients:
 #>          Marg Spec1  Spec2  Spec3  Spec4
-#> bio1   -0.040 0.458 -0.132  0.357 -0.079
-#> bio12   0.120 0.489 -0.458 -0.511  0.205
-#> Elev   -0.100 0.649  0.419 -0.369  0.212
-#> CLYPPT -0.149 0.215 -0.764  0.441  0.776
-#> SNDPPT  0.197 0.288 -0.112  0.530  0.552
+#> bio1   -0.040 0.458 -0.132  0.357  0.079
+#> bio12   0.120 0.489 -0.458 -0.511 -0.205
+#> Elev   -0.100 0.649  0.419 -0.369 -0.212
+#> CLYPPT -0.149 0.215 -0.764  0.441 -0.776
+#> SNDPPT  0.197 0.288 -0.112  0.530 -0.552
 ```
 
 Predictors with large absolute coefficients on the marginality (`Marg`)
@@ -664,27 +664,27 @@ sessionInfo()
 #>  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        
 #>  [4] ggplot2_4.0.4        raster_3.6-32        htmlwidgets_1.6.4   
 #>  [7] lattice_0.23-1       vctrs_0.7.3          tools_4.6.2         
-#> [10] generics_0.1.4       tibble_3.3.1         proxy_0.4-29        
-#> [13] pkgconfig_2.0.3      KernSmooth_2.23-27   RColorBrewer_1.1-3  
-#> [16] S7_1.0.0             desc_1.4.3           lifecycle_1.0.5     
-#> [19] compiler_4.6.2       farver_2.1.2         textshaping_1.1.0   
-#> [22] terra_1.9-60         dismo_1.3-16         codetools_0.2-20    
-#> [25] httpuv_1.6.17        htmltools_0.5.9      class_7.3-24        
-#> [28] sass_0.5.0           yaml_2.3.12          pillar_1.11.1       
-#> [31] pkgdown_2.2.1        later_1.4.8          jquerylib_0.1.4     
-#> [34] classInt_0.4-11      cachem_1.1.0         wk_0.9.5            
-#> [37] mime_0.13            tidyselect_1.2.1     digest_0.6.39       
-#> [40] sf_1.1-3             dplyr_1.2.1          labeling_0.4.3      
-#> [43] cowplot_1.2.0        fastmap_1.2.0        grid_4.6.2          
-#> [46] cli_3.6.6            magrittr_2.0.5       randomForest_4.7-1.2
-#> [49] e1071_1.7-17         withr_3.0.3          scales_1.4.0        
-#> [52] promises_1.5.0       sp_2.2-4             rmarkdown_2.32      
-#> [55] otel_0.3.0           ragg_1.5.2           shiny_1.15.0        
-#> [58] evaluate_1.0.5       knitr_1.52           s2_1.1.13           
-#> [61] rlang_1.3.0          Rcpp_1.1.2           xtable_1.8-8        
-#> [64] glue_1.8.1           DBI_1.3.0            blockCV_4.0-1       
-#> [67] jsonlite_2.0.0       R6_2.6.1             systemfonts_1.3.4   
-#> [70] fs_2.1.0             units_1.0-1
+#> [10] generics_0.1.4       parallel_4.6.2       tibble_3.3.1        
+#> [13] proxy_0.4-29         pkgconfig_2.0.3      KernSmooth_2.23-27  
+#> [16] RColorBrewer_1.1-3   S7_1.0.0             desc_1.4.3          
+#> [19] lifecycle_1.0.5      compiler_4.6.2       farver_2.1.2        
+#> [22] textshaping_1.1.0    terra_1.9-60         dismo_1.3-16        
+#> [25] codetools_0.2-20     httpuv_1.6.17        htmltools_0.5.9     
+#> [28] class_7.3-24         sass_0.5.0           yaml_2.3.12         
+#> [31] pillar_1.11.1        pkgdown_2.2.1        later_1.4.8         
+#> [34] jquerylib_0.1.4      classInt_0.4-11      cachem_1.1.0        
+#> [37] wk_0.9.5             mime_0.13            tidyselect_1.2.1    
+#> [40] digest_0.6.39        sf_1.1-3             dplyr_1.2.1         
+#> [43] labeling_0.4.3       cowplot_1.2.0        fastmap_1.2.0       
+#> [46] grid_4.6.2           cli_3.6.6            magrittr_2.0.5      
+#> [49] randomForest_4.7-1.2 e1071_1.7-17         withr_3.0.3         
+#> [52] scales_1.4.0         promises_1.5.0       sp_2.2-4            
+#> [55] rmarkdown_2.32       otel_0.3.0           ragg_1.5.2          
+#> [58] shiny_1.15.0         evaluate_1.0.5       knitr_1.52          
+#> [61] s2_1.1.13            rlang_1.3.0          Rcpp_1.1.2          
+#> [64] xtable_1.8-8         glue_1.8.1           DBI_1.3.0           
+#> [67] blockCV_4.0-1        jsonlite_2.0.0       R6_2.6.1            
+#> [70] systemfonts_1.3.4    fs_2.1.0             units_1.0-1
 ```
 
 ## References
