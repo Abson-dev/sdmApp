@@ -13,3 +13,4 @@
 ^\.lintr$
 ^Rplots\.pdf$
 ^figure$
+^CRAN-SUBMISSION$

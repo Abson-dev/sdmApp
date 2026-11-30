@@ -22,7 +22,7 @@ total variance were split at random (the broken-stick model, Jackson
 }
 \details{
 The \eqn{j}-th of \eqn{k} eigenvalues is retained when its share of the
-total exceeds \eqn{rac{1}{k}\sum_{i=j}^{k} 1/i}. By default every such
+total exceeds \eqn{\frac{1}{k}\sum_{i=j}^{k} 1/i}. By default every such
 eigenvalue is counted, which is the convention of \pkg{CENFA}. With
 \code{sequential = TRUE} counting stops at the first eigenvalue that fails the
 test, as recommended by Jackson (1993); this is stricter and assumes the

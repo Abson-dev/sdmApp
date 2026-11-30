@@ -20,7 +20,8 @@ jobs:
           - {os: macos-latest,   r: 'release'}
           - {os: windows-latest, r: 'release'}
           - {os: ubuntu-latest,  r: 'devel', http-user-agent: 'release'}
-          - {os: ubuntu-latest,  r: 'release'}
+          # Also builds the PDF manual, as CRAN does.
+          - {os: ubuntu-latest,  r: 'release', manual: true}
           - {os: ubuntu-latest,  r: 'oldrel-1'}
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
@@ -37,7 +38,13 @@ jobs:
         with:
           extra-packages: any::rcmdcheck
           needs: check
+      - uses: r-lib/actions/setup-tinytex@v2
+        if: matrix.config.manual
+      - name: Install the LaTeX packages of the R manual
+        if: matrix.config.manual
+        run: tlmgr install inconsolata
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true
-          build_args: 'c("--no-manual","--compact-vignettes=gs+qpdf")'
+          args: ${{ matrix.config.manual && 'c("--as-cran")' || 'c("--no-manual", "--as-cran")' }}
+          build_args: ${{ matrix.config.manual && 'c("--compact-vignettes=gs+qpdf")' || 'c("--no-manual", "--compact-vignettes=gs+qpdf")' }}
