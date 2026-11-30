@@ -258,6 +258,28 @@ plot_variable_importance <- function(fit,
     ggplot2::theme_bw()
 }
 
+# Null distributions of the metrics, with the model's value as a line.
+plot_null <- function(x) {
+  labels <- c(auc = "AUC", tss = "TSS", boyce = "Boyce index")
+  null <- utils::stack(x$null)
+  null <- null[is.finite(null$values), ]
+  null$metric <- factor(labels[as.character(null$ind)], labels)
+  obs <- x$summary
+  obs$metric <- factor(labels[obs$metric], labels)
+  ggplot2::ggplot(null, ggplot2::aes(x = .data[["values"]])) +
+    ggplot2::geom_histogram(bins = 20, fill = "grey70", colour = "white") +
+    ggplot2::geom_vline(
+      data = obs, ggplot2::aes(xintercept = .data[["observed"]]),
+      colour = "#d7301f", linewidth = 1
+    ) +
+    ggplot2::facet_wrap(~metric, scales = "free") +
+    ggplot2::labs(
+      x = "Mean cross-validated value (red: the model)",
+      y = "Null models"
+    ) +
+    ggplot2::theme_bw()
+}
+
 evaluation_types <- function() {
   c("ROC", "density", "boxplot", "kappa", "FPR", "prevalence")
 }
@@ -711,6 +733,9 @@ script_models <- function(models, species, has_blocks) {
       ), folds, params), assign = name),
       name,
       paste0("sdmApp_importance(", name, ")"),
+      if (!is.null(m$null_n)) {
+        paste0("sdmApp_null(", name, ", n = ", r_value(m$null_n), ")")
+      },
       paste0("terra::plot(", name, "$prediction)"),
       ""
     )

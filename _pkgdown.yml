@@ -38,6 +38,7 @@ reference:
       - sdmApp_fit
       - sdmApp_tune
       - sdmApp_tuning_grid
+      - sdmApp_null
       - sdmApp_ensemble
       - sdmApp_project
       - sdmApp_importance

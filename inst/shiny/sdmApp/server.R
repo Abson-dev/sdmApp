@@ -19,7 +19,8 @@ function(input, output, session) {
   # Analysis steps done so far, written to the script of the R-Code tab
   # (models and ensembles are read from their own results).
   code_state <- reactiveValues(
-    correlation = FALSE, vif = NULL, enfa = FALSE, projections = character()
+    correlation = FALSE, vif = NULL, enfa = FALSE, projections = character(),
+    nulls = list()
   )
   ui_state <- reactiveValues(
     preparation = "btn_preparation_1",

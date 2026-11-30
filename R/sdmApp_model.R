@@ -393,6 +393,8 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
       model = model,
       evaluation = evaluation,
       threshold = threshold,
+      # The folds and Boyce background, reused by sdmApp_null().
+      cv = list(folds = setup$folds, background = setup$background),
       settings = list(
         k = if (is.null(fold_ids)) k else length(unique(fold_ids)),
         spatial = !is.null(fold_ids), seed = seed,
@@ -1124,5 +1126,140 @@ print.sdmApp_tuning <- function(x, ...) {
   best <- vapply(x$best, function(v) format(v), "")
   best <- paste(names(best), best, sep = " = ", collapse = ", ")
   cat("\nBest settings:", best, "\n")
+  invisible(x)
+}
+
+#' Null-model significance of a model
+#'
+#' Tests whether a model predicts better than chance. The presence/absence
+#' labels of the fitting points are shuffled, which breaks the link between
+#' the species and the environment while keeping the points, their spatial
+#' and environmental structure, the method, its settings and the
+#' cross-validation folds. The model is cross-validated `n` times on
+#' shuffled labels, giving null distributions of the mean AUC, TSS and
+#' Boyce index, against which the observed values are compared (Raes and
+#' ter Steege 2007; Bohl et al. 2019). With few presences or clustered
+#' data, models can score well by chance: this tells whether the observed
+#' score is unusual.
+#'
+#' @param x An `sdmApp_fit` object.
+#' @param n Number of null models (shuffles).
+#' @param seed Seed of the shuffles.
+#'
+#' @return An object of class `sdmApp_null`: a list with the `method`, the
+#'   `null` metrics (one row per null model), and a `summary` table giving,
+#'   for each metric, the `observed` value, the mean and standard deviation
+#'   of the null values, the `z` score ((observed - null mean) / null
+#'   standard deviation) and the one-sided `p_value`, the share of null
+#'   models scoring at least as well, counting the observed model
+#'   ((1 + number of null values >= observed) / (n + 1)).
+#'
+#' @references
+#' Bohl, C. L., Kass, J. M. and Anderson, R. P. (2019). A new null model
+#' approach to quantify performance and significance for ecological niche
+#' models of species distributions. *Journal of Biogeography*, 46,
+#' 1101--1111. \doi{10.1111/jbi.13573}
+#'
+#' Raes, N. and ter Steege, H. (2007). A null-model for significance
+#' testing of presence-only species distribution models. *Ecography*, 30,
+#' 727--736. \doi{10.1111/j.2007.0906-7590.05041.x}
+#'
+#' @examples
+#' \donttest{
+#' if (requireNamespace("dismo", quietly = TRUE)) {
+#'   env <- sdmApp_read_layers(system.file("extdata",
+#'     c("bio1.tif", "bio12.tif"),
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- sdmApp_occurrences(occ[1:500, ], "X_WGS84", "Y_WGS84",
+#'     "Faidherbia.albida",
+#'     crs = terra::crs(env)
+#'   )
+#'   fit <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm", k = 3)
+#'   sdmApp_null(fit, n = 19)
+#' }
+#' }
+#' @export
+sdmApp_null <- function(x, n = 99, seed = 1994) {
+  if (!inherits(x, "sdmApp_fit")) {
+    stop("'x' must be a model fitted with sdmApp_fit().", call. = FALSE)
+  }
+  if (is.null(x$cv)) {
+    stop("Refit the model with this version of sdmApp: it lacks its ",
+      "cross-validation folds.",
+      call. = FALSE
+    )
+  }
+  if (!is.numeric(n) || length(n) != 1L || n < 1) {
+    stop("'n' must be a positive number of null models.", call. = FALSE)
+  }
+  params <- x$settings$params
+  if (is.null(params)) {
+    params <- list()
+  }
+  set.seed(seed)
+  shuffles <- lapply(seq_len(n), function(i) sample(x$data$pa))
+  null <- lapply(seq_len(n), function(i) {
+    dat <- x$data
+    dat$pa <- shuffles[[i]]
+    setup <- list(
+      dat = dat, folds = x$cv$folds, seed = seed + i,
+      background = x$cv$background
+    )
+    m <- tryCatch(
+      cv_sdm(x$method, setup, x$predictors, params)$fold_metrics,
+      error = function(e) NULL
+    )
+    if (is.null(m)) {
+      return(data.frame(auc = NA_real_, tss = NA_real_, boyce = NA_real_))
+    }
+    data.frame(
+      auc = mean(m$auc), tss = mean(m$tss),
+      boyce = mean(m$boyce, na.rm = TRUE)
+    )
+  })
+  null <- do.call(rbind, null)
+  observed <- c(
+    auc = mean(x$fold_metrics$auc), tss = mean(x$fold_metrics$tss),
+    boyce = mean(x$fold_metrics$boyce, na.rm = TRUE)
+  )
+  summary <- do.call(rbind, lapply(names(observed), function(metric) {
+    values <- null[[metric]]
+    values <- values[is.finite(values)]
+    obs <- observed[[metric]]
+    data.frame(
+      metric = metric,
+      observed = obs,
+      null_mean = if (length(values)) mean(values) else NA_real_,
+      null_sd = if (length(values) > 1) stats::sd(values) else NA_real_,
+      z = if (length(values) > 1 && stats::sd(values) > 0) {
+        (obs - mean(values)) / stats::sd(values)
+      } else {
+        NA_real_
+      },
+      p_value = (1 + sum(values >= obs)) / (length(values) + 1),
+      n = length(values)
+    )
+  }))
+  out <- list(method = x$method, null = null, summary = summary, n = n)
+  class(out) <- "sdmApp_null"
+  out
+}
+
+#' @export
+print.sdmApp_null <- function(x, ...) {
+  cat(
+    "sdmApp null models:", sdm_method_label(x$method), "-", x$n,
+    "models fitted on shuffled presence/absence labels\n\n"
+  )
+  s <- x$summary
+  s$metric <- c(auc = "AUC", tss = "TSS (max)", boyce = "Boyce index")[
+    s$metric
+  ]
+  print(s, digits = 3, row.names = FALSE)
+  cat("\np_value: share of null models scoring at least as well.\n")
   invisible(x)
 }

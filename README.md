@@ -54,7 +54,7 @@ CRAN, install it from GitHub (see below).
   random forest and SVM) with random or spatial-block
   cross-validation, evaluated on every fold with the AUC, the true skill
   statistic (`sdmApp_tss()`) and the presence-only Boyce index
-  (`sdmApp_boyce()`)
+  (`sdmApp_boyce()`), and tested against null models (`sdmApp_null()`)
 * Interpret every model and ensemble with response curves and a
   permutation importance of the predictors that is comparable across
   algorithms
