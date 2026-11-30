@@ -3,7 +3,7 @@ pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
   sdmApp: sdmApp.html
-last_built: 2026-11-30T16:55Z
+last_built: 2026-11-30T18:26Z
 urls:
   reference: https://abson-dev.github.io/sdmApp/reference
   article: https://abson-dev.github.io/sdmApp/articles

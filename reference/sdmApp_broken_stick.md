@@ -29,7 +29,7 @@ An integer: the number of eigenvalues retained.
 ## Details
 
 The \\j\\-th of \\k\\ eigenvalues is retained when its share of the
-total exceeds \\rac{1}{k}\sum\_{i=j}^{k} 1/i\\. By default every such
+total exceeds \\\frac{1}{k}\sum\_{i=j}^{k} 1/i\\. By default every such
 eigenvalue is counted, which is the convention of CENFA. With
 `sequential = TRUE` counting stops at the first eigenvalue that fails
 the test, as recommended by Jackson (1993); this is stricter and assumes
