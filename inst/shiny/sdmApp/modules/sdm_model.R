@@ -26,6 +26,39 @@ ensemble_map_choices <- c(
   "Agreement between models" = "agreement"
 )
 
+# Methods with settings that sdmApp::sdmApp_tune() can compare.
+is_tunable <- function(method) {
+  !inherits(
+    try(sdmApp::sdmApp_tuning_grid(method), silent = TRUE), "try-error"
+  )
+}
+
+tuning_tab <- function(ns) {
+  shiny::tabPanel(
+    "Tuning",
+    shiny::p(
+      "Compare settings of the method (for example its regularization or",
+      "complexity) by cross-validation, with the predictors and folds",
+      "chosen for the model, then fit the model with the best ones.",
+      "Default settings can over- or under-fit."
+    ),
+    shiny::selectInput(ns("tune_metric"), "Choose the best settings by",
+      c("Mean AUC" = "auc", "Mean TSS" = "tss", "Mean Boyce index" = "boyce")
+    ),
+    shiny::actionButton(ns("tune"), "Compare settings", class = "btn-primary"),
+    shiny::tags$br(), shiny::tags$br(),
+    shiny::radioButtons(ns("use_tuned"), "Settings used when fitting",
+      c("Defaults" = "default", "Best settings found here" = "tuned"),
+      selected = "tuned"
+    ),
+    shiny::uiOutput(ns("tune_best")),
+    shiny::div(
+      style = "overflow-x: auto;",
+      shiny::tableOutput(ns("tune_results"))
+    )
+  )
+}
+
 sdm_model_ui <- function(id, method, layer_names) {
   ns <- shiny::NS(id)
   info <- sdmApp::sdmApp_methods()[sdmApp::sdmApp_methods()$id == method, ]
@@ -85,6 +118,9 @@ sdm_model_ui <- function(id, method, layer_names) {
     shiny::tabPanel("Projection", projection_ui(ns("projection")))
   )
   tabs <- append(tabs, interpretation_tabs(ns("interpretation")), after = 3)
+  if (is_tunable(method)) {
+    tabs <- append(tabs, list(tuning_tab(ns)), after = 1)
+  }
 
   shiny::tagList(
     shiny::fluidRow(
@@ -144,6 +180,58 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       }
     })
 
+    tuning <- shiny::eventReactive(input$tune, {
+      shiny::validate(
+        shiny::need(
+          length(input$predictors) > 0, "Choose species predictors first!"
+        ),
+        shiny::need(
+          input$cv == "random" || !is.null(spatial_cv()),
+          "Run the spatial blocking first, or choose random k-fold."
+        )
+      )
+      fold_ids <- if (input$cv == "spatial") spatial_cv()$folds_ids else NULL
+      shiny::withProgress(message = "Comparing settings", {
+        tryCatch(
+          sdmApp::sdmApp_tune(env()[[input$predictors]], occ(), species(),
+            method = method, k = input$k, fold_ids = fold_ids,
+            metric = input$tune_metric
+          ),
+          error = function(e) {
+            shiny::showNotification(
+              paste("Tuning failed:", conditionMessage(e)),
+              type = "error", duration = NULL
+            )
+            NULL
+          }
+        )
+      })
+    })
+
+    tuned <- shiny::reactive({
+      tryCatch(tuning(), error = function(e) NULL)
+    })
+
+    output$tune_results <- shiny::renderTable(
+      {
+        t <- tuning()
+        shiny::validate(shiny::need(!is.null(t), "Tuning failed."))
+        t$results
+      },
+      digits = 3
+    )
+    output$tune_best <- shiny::renderUI({
+      t <- tuned()
+      if (is.null(t)) {
+        return(shiny::p("No settings compared yet: the defaults are used."))
+      }
+      best <- vapply(t$best, format, "")
+      shiny::p(
+        shiny::strong("Best settings:"),
+        paste(names(best), best, sep = " = ", collapse = ", ")
+      )
+    })
+
     fit <- shiny::eventReactive(input$run, {
       shiny::validate(
         shiny::need(
@@ -156,11 +244,25 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       )
       fold_ids <- if (input$cv == "spatial") spatial_cv()$folds_ids else NULL
       label <- sdm_method_label(method)
+      t <- shiny::isolate(tuned())
+      use_tuned <- !is.null(t) && identical(input$use_tuned, "tuned")
+      params <- if (use_tuned) t$best else list()
       shiny::withProgress(message = paste("Fitting", label), {
         tryCatch(
-          sdmApp::sdmApp_fit(env()[[input$predictors]], occ(), species(),
-            method = method, k = input$k, fold_ids = fold_ids
-          ),
+          {
+            f <- sdmApp::sdmApp_fit(env()[[input$predictors]], occ(),
+              species(),
+              method = method, k = input$k, fold_ids = fold_ids,
+              params = params
+            )
+            # For the R-Code tab: how the settings were chosen.
+            if (use_tuned) {
+              f$settings$tuning <- list(
+                metric = t$metric, predictors = input$predictors
+              )
+            }
+            f
+          },
           error = function(e) {
             shiny::showNotification(
               paste("Model fitting failed:", conditionMessage(e)),

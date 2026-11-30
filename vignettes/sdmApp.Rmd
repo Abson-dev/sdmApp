@@ -397,8 +397,13 @@ glm <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
 glm
 sdmApp_importance(glm)
 
-rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+# Random forest, with settings chosen by cross-validation
+tuning <- sdmApp_tune(predictors, sample_occ, "Faidherbia.albida",
   method = "rf", k = 3
+)
+tuning
+rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "rf", k = 3, params = tuning$best
 )
 ensemble <- sdmApp_ensemble(list(glm, rf), weight = "auc")
 ensemble
