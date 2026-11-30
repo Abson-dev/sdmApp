@@ -27,6 +27,21 @@ Select predictors from the species’ marginality and specialization.
 - [`sdmApp_broken_stick()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_broken_stick.md)
   : Broken-stick rule
 
+## Model evaluation and predictor screening
+
+Evaluate models with presence/absence (TSS) or presence-only (Boyce)
+data, screen collinear predictors, and flag novel conditions when
+projecting.
+
+- [`sdmApp_tss()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tss.md)
+  : True skill statistic
+- [`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md)
+  : Continuous Boyce index
+- [`sdmApp_vif()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_vif.md)
+  : Variance inflation factors of environmental predictors
+- [`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md)
+  : Multivariate environmental similarity surface (MESS)
+
 ## Cross-validation
 
 - [`sdmApp_fold_Explorer()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fold_Explorer.md)

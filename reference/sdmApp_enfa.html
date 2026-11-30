@@ -157,10 +157,13 @@ spatial approach to quantifying species vulnerability to climate change.
 
     <div class="section level2">
     <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"bio1.tif"</span>, <span class="st">"bio12.tif"</span>,</span></span>
-<span class="r-in"><span>  <span class="st">"Elev.tif"</span><span class="op">)</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span></span>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="va">env</span> <span class="op">&lt;-</span> <span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">rast</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="st">"bio1.tif"</span>, <span class="st">"bio12.tif"</span>,</span></span>
+<span class="r-in"><span>  <span class="st">"Elev.tif"</span></span></span>
+<span class="r-in"><span><span class="op">)</span>, package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">occ</span> <span class="op">&lt;-</span> <span class="fu">utils</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/utils/read.table.html" class="external-link">read.csv2</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file</a></span><span class="op">(</span><span class="st">"extdata"</span>, <span class="st">"Niakhar.csv"</span>,</span></span>
-<span class="r-in"><span>  package <span class="op">=</span> <span class="st">"sdmApp"</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  package <span class="op">=</span> <span class="st">"sdmApp"</span></span></span>
+<span class="r-in"><span><span class="op">)</span><span class="op">)</span></span></span>
 <span class="r-in"><span><span class="va">presence</span> <span class="op">&lt;-</span> <span class="va">occ</span><span class="op">[</span><span class="va">occ</span><span class="op">$</span><span class="va">Faidherbia.albida</span> <span class="op">==</span> <span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"X_WGS84"</span>, <span class="st">"Y_WGS84"</span><span class="op">)</span><span class="op">]</span></span></span>
 <span class="r-in"><span></span></span>
 <span class="r-in"><span><span class="va">enfa</span> <span class="op">&lt;-</span> <span class="fu">sdmApp_enfa</span><span class="op">(</span><span class="va">env</span>, <span class="va">presence</span><span class="op">)</span></span></span>
@@ -174,9 +177,9 @@ spatial approach to quantifying species vulnerability to climate change.
 <span class="r-out co"><span class="r-pr">#&gt;</span> </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> Coefficients:</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>        Marg Spec1  Spec2</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bio1  -0.04 0.333  0.455</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> bio12  0.12 0.667 -0.475</span>
-<span class="r-out co"><span class="r-pr">#&gt;</span> Elev  -0.10 0.666 -0.753</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bio1  -0.04 0.333 -0.455</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> bio12  0.12 0.667  0.475</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Elev  -0.10 0.666  0.753</span>
 <span class="r-in"><span><span class="fu"><a href="sdmApp_enfa_plot.html">sdmApp_enfa_plot</a></span><span class="op">(</span><span class="va">enfa</span><span class="op">)</span></span></span>
 <span class="r-plt img"><img src="sdmApp_enfa-1.png" alt="" width="700" height="433"></span>
 </code></pre></div>

@@ -345,11 +345,11 @@ enfa
 #> 
 #> Coefficients:
 #>          Marg Spec1  Spec2  Spec3  Spec4
-#> bio1   -0.040 0.458 -0.132  0.357  0.079
-#> bio12   0.120 0.489 -0.458 -0.511 -0.205
-#> Elev   -0.100 0.649  0.419 -0.369 -0.212
-#> CLYPPT -0.149 0.215 -0.764  0.441 -0.776
-#> SNDPPT  0.197 0.288 -0.112  0.530 -0.552
+#> bio1   -0.040 0.458 -0.132  0.357 -0.079
+#> bio12   0.120 0.489 -0.458 -0.511  0.205
+#> Elev   -0.100 0.649  0.419 -0.369  0.212
+#> CLYPPT -0.149 0.215 -0.764  0.441  0.776
+#> SNDPPT  0.197 0.288 -0.112  0.530  0.552
 ```
 
 Predictors with large absolute coefficients on the marginality (`Marg`)
@@ -363,6 +363,80 @@ sdmApp_enfa_plot(enfa)
 ```
 
 ![](sdmApp_files/figure-html/enfa-plot-1.png)
+
+### Screening collinear predictors
+
+Strongly correlated predictors make model coefficients unstable and
+projections unreliable (Dormann et al., 2013).
+[`sdmApp_vif()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_vif.md)
+computes the variance inflation factor of each predictor and removes,
+one at a time, the predictor with the highest value until all are below
+a threshold:
+
+``` r
+
+clim <- terra::rast(system.file("extdata",
+  c("bio1.tif", "bio5.tif", "bio6.tif", "bio12.tif", "Elev.tif"),
+  package = "sdmApp"
+))
+sdmApp_vif(clim, threshold = 10)
+#>   variable       vif vif_selected  keep removed_at_step
+#> 1     bio1 15.832398           NA FALSE               1
+#> 2     bio5 12.418249     1.277268  TRUE              NA
+#> 3     bio6 14.271561     4.624736  TRUE              NA
+#> 4    bio12  5.356767     5.285441  TRUE              NA
+#> 5     Elev  2.791901     2.569828  TRUE              NA
+```
+
+### Evaluating predictions
+
+Two complementary measures are provided. The true skill statistic
+([`sdmApp_tss()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tss.md),
+Allouche et al., 2006) needs presences and absences; the continuous
+Boyce index
+([`sdmApp_boyce()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_boyce.md),
+Hirzel et al., 2006) only needs presences, compared with the whole study
+area. Here we evaluate a crude “model”, the standardised annual
+rainfall, as a predictor of *Faidherbia albida*:
+
+``` r
+
+suitability <- (env[["bio12"]] - terra::global(env[["bio12"]], "min")[[1]]) /
+  diff(as.numeric(terra::minmax(env[["bio12"]])))
+xy <- as.matrix(occ[, c("X_WGS84", "Y_WGS84")])
+at_points <- terra::extract(suitability, xy)[, 1]
+
+sdmApp_tss(
+  presence = at_points[occ$Faidherbia.albida == 1],
+  absence = at_points[occ$Faidherbia.albida == 0]
+)$tss
+#> [1] 0.02239094
+sdmApp_boyce(suitability, xy[occ$Faidherbia.albida == 1, ])$boyce
+#> [1] 0.07116712
+```
+
+In the GUI, every model is cross-validated and these measures, with the
+AUC, are reported for each fold.
+
+### Novel conditions when projecting
+
+A model projected to another time or place is only reliable where the
+conditions resemble those it was fitted on.
+[`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md)
+maps the multivariate environmental similarity surface (Elith et al.,
+2010): negative values flag conditions outside the reference range. Here
+the reference is the conditions at the occurrence points, and the
+“projection” is a climate 0.3 degrees warmer:
+
+``` r
+
+reference <- terra::extract(env[[c("bio1", "bio12")]], xy)
+warmer <- env[[c("bio1", "bio12")]]
+warmer[["bio1"]] <- warmer[["bio1"]] + 0.3
+terra::plot(sdmApp_mess(warmer, reference), main = "MESS")
+```
+
+![](sdmApp_files/figure-html/mess-1.png)
 
 ### Exploring spatial cross-validation folds
 
@@ -480,6 +554,11 @@ sessionInfo()
 
 ## References
 
+Allouche, O., Tsoar, A., Kadmon, R. (2006). Assessing the accuracy of
+species distribution models: prevalence, kappa and the true skill
+statistic (TSS). *Journal of Applied Ecology*, 43(6), 1223-1232.
+[doi:10.1111/j.1365-2664.2006.01214.x](https://doi.org/10.1111/j.1365-2664.2006.01214.x)
+
 Bahn, V., McGill, B.J. (2012). Testing the predictive performance of
 distribution models. *Oikos*, 122(3), 321-331.
 
@@ -489,8 +568,18 @@ refinements of the ecological-niche factor analysis. *Ecological
 Modelling*, 211(1), 233-240.
 [doi:10.1016/j.ecolmodel.2007.09.006](https://doi.org/10.1016/j.ecolmodel.2007.09.006)
 
+Dormann, C.F., Elith, J., Bacher, S., et al. (2013). Collinearity: a
+review of methods to deal with it and a simulation study evaluating
+their performance. *Ecography*, 36(1), 27-46.
+[doi:10.1111/j.1600-0587.2012.07348.x](https://doi.org/10.1111/j.1600-0587.2012.07348.x)
+
 Eklundh, L., Jonsson, P. (2011). *TIMESAT 3.0 Software Manual*. Lund
 University, Sweden.
+
+Elith, J., Kearney, M., Phillips, S. (2010). The art of modelling
+range-shifting species. *Methods in Ecology and Evolution*, 1(4),
+330-342.
+[doi:10.1111/j.2041-210X.2010.00036.x](https://doi.org/10.1111/j.2041-210X.2010.00036.x)
 
 FAO (2020). *WaPOR database methodology*. Food and Agriculture
 Organization of the United Nations, Rome.
@@ -515,6 +604,11 @@ Dutch radioactivity monitoring network. *Computers and Geosciences*,
 Hirzel, A.H., Hausser, J., Chessel, D., Perrin, N. (2002).
 Ecological-niche factor analysis: how to compute habitat-suitability
 maps without absence data? *Ecology*, 83(7), 2027-2036.
+
+Hirzel, A.H., Le Lay, G., Helfer, V., Randin, C., Guisan, A. (2006).
+Evaluating the ability of habitat suitability models to predict species
+presences. *Ecological Modelling*, 199(2), 142-152.
+[doi:10.1016/j.ecolmodel.2006.05.017](https://doi.org/10.1016/j.ecolmodel.2006.05.017)
 
 Ndao, B., Leroux, L., Diouf, A.A., Soti, V., Sambou, B. (2019). A remote
 sensing based approach for optimizing sampling strategies in crop
