@@ -113,7 +113,21 @@ sdm_model_ui <- function(id, method, layer_names) {
         inline = TRUE
       ),
       shiny::downloadButton(ns("download_evaluation"), "Download"),
-      shiny::plotOutput(ns("evaluation"))
+      shiny::plotOutput(ns("evaluation")),
+      shiny::h4("Significance (null models)"),
+      shiny::p(
+        "Is the model better than chance? The presence/absence labels are",
+        "shuffled and the model cross-validated again, many times, with",
+        "the same settings and folds (Raes and ter Steege 2007). The",
+        "p-value is the share of these null models scoring at least as",
+        "well as the model."
+      ),
+      shiny::numericInput(ns("null_n"), "Number of null models",
+        value = 99, min = 9, max = 999, step = 10
+      ),
+      shiny::actionButton(ns("null_run"), "Test significance"),
+      shiny::tableOutput(ns("null_summary")),
+      shiny::plotOutput(ns("null_plot"))
     ),
     shiny::tabPanel("Projection", projection_ui(ns("projection")))
   )
@@ -172,9 +186,12 @@ sdm_model_ui <- function(id, method, layer_names) {
 #   draw_enfa:    function returning the ENFA biplot (a ggplot).
 #   future_env:   reactive returning the projection SpatRaster, or NULL.
 #   on_project:   function called after each successful projection.
+#   on_null:      function called with the number of null models after a
+#                 significance test.
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
                              draw_enfa, future_env,
-                             on_project = function() NULL) {
+                             on_project = function() NULL,
+                             on_null = function(n) NULL) {
   shiny::moduleServer(id, function(input, output, session) {
     output$enfa <- shiny::renderPlot({
       draw_enfa()
@@ -352,6 +369,42 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
     projection_server("projection", ready_fit, future_env, method,
       on_project = on_project
     )
+
+    null_models <- shiny::eventReactive(input$null_run, {
+      f <- ready_fit()
+      n <- input$null_n
+      out <- shiny::withProgress(message = "Fitting null models", {
+        tryCatch(sdmApp::sdmApp_null(f, n = n), error = function(e) {
+          shiny::showNotification(
+            paste("The significance test failed:", conditionMessage(e)),
+            type = "error", duration = NULL
+          )
+          NULL
+        })
+      })
+      if (!is.null(out)) on_null(n)
+      out
+    })
+    ready_null <- shiny::reactive({
+      x <- null_models()
+      shiny::validate(shiny::need(!is.null(x), "The test failed."))
+      x
+    })
+    output$null_summary <- shiny::renderTable(
+      {
+        s <- ready_null()$summary
+        s$metric <- c(auc = "AUC", tss = "TSS", boyce = "Boyce index")[
+          s$metric
+        ]
+        names(s) <- c(
+          "Metric", "Model", "Null mean", "Null SD", "z", "p-value",
+          "Null models"
+        )
+        s
+      },
+      digits = 3
+    )
+    output$null_plot <- shiny::renderPlot(plot_null(ready_null()))
 
     fit
   })

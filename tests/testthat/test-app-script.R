@@ -68,6 +68,9 @@ test_that("the generated script reproduces the analysis of the interface", {
     expect_type(output$`glm-tune_results`, "character")
     session$setInputs(`glm-run` = 1)
     expect_identical(model_fits$glm()$settings$tuning$metric, "tss")
+    session$setInputs(`glm-null_n` = 9, `glm-null_run` = 1)
+    expect_type(output$`glm-null_summary`, "character")
+    expect_type(output$`glm-null_plot`$src, "character")
     session$setInputs(
       `bioclim-predictors` = c("bio1", "bio12", "Elev"),
       `bioclim-cv` = "random", `bioclim-k` = 4
@@ -94,6 +97,7 @@ test_that("the generated script reproduces the analysis of the interface", {
     eval(parse(text = code[code != "library(sdmApp)"]), envir = script)
 
     expect_true(any(grepl("tuning_glm <- sdmApp_tune(", code, fixed = TRUE)))
+    expect_true(any(grepl("sdmApp_null(fit_glm, n = 9)", code, fixed = TRUE)))
     expect_equal(
       script$fit_glm$settings$params, model_fits$glm()$settings$params
     )

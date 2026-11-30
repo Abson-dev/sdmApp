@@ -41,7 +41,8 @@ analysis_steps <- reactive({
       c(
         list(
           method = f$method, predictors = f$predictors,
-          stale = !identical(f$settings$n_points, n_now)
+          stale = !identical(f$settings$n_points, n_now),
+          null_n = code_state$nulls[[f$method]]
         ),
         f$settings
       )
