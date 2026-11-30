@@ -1,0 +1,295 @@
+---
+title: "A complete modelling workflow in R"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+vignette: >
+  %\VignetteIndexEntry{A complete modelling workflow in R}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.2,
+  fig.align = "center",
+  dpi = 96,
+  warning = FALSE,
+  message = FALSE
+)
+# The modelling engines are suggested packages: without them the code is
+# shown but not run.
+has_models <- all(vapply(
+  c("dismo", "randomForest", "blockCV"), requireNamespace, logical(1),
+  quietly = TRUE
+))
+knitr::opts_chunk$set(eval = has_models)
+```
+
+Everything the sdmApp interface does is available from R. This vignette
+walks through a complete species distribution modelling workflow with the
+exported functions, explaining why each step matters. The interface writes
+the same kind of script in its R-Code tab, for every step you run there.
+
+| Step | Functions |
+|---|---|
+| Data | `sdmApp_read_layers()`, `sdmApp_occurrences()`, `sdmApp_gbif()`, `sdmApp_background()`, `sdmApp_worldclim()`, `sdmApp_cmip6()`, `sdmApp_thin()` |
+| Screening predictors | `sdmApp_vif()`, `sdmApp_enfa()` |
+| Cross-validation folds | `blockCV::cv_spatial()`, `blockCV::cv_cluster()` |
+| Settings | `sdmApp_tune()`, `sdmApp_tuning_grid()` |
+| Fitting and evaluation | `sdmApp_fit()`, `sdmApp_null()` |
+| Interpretation | `sdmApp_importance()`, `sdmApp_response()` |
+| Ensembles and projections | `sdmApp_ensemble()`, `sdmApp_project()`, `sdmApp_mess()` |
+
+The example models *Faidherbia albida*, a key agroforestry tree of the
+Sahel, in the Niakhar area of Senegal, with the data shipped with the
+package. The code runs in about a minute.
+
+```{r library}
+library(sdmApp)
+```
+
+# Data
+
+## Environmental layers and occurrences
+
+`sdmApp_read_layers()` reads raster files into one `SpatRaster`, aligning
+layers that do not share the grid of the first one. `sdmApp_occurrences()`
+turns a table into presence (1) / absence (0) points.
+
+```{r data}
+files <- system.file("extdata",
+  c("bio1.tif", "bio4.tif", "bio12.tif", "bio15.tif", "Elev.tif"),
+  package = "sdmApp"
+)
+env <- sdmApp_read_layers(files)
+names(env)
+
+table <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+  package = "sdmApp"
+))
+set.seed(1)
+table <- table[sample(nrow(table), 600), ]
+occ <- sdmApp_occurrences(table, "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+  crs = terra::crs(env)
+)
+table(occ$Faidherbia.albida)
+```
+
+These are presence/absence survey data. With presence-only records, such
+as occurrences downloaded from GBIF, background points stand in for
+absences. Where they are drawn matters: drawing them near the presences
+(`buffer`, in km) or in proportion to sampling effort (`bias`, for example
+the density of records of related species) reduces the effect of sampling
+bias, and weighting presences and background equally (`balanced = TRUE`)
+keeps the background from swamping the presences:
+
+```{r presence-only, eval = FALSE}
+env <- sdmApp_worldclim(extent = c(-17.6, -11.3, 12.2, 16.8), res = 10)
+presence <- sdmApp_gbif("Faidherbia albida",
+  extent = c(-17.6, -11.3, 12.2, 16.8)
+)
+presence <- terra::crds(terra::project(
+  terra::vect(presence, geom = c("lon", "lat"), crs = "EPSG:4326"),
+  terra::crs(env)
+))
+occ_table <- sdmApp_background(presence, env,
+  n = 2000, species = "Faidherbia albida", buffer = 100
+)
+occ <- sdmApp_occurrences(occ_table, "x", "y", "Faidherbia.albida",
+  crs = terra::crs(env)
+)
+# Thin clustered presences, keeping no two closer than 5 km.
+occ <- sdmApp_thin(occ, distance = 5, column = "Faidherbia.albida")
+```
+
+## Screening predictors
+
+Strongly correlated predictors make models unstable and their projections
+unreliable. `sdmApp_vif()` removes, one at a time, the predictor with the
+highest variance inflation factor until all are below a threshold:
+
+```{r vif}
+vif <- sdmApp_vif(env, threshold = 10)
+vif
+env <- env[[vif$variable[vif$keep]]]
+```
+
+# Cross-validation folds
+
+Models are evaluated on points left out of their fitting. How these points
+are chosen decides what the evaluation measures:
+
+* **random folds** test interpolation, and are optimistic when points are
+  spatially autocorrelated;
+* **spatial blocks** test transfer to new places;
+* **environmental clusters** test transfer to new conditions, which is
+  what projecting to a future climate requires (Roberts et al. 2017).
+
+blockCV builds the last two. Its random steps are seeded with `set.seed()`
+(`cv_cluster()` does not use its `seed` argument for point data):
+
+```{r folds}
+set.seed(1994)
+spatial <- blockCV::cv_spatial(occ,
+  column = "Faidherbia.albida", r = env,
+  size = 3000, k = 3, biomod2 = FALSE, plot = FALSE, progress = FALSE,
+  report = FALSE
+)
+set.seed(1994)
+clusters <- blockCV::cv_cluster(occ,
+  column = "Faidherbia.albida", r = env,
+  k = 3, biomod2 = FALSE, progress = FALSE, report = FALSE
+)
+```
+
+# Choosing the settings
+
+Default settings can over- or under-fit. `sdmApp_tune()` compares settings
+by cross-validation, here on the spatial blocks, so that the chosen
+settings are those that transfer best to new places:
+
+```{r tune}
+tuning <- sdmApp_tune(env, occ, "Faidherbia.albida",
+  method = "rf", fold_ids = spatial$folds_ids,
+  grid = expand.grid(mtry = 1:2, nodesize = c(5, 20))
+)
+tuning
+```
+
+`sdmApp_tuning_grid()` gives the default grid of each method, and
+`cores = 4` compares the settings on four CPU cores.
+
+# Fitting and evaluating models
+
+`sdmApp_fit()` cross-validates a model, reports the AUC, the maximum true
+skill statistic (TSS) and the continuous Boyce index of every fold, and
+fits the final model on all the data:
+
+```{r fit}
+rf <- sdmApp_fit(env, occ, "Faidherbia.albida",
+  method = "rf", fold_ids = spatial$folds_ids, params = tuning$best
+)
+rf
+glm <- sdmApp_fit(env, occ, "Faidherbia.albida",
+  method = "glm", fold_ids = spatial$folds_ids,
+  params = list(quadratic = TRUE)
+)
+```
+
+The same model scores differently with different folds: random folds are
+the most optimistic and environmental clusters the strictest test:
+
+```{r folds-compare}
+random <- sdmApp_fit(env, occ, "Faidherbia.albida", "glm",
+  k = 3, params = list(quadratic = TRUE), uncertainty = FALSE
+)
+environmental <- sdmApp_fit(env, occ, "Faidherbia.albida", "glm",
+  fold_ids = clusters$folds_ids, params = list(quadratic = TRUE),
+  uncertainty = FALSE
+)
+c(
+  random = mean(random$auc), spatial = mean(glm$auc),
+  environmental = mean(environmental$auc)
+)
+```
+
+## Is the model better than chance?
+
+A modest AUC can arise by chance, especially with few or clustered
+points. `sdmApp_null()` refits the model on shuffled presence/absence
+labels, with the same settings and folds, and compares (Raes and ter
+Steege 2007):
+
+```{r null}
+sdmApp_null(glm, n = 19)
+```
+
+The p-value is the share of null models scoring at least as well as the
+model; with 19 null models it cannot be below 0.05, so use 99 or more for
+a real study.
+
+# Interpreting a model
+
+`sdmApp_importance()` measures how much the predictions change when each
+predictor is shuffled, the same way for every method, so models can be
+compared. `sdmApp_response()` gives the response curves:
+
+```{r interpret, fig.height = 3.5}
+sdmApp_importance(rf)
+curves <- sdmApp_response(glm)
+by_variable <- split(curves, curves$variable)
+op <- graphics::par(mfrow = c(1, length(by_variable)), mar = c(4, 4, 1, 1))
+for (v in names(by_variable)) {
+  graphics::plot(prediction ~ value,
+    data = by_variable[[v]], type = "l",
+    xlab = v, ylab = "Suitability"
+  )
+}
+graphics::par(op)
+```
+
+# Ensembles, projections and uncertainty
+
+`sdmApp_ensemble()` averages the models, weighted by their cross-validated
+skill. Its `uncertainty` map shows where the models disagree, and its
+`agreement` map the share of models predicting presence:
+
+```{r ensemble, fig.height = 3.5}
+ensemble <- sdmApp_ensemble(list(glm, rf), weight = "tss")
+ensemble
+op <- graphics::par(mfrow = c(1, 2))
+terra::plot(ensemble$prediction, main = "Suitability")
+terra::plot(ensemble$uncertainty, main = "Uncertainty (SD)")
+graphics::par(op)
+```
+
+`sdmApp_project()` predicts on other layers, for example a future climate
+from `sdmApp_cmip6()`. Here a hypothetical climate 0.3 degrees warmer and
+5% drier:
+
+```{r projection, fig.height = 3.5}
+future <- env
+future[["bio1"]] <- future[["bio1"]] + 0.3
+if ("bio12" %in% names(future)) {
+  future[["bio12"]] <- future[["bio12"]] * 0.95
+}
+projection <- sdmApp_project(ensemble, future)
+projection
+op <- graphics::par(mfrow = c(1, 2))
+terra::plot(projection$range_change, main = "Range change")
+terra::plot(projection$mess, main = "Novel conditions (MESS)")
+graphics::par(op)
+```
+
+Cells with negative MESS values have conditions outside those the models
+were fitted on: predictions there are extrapolations, to be read with
+care, as is the projection's own `uncertainty` map. Here the study area is
+small and its climate varies little, so even this modest change takes
+every cell beyond the fitted conditions: the projected range change is an
+extrapolation, which is exactly what the MESS map is there to reveal.
+Fitting models over the species' whole range, rather than a small area,
+avoids this.
+
+# Reproducibility
+
+Every random step is seeded (`seed` arguments, default 1994), so running
+this script again, or with a different number of cores, gives the same
+results. In the interface, the R-Code tab writes such a script for every
+step you run, and can download an HTML report of the analysis with its
+results and maps.
+
+# References
+
+Raes, N. and ter Steege, H. (2007). A null-model for significance testing
+of presence-only species distribution models. *Ecography*, 30, 727--736.
+[doi:10.1111/j.2007.0906-7590.05041.x](https://doi.org/10.1111/j.2007.0906-7590.05041.x)
+
+Roberts, D. R., Bahn, V., Ciuti, S., et al. (2017). Cross-validation
+strategies for data with temporal, spatial, hierarchical, or phylogenetic
+structure. *Ecography*, 40, 913--929.
+[doi:10.1111/ecog.02881](https://doi.org/10.1111/ecog.02881)

@@ -375,6 +375,9 @@ terra::plot(sdmApp_mess(warmer, reference), main = "MESS")
 
 ## Modelling from R
 
+A complete scripted workflow, from data to projections, is described in
+`vignette("workflow", package = "sdmApp")`; here is a short example.
+
 ```{r has-models, include = FALSE}
 has_models <- requireNamespace("dismo", quietly = TRUE) &&
   requireNamespace("randomForest", quietly = TRUE)

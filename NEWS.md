@@ -1,5 +1,13 @@
 # sdmApp (development version)
 
+## Documentation
+
+* New vignette "A complete modelling workflow in R"
+  (`vignette("workflow")`): data, predictor screening, random, spatial
+  and environmental cross-validation, tuning, significance tests,
+  interpretation, ensembles, projections and uncertainty, with the
+  exported functions.
+
 ## Parallel computing
 
 * `sdmApp_tune()` and `sdmApp_null()` gain a `cores` argument to fit the

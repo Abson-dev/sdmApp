@@ -77,3 +77,6 @@ articles:
   - title: Get started
     contents:
       - sdmApp
+  - title: Modelling from R
+    contents:
+      - workflow
