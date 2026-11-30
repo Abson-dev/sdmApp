@@ -82,17 +82,25 @@ machine with \pkg{kernlab}).
 Profile methods have no settings. The others, with their defaults:
 \itemize{
 \item \code{glm}: \code{quadratic = FALSE} (add squared terms of the numeric
-predictors, for unimodal responses).
+predictors, for unimodal responses) and \code{balanced = FALSE} (see
+below).
 \item \code{maxent}: \code{betamultiplier = 1} (regularization multiplier).
 \item \code{maxnet}: \code{regmult = 1} (regularization multiplier: higher values give
 smoother models) and \code{classes = "auto"} (feature classes, for example
 \code{"lq"} or \code{"lqh"}; \code{"auto"} chooses them from the number of presences:
 linear below 10, plus quadratic from 10, plus hinge from 15).
-\item \code{brt}: \code{tree_complexity = 3} (interaction depth), \code{learning_rate = NULL} (0.005 below 250 points, 0.01 otherwise) and \code{bag_fraction = 0.75}.
+\item \code{brt}: \code{tree_complexity = 3} (interaction depth), \code{learning_rate = NULL} (0.005 below 250 points, 0.01 otherwise), \code{bag_fraction = 0.75}
+and \code{balanced = FALSE}.
 \item \code{rf}: \code{ntree = 500}, \code{mtry = NULL} (a third of the predictors) and
 \code{nodesize = 5}.
 \item \code{svm}: \code{C = 1} (cost of constraint violations).
 }
+
+With \code{balanced = TRUE}, presences and absences get the same total
+weight (each absence weighs the number of presences divided by the
+number of absences). This is recommended for presence-background data,
+where thousands of background points would otherwise swamp the
+presences (Barbet-Massin et al. 2012).
 }
 
 \examples{
@@ -116,6 +124,11 @@ if (requireNamespace("dismo", quietly = TRUE)) {
 }
 }
 \references{
+Barbet-Massin, M., Jiguet, F., Albert, C. H. and Thuiller, W. (2012).
+Selecting pseudo-absences for species distribution models: how, where
+and how many? \emph{Methods in Ecology and Evolution}, 3, 327--338.
+\doi{10.1111/j.2041-210X.2011.00172.x}
+
 Elith, J., Leathwick, J. R. and Hastie, T. (2008). A working guide to
 boosted regression trees. \emph{Journal of Animal Ecology}, 77, 802--813.
 \doi{10.1111/j.1365-2656.2008.01390.x}

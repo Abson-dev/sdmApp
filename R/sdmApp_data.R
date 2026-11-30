@@ -144,8 +144,17 @@ sdmApp_gbif <- function(species, extent, limit = 2000) {
 
 #' Add background points to presences
 #'
-#' Presence points plus random background (pseudo-absence) points drawn
-#' from the cells of `env` holding no presence.
+#' Presence points plus background (pseudo-absence) points drawn from the
+#' cells of `env` holding no presence.
+#'
+#' By default the background is drawn at random over the whole area. Two
+#' common refinements are available. `buffer` draws it only within a
+#' distance of the presences, so that it reflects the area the species
+#' could reach rather than conditions far away (VanDerWal et al. 2009).
+#' `bias` draws it in proportion to a sampling-effort surface, for example
+#' the density of records of related species (a target-group background),
+#' so that presences and background share the same sampling bias, which
+#' then cancels out (Phillips et al. 2009).
 #'
 #' @param presence A two-column matrix or data frame of presence
 #'   coordinates, in the coordinate reference system of `env`.
@@ -155,11 +164,45 @@ sdmApp_gbif <- function(species, extent, limit = 2000) {
 #' @param species Name of the species, used (made syntactic) for the 0/1
 #'   column.
 #' @param seed Seed of the random sample.
+#' @param buffer Optional distance in kilometres: background points are
+#'   drawn only within this distance of a presence.
+#' @param bias Optional `SpatRaster` of non-negative sampling weights
+#'   (resampled to `env` if needed); cells are drawn with probability
+#'   proportional to their weight, and cells with a missing or zero weight
+#'   are never drawn.
 #'
-#' @return A data frame with `x`, `y` and the 0/1 species column.
+#' @return A data frame with `x`, `y` and the 0/1 species column. A warning
+#'   is given when fewer than `n` cells are available.
+#'
+#' @references
+#' Phillips, S. J., Dudik, M., Elith, J., Graham, C. H., Lehmann, A.,
+#' Leathwick, J. and Ferrier, S. (2009). Sample selection bias and
+#' presence-only distribution models: implications for background and
+#' pseudo-absence data. *Ecological Applications*, 19, 181--197.
+#' \doi{10.1890/07-2153.1}
+#'
+#' VanDerWal, J., Shoo, L. P., Graham, C. and Williams, S. E. (2009).
+#' Selecting pseudo-absence data for presence-only distribution modeling:
+#' how far should you stray from what you know? *Ecological Modelling*,
+#' 220, 589--594. \doi{10.1016/j.ecolmodel.2008.11.010}
+#'
+#' @examples
+#' env <- sdmApp_read_layers(system.file("extdata", "bio1.tif",
+#'   package = "sdmApp"
+#' ))
+#' occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+#'   package = "sdmApp"
+#' ))
+#' presence <- occ[occ$Faidherbia.albida == 1, c("X_WGS84", "Y_WGS84")]
+#' # Background within 2 km of the presences.
+#' table_2km <- sdmApp_background(presence[1:50, ], env,
+#'   n = 200, species = "Faidherbia albida", buffer = 2
+#' )
+#' table(table_2km$Faidherbia.albida)
 #' @export
 sdmApp_background <- function(presence, env, n = 1000,
-                              species = "species", seed = 1) {
+                              species = "species", seed = 1,
+                              buffer = NULL, bias = NULL) {
   presence <- as.matrix(presence[, 1:2])
   cells <- terra::cellFromXY(env, presence)
   inside <- !is.na(cells)
@@ -169,11 +212,25 @@ sdmApp_background <- function(presence, env, n = 1000,
     )
   }
   presence_cells <- unique(cells[inside])
-  candidates <- sample_cells(env[[1]], 2 * n + length(presence_cells), seed,
-    cells = TRUE, xy = TRUE
-  )
-  candidates <- candidates[!candidates$cell %in% presence_cells, ]
-  candidates <- utils::head(candidates, n)
+  if (is.null(buffer) && is.null(bias)) {
+    candidates <- sample_cells(env[[1]], 2 * n + length(presence_cells),
+      seed,
+      cells = TRUE, xy = TRUE
+    )
+    candidates <- candidates[!candidates$cell %in% presence_cells, ]
+    candidates <- utils::head(candidates, n)
+  } else {
+    candidates <- weighted_background(
+      env, presence[inside, , drop = FALSE], presence_cells, n, seed,
+      buffer, bias
+    )
+  }
+  if (nrow(candidates) < n) {
+    warning("Only ", nrow(candidates), " background points could be drawn ",
+      "(", n, " requested).",
+      call. = FALSE
+    )
+  }
   out <- data.frame(
     x = c(presence[inside, 1], candidates$x),
     y = c(presence[inside, 2], candidates$y),
@@ -181,6 +238,54 @@ sdmApp_background <- function(presence, env, n = 1000,
   )
   names(out)[3] <- make.names(species)
   out
+}
+
+# Background cells drawn without replacement among the cells with values
+# that hold no presence, within `buffer` km of a presence and in proportion
+# to `bias`, when given.
+weighted_background <- function(env, presence, presence_cells, n, seed,
+                                buffer, bias) {
+  layer <- env[[1]]
+  cells <- terra::cells(layer)
+  cells <- setdiff(cells, presence_cells)
+  if (!is.null(buffer)) {
+    if (!is.numeric(buffer) || length(buffer) != 1L || !(buffer > 0)) {
+      stop("'buffer' must be a single positive distance in kilometres.",
+        call. = FALSE
+      )
+    }
+    points <- terra::vect(presence, crs = terra::crs(env))
+    zone <- terra::aggregate(terra::buffer(points, width = buffer * 1000))
+    near <- terra::cells(layer, zone)[, "cell"]
+    cells <- intersect(cells, near)
+  }
+  prob <- NULL
+  if (!is.null(bias)) {
+    if (!inherits(bias, "SpatRaster")) {
+      stop("'bias' must be a SpatRaster of sampling weights.", call. = FALSE)
+    }
+    if (!terra::compareGeom(bias, layer, stopOnError = FALSE)) {
+      bias <- terra::resample(bias, layer)
+    }
+    w <- terra::values(bias[[1]])[cells, 1]
+    if (any(w < 0, na.rm = TRUE)) {
+      stop("'bias' must not have negative values.", call. = FALSE)
+    }
+    keep <- !is.na(w) & w > 0
+    cells <- cells[keep]
+    prob <- w[keep]
+  }
+  if (length(cells) == 0L) {
+    return(data.frame(cell = integer(), x = numeric(), y = numeric()))
+  }
+  set.seed(seed)
+  drawn <- if (length(cells) == 1L) {
+    cells
+  } else {
+    sample(cells, min(n, length(cells)), prob = prob)
+  }
+  xy <- terra::xyFromCell(layer, drawn)
+  data.frame(cell = drawn, x = xy[, 1], y = xy[, 2])
 }
 
 # Folder where downloaded WorldClim layers are kept between sessions.
