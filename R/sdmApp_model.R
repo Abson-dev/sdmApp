@@ -1029,6 +1029,9 @@ sdmApp_tuning_grid <- function(method, n_predictors = 3) {
 #'   [sdmApp_tuning_grid()].
 #' @param metric The metric choosing the `best` settings: `"auc"`, `"tss"`
 #'   or `"boyce"` (highest mean).
+#' @param cores Number of CPU cores: the settings are compared in parallel
+#'   when greater than 1. Every model is seeded, so the results do not
+#'   depend on the number of cores.
 #'
 #' @return An object of class `sdmApp_tuning`: a list with the `method`,
 #'   the `metric`, the `results` (the grid with the mean and standard
@@ -1073,7 +1076,7 @@ sdmApp_tuning_grid <- function(method, n_predictors = 3) {
 sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
                         fold_ids = NULL, seed = 1994,
                         background_size = 5000,
-                        metric = c("auc", "tss", "boyce")) {
+                        metric = c("auc", "tss", "boyce"), cores = 1) {
   metric <- match.arg(metric)
   if (is.null(grid)) {
     grid <- sdmApp_tuning_grid(method, n_predictors = terra::nlyr(env))
@@ -1087,16 +1090,11 @@ sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
     background_size
   )
   predictors <- names(env)
-  rows <- lapply(seq_len(nrow(grid)), function(i) {
-    params <- as.list(grid[i, , drop = FALSE])
-    m <- cv_sdm(method, setup, predictors, params)$fold_metrics
-    data.frame(
-      auc = mean(m$auc), auc_sd = stats::sd(m$auc),
-      tss = mean(m$tss), tss_sd = stats::sd(m$tss),
-      boyce = mean(m$boyce, na.rm = TRUE),
-      boyce_sd = stats::sd(m$boyce, na.rm = TRUE)
-    )
-  })
+  rows <- sdm_lapply(
+    lapply(seq_len(nrow(grid)), function(i) as.list(grid[i, , drop = FALSE])),
+    tune_one,
+    cores = cores, method = method, setup = setup, predictors = predictors
+  )
   results <- cbind(grid, do.call(rbind, rows))
   results <- results[order(-results[[metric]]), , drop = FALSE]
   rownames(results) <- NULL
@@ -1145,6 +1143,8 @@ print.sdmApp_tuning <- function(x, ...) {
 #' @param x An `sdmApp_fit` object.
 #' @param n Number of null models (shuffles).
 #' @param seed Seed of the shuffles.
+#' @param cores Number of CPU cores: the null models are fitted in parallel
+#'   when greater than 1, with the same results.
 #'
 #' @return An object of class `sdmApp_null`: a list with the `method`, the
 #'   `null` metrics (one row per null model), and a `summary` table giving,
@@ -1183,7 +1183,7 @@ print.sdmApp_tuning <- function(x, ...) {
 #' }
 #' }
 #' @export
-sdmApp_null <- function(x, n = 99, seed = 1994) {
+sdmApp_null <- function(x, n = 99, seed = 1994, cores = 1) {
   if (!inherits(x, "sdmApp_fit")) {
     stop("'x' must be a model fitted with sdmApp_fit().", call. = FALSE)
   }
@@ -1202,25 +1202,12 @@ sdmApp_null <- function(x, n = 99, seed = 1994) {
   }
   set.seed(seed)
   shuffles <- lapply(seq_len(n), function(i) sample(x$data$pa))
-  null <- lapply(seq_len(n), function(i) {
-    dat <- x$data
-    dat$pa <- shuffles[[i]]
-    setup <- list(
-      dat = dat, folds = x$cv$folds, seed = seed + i,
-      background = x$cv$background
-    )
-    m <- tryCatch(
-      cv_sdm(x$method, setup, x$predictors, params)$fold_metrics,
-      error = function(e) NULL
-    )
-    if (is.null(m)) {
-      return(data.frame(auc = NA_real_, tss = NA_real_, boyce = NA_real_))
-    }
-    data.frame(
-      auc = mean(m$auc), tss = mean(m$tss),
-      boyce = mean(m$boyce, na.rm = TRUE)
-    )
-  })
+  null <- sdm_lapply(
+    lapply(seq_len(n), function(i) list(pa = shuffles[[i]], seed = seed + i)),
+    null_one,
+    cores = cores, fit = x[c("method", "predictors", "data", "cv")],
+    params = params
+  )
   null <- do.call(rbind, null)
   observed <- c(
     auc = mean(x$fold_metrics$auc), tss = mean(x$fold_metrics$tss),
@@ -1262,4 +1249,58 @@ print.sdmApp_null <- function(x, ...) {
   print(s, digits = 3, row.names = FALSE)
   cat("\np_value: share of null models scoring at least as well.\n")
   invisible(x)
+}
+
+# Parallel computing ------------------------------------------------------
+
+# lapply() over `tasks`, on `cores` CPU cores when greater than 1 (a PSOCK
+# cluster, which works on every system). `fun` must be a function of the
+# package, so that workers find it in its namespace; the other arguments
+# are sent to every worker and must not be named like the arguments of
+# parallel::clusterApply() (`cl`, `x`, `fun`).
+sdm_lapply <- function(tasks, fun, ..., cores = 1) {
+  bad_cores <- !is.numeric(cores) || length(cores) != 1L || is.na(cores) ||
+    cores < 1
+  if (bad_cores) {
+    stop("'cores' must be a positive number of CPU cores.", call. = FALSE)
+  }
+  cores <- min(as.integer(cores), length(tasks), parallel::detectCores())
+  if (cores <= 1L) {
+    return(lapply(tasks, fun, ...))
+  }
+  cluster <- parallel::makePSOCKcluster(cores)
+  on.exit(parallel::stopCluster(cluster), add = TRUE)
+  parallel::parLapply(cluster, tasks, fun, ...)
+}
+
+# One row of a tuning grid: mean and SD of the cross-validated metrics.
+tune_one <- function(params, method, setup, predictors) {
+  m <- cv_sdm(method, setup, predictors, params)$fold_metrics
+  data.frame(
+    auc = mean(m$auc), auc_sd = stats::sd(m$auc),
+    tss = mean(m$tss), tss_sd = stats::sd(m$tss),
+    boyce = mean(m$boyce, na.rm = TRUE),
+    boyce_sd = stats::sd(m$boyce, na.rm = TRUE)
+  )
+}
+
+# One null model: the fit cross-validated on shuffled labels.
+null_one <- function(shuffle, fit, params) {
+  dat <- fit$data
+  dat$pa <- shuffle$pa
+  setup <- list(
+    dat = dat, folds = fit$cv$folds, seed = shuffle$seed,
+    background = fit$cv$background
+  )
+  m <- tryCatch(
+    cv_sdm(fit$method, setup, fit$predictors, params)$fold_metrics,
+    error = function(e) NULL
+  )
+  if (is.null(m)) {
+    return(data.frame(auc = NA_real_, tss = NA_real_, boyce = NA_real_))
+  }
+  data.frame(
+    auc = mean(m$auc), tss = mean(m$tss),
+    boyce = mean(m$boyce, na.rm = TRUE)
+  )
 }

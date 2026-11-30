@@ -33,6 +33,7 @@ Imports:
     ggplot2 (>= 3.4.0),
     grDevices,
     grid,
+    parallel,
     raster (>= 3.6.3),
     sf (>= 1.0.0),
     shiny (>= 0.12.2),

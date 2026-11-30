@@ -51,6 +51,12 @@ Those packages are listed under \code{Suggests} to keep the installation
 footprint small; \code{\link[=sdmApp]{sdmApp()}} checks that they are available and returns an
 informative error listing anything missing. \pkg{rJava} (and Java) is
 only needed for the MaxEnt model.
+
+Tuning and null models of slow methods (boosted regression trees,
+MaxEnt, random forests, SVMs) run on several CPU cores: by default one
+less than the machine has, at most 4. Set \code{options(sdmApp.cores = n)}
+before launching the interface to change it (1 turns parallel computing
+off). Results do not depend on the number of cores.
 }
 \examples{
 if (interactive()) {
