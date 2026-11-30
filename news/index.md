@@ -2,6 +2,14 @@
 
 ## sdmApp (development version)
 
+### HTML reports
+
+- The R-Code tab can download an HTML report of the analysis: the script
+  of every step is run again and shown with its results and maps, as a
+  single self-contained file (images embedded, nothing fetched from the
+  internet). It is made with knitr and the markdown package, so pandoc
+  is not needed; markdown is added to Suggests.
+
 ### Significance of models
 
 - New

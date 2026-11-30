@@ -65,7 +65,8 @@ on CRAN, install it from GitHub (see below).
   ([`sdmApp_mess()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_mess.md))
 - Export results
 - Stay reproducible: the R-Code tab writes a script of every step run in
-  the interface, which gives the same results when run in R
+  the interface, which gives the same results when run in R, and an HTML
+  report of the analysis with its results and maps
 - Script the whole workflow without the interface, with
   [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md),
   [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md),

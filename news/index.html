@@ -36,6 +36,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="html-reports-development-version">HTML reports<a class="anchor" aria-label="anchor" href="#html-reports-development-version"></a></h3>
+<ul><li>The R-Code tab can download an HTML report of the analysis: the script of every step is run again and shown with its results and maps, as a single self-contained file (images embedded, nothing fetched from the internet). It is made with knitr and the markdown package, so pandoc is not needed; markdown is added to Suggests.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="significance-of-models-development-version">Significance of models<a class="anchor" aria-label="anchor" href="#significance-of-models-development-version"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> tests whether a model predicts better than chance: the presence/absence labels are shuffled and the model cross-validated again <code>n</code> times, with the same method, settings and folds, giving null distributions of the AUC, TSS and Boyce index, z scores and p-values (Raes and ter Steege 2007; Bohl et al. 2019).</li>
 <li>Fits keep their cross-validation folds and Boyce background (<code>cv</code>) for this purpose.</li>
