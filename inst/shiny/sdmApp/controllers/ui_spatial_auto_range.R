@@ -3,6 +3,7 @@
 
 observeEvent(input$sp_auto, {
   req(length(input$var_auto) > 0)
+  set.seed(1994)
   result <- tryCatch(
     withProgress(
       message = "Spatial autocorrelation",
@@ -22,6 +23,7 @@ observeEvent(input$sp_auto, {
     )
     return()
   }
+  attr(result, "layers") <- input$var_auto
   spatial_state$autocor <- result
   updateSelectInput(session, "vario_var", choices = input$var_auto)
 })

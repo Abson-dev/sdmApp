@@ -20,6 +20,26 @@ reference:
   - title: Launch the application
     contents:
       - sdmApp
+  - title: Data
+    desc: Read layers and occurrences, or download them from WorldClim and GBIF.
+    contents:
+      - sdmApp_read_layers
+      - sdmApp_occurrences
+      - sdmApp_gbif
+      - sdmApp_background
+      - sdmApp_worldclim
+      - sdmApp_cmip6
+  - title: Models
+    desc: >
+      Fit and cross-validate models, combine them, project them to new
+      conditions and interpret them.
+    contents:
+      - sdmApp_methods
+      - sdmApp_fit
+      - sdmApp_ensemble
+      - sdmApp_project
+      - sdmApp_importance
+      - sdmApp_response
   - title: Mapping helpers
     desc: Plot rasters and presence/absence surfaces.
     contents:

@@ -70,8 +70,10 @@ output$ui_view_species_data <- renderUI({
         p(
           "Remove presences until none is closer than the chosen distance",
           "to another one (Aiello-Lammens et al. 2015), to reduce the",
-          "effect of uneven sampling. Absences are kept. Spatial blocks",
-          "must be recomputed afterwards."
+          "effect of uneven sampling. Absences are kept. Meant for",
+          "presence-only records with background points (for example from",
+          "GBIF), not for presence/absence surveys. Spatial blocks must be",
+          "recomputed afterwards."
         ),
         fluidRow(
           column(6, numericInput("thin_distance", "Minimum distance (km)",

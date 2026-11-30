@@ -1,14 +1,15 @@
 # Shiny module for one species distribution modelling method.
 #
-# The same module serves every method listed in sdm_methods(): it lets the
-# user pick predictors and a cross-validation scheme, fits the model with
-# fit_sdm_kfold() and shows the maps, the cross-validation metrics (AUC, TSS
-# and Boyce index for every fold), evaluation plots, response curves,
+# The same module serves every method of sdmApp::sdmApp_methods(): it lets
+# the user pick predictors and a cross-validation scheme, fits the model
+# with sdmApp::sdmApp_fit() and shows the maps, the cross-validation
+# metrics (AUC, TSS and Boyce index for every fold), evaluation plots,
+# response curves,
 # permutation importance of the predictors and projections, each with a
 # download button.
 #
-# The helpers it calls (sdm_methods(), fit_sdm_kfold(), ...) are defined in
-# helpers.R and sourced into the same environment by global.R, which lintr
+# The helpers it calls (sdm_method_label(), plot_sdm_map(), ...) are defined
+# in helpers.R and sourced into the same environment by global.R, which lintr
 # cannot see when it checks this file on its own.
 # nolint start: object_usage_linter.
 
@@ -20,7 +21,7 @@ map_choices <- c(
 
 sdm_model_ui <- function(id, method, layer_names) {
   ns <- shiny::NS(id)
-  info <- sdm_methods()[sdm_methods()$id == method, ]
+  info <- sdmApp::sdmApp_methods()[sdmApp::sdmApp_methods()$id == method, ]
 
   tabs <- list(
     shiny::tabPanel(
@@ -117,8 +118,10 @@ sdm_model_ui <- function(id, method, layer_names) {
 #   spatial_cv:   reactive returning a blockCV cv_spatial object or NULL.
 #   draw_enfa:    function returning the ENFA biplot (a ggplot).
 #   future_env:   reactive returning the projection SpatRaster, or NULL.
+#   on_project:   function called after each successful projection.
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
-                             draw_enfa, future_env) {
+                             draw_enfa, future_env,
+                             on_project = function() NULL) {
   shiny::moduleServer(id, function(input, output, session) {
     output$enfa <- shiny::renderPlot({
       draw_enfa()
@@ -148,8 +151,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       label <- sdm_method_label(method)
       shiny::withProgress(message = paste("Fitting", label), {
         tryCatch(
-          fit_sdm_kfold(method, env()[[input$predictors]], occ(), species(),
-            k = input$k, fold_ids = fold_ids
+          sdmApp::sdmApp_fit(env()[[input$predictors]], occ(), species(),
+            method = method, k = input$k, fold_ids = fold_ids
           ),
           error = function(e) {
             shiny::showNotification(
@@ -224,7 +227,9 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
 
     interpretation_server("interpretation", ready_fit, method)
 
-    projection_server("projection", ready_fit, future_env, method)
+    projection_server("projection", ready_fit, future_env, method,
+      on_project = on_project
+    )
 
     fit
   })

@@ -1,0 +1,152 @@
+# The R-Code tab writes a script that reproduces the analysis done in the
+# interface: running it must give the same results as the interface.
+
+test_that("the generated script reproduces the analysis of the interface", {
+  skip_on_cran()
+  ok <- tryCatch(
+    {
+      sdmApp:::.sdmApp_check_deps()
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  skip_if_not(ok, "Packages needed by the interface are not installed.")
+
+  # Real files, as a user would load them.
+  dir <- withr::local_tempdir()
+  occ_path <- file.path(dir, "occurrences.csv")
+  occ <- utils::read.csv2(extdata("Niakhar.csv"))[1:600, ]
+  utils::write.table(occ, occ_path, sep = ";", dec = ",", row.names = FALSE)
+  env_paths <- extdata(c("bio1.tif", "bio12.tif", "Elev.tif"))
+  future_path <- file.path(dir, "bio1.tif")
+  warmer <- terra::rast(env_paths)
+  warmer[["bio1"]] <- warmer[["bio1"]] + 1
+  terra::writeRaster(warmer[["bio1"]], future_path)
+  future_paths <- c(future_path, env_paths[2:3])
+
+  old <- options(shiny.maxRequestSize = NULL)
+  on.exit(options(old), add = TRUE)
+  app <- sdmApp(shiny.server = TRUE)
+  h <- app_helpers()
+
+  shiny::testServer(app, {
+    # Data, set as the Data Upload tab does.
+    env_state$env <- sdmApp_read_layers(env_paths)
+    env_state$paths <- env_paths
+    env_state$source <- list(type = "files", categorical = NULL)
+    occ_state$table <- h$read_occurrences(occ_path, "text")
+    occ_state$path <- occ_path
+    occ_state$source <- list(
+      type = "file", file_type = "text", sep = ";", dec = ","
+    )
+    occ_state$lon <- "X_WGS84"
+    occ_state$lat <- "Y_WGS84"
+    occ_state$species <- "Faidherbia.albida"
+    env_state$future <- sdmApp_read_layers(future_paths)
+    env_state$future_source <- list(type = "files", paths = future_paths)
+
+    # Every analysis step.
+    session$setInputs(thin_distance = 0.05, thin_run = 1)
+    cor_matrix()
+    session$setInputs(vif_threshold = 10)
+    vif_table()
+    enfa()
+    session$setInputs(
+      block_size = 3000, number_fold = 3, allocation_fold = "random",
+      block_button = 1
+    )
+    session$setInputs(
+      `glm-predictors` = c("bio1", "bio12"), `glm-cv` = "spatial",
+      `glm-k` = 3
+    )
+    session$setInputs(`glm-run` = 1)
+    session$setInputs(
+      `bioclim-predictors` = c("bio1", "bio12", "Elev"),
+      `bioclim-cv` = "random", `bioclim-k` = 4
+    )
+    session$setInputs(`bioclim-run` = 1)
+    session$setInputs(
+      ensemble_weight = "tss", ensemble_min_auc = 0, ensemble_run = 1
+    )
+    ensemble()
+    session$setInputs(`glm-projection-run` = 1, `glm-projection-which` = "mess")
+    output$`glm-projection-summary`
+    session$setInputs(`ensemble_projection-run` = 1)
+    session$setInputs(`ensemble_projection-which` = "mess")
+    output$`ensemble_projection-summary`
+
+    code <- current_code()
+    steps <- steps_done()
+    expect_true(all(steps$Included[steps$Step != "Spatial autocorrelation"]))
+    expect_type(output$code_steps, "character")
+    expect_match(output$ui_code$html, "Save script")
+
+    # Run the script on its own (sdmApp is already loaded).
+    script <- new.env(parent = globalenv())
+    eval(parse(text = code[code != "library(sdmApp)"]), envir = script)
+
+    expect_equal(nrow(script$occ), nrow(occ_sf()))
+    expect_equal(script$blocks$folds_ids, spatial_state$blocks$folds_ids)
+    expect_equal(
+      script$fit_glm$fold_metrics, model_fits$glm()$fold_metrics
+    )
+    expect_equal(
+      script$fit_bioclim$fold_metrics, model_fits$bioclim()$fold_metrics
+    )
+    expect_equal(
+      terra::values(script$fit_glm$prediction),
+      terra::values(model_fits$glm()$prediction)
+    )
+    expect_equal(script$ensemble$weights, ensemble()$weights)
+    expect_equal(script$ensemble$metrics, ensemble()$metrics)
+    expect_equal(
+      terra::values(script$projection_ensemble$prediction),
+      terra::values(sdmApp_project(ensemble(), env_state$future)$prediction)
+    )
+    expect_s3_class(script$projection_glm, "sdmApp_projection")
+  })
+})
+
+test_that("the script flags models fitted on older occurrences", {
+  h <- app_helpers()
+  code <- h$analysis_script(list(
+    version = "1", date = "today",
+    occ = list(path = "occ.csv", lon = "x", lat = "y", species = "sp"),
+    models = list(list(
+      method = "glm", predictors = c("a", "b"), k = 5, spatial = TRUE,
+      stale = TRUE
+    ))
+  ))
+  expect_true(any(grepl("fitted before the occurrences", code)))
+  expect_true(any(grepl("spatial blocks that have since been reset", code)))
+  expect_true(any(grepl("k = 5", code, fixed = TRUE)))
+  # The script parses.
+  expect_silent(parse(text = code))
+})
+
+test_that("the script records downloads from WorldClim, GBIF and CMIP6", {
+  h <- app_helpers()
+  e <- c(-17.6, -11.3, 12.2, 16.8)
+  code <- h$analysis_script(list(
+    version = "1", date = "today",
+    env = list(type = "worldclim", extent = e, res = 10),
+    occ = list(
+      type = "gbif", gbif_species = "Faidherbia albida", extent = e,
+      limit = 2000, background = 500, lon = "x", lat = "y",
+      species = "Faidherbia.albida"
+    ),
+    future = list(
+      type = "cmip6", extent = e, model = "MIROC6", ssp = "245",
+      time = "2041-2060", res = 10
+    ),
+    projections = character()
+  ))
+  text <- paste(code, collapse = "\n")
+  expect_match(text, "sdmApp_worldclim(extent = c(-17.6, -11.3, 12.2, 16.8)",
+    fixed = TRUE
+  )
+  expect_match(text, "\"Faidherbia albida\", extent = c(-17.6", fixed = TRUE)
+  expect_match(text, "n = 500, species = \"Faidherbia albida\"", fixed = TRUE)
+  expect_match(text, "template = env", fixed = TRUE)
+  expect_silent(parse(text = code))
+})

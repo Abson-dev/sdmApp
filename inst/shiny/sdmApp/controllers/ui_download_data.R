@@ -45,7 +45,7 @@ observeEvent(input$wc_current, {
   res <- as.numeric(input$wc_res)
   env <- with_download(
     "Downloading WorldClim",
-    worldclim_current(e, res = res)
+    sdmApp::sdmApp_worldclim(e, res = res)
   )
   req(env)
   env_state$env <- env
@@ -71,15 +71,14 @@ observeEvent(input$gbif_run, {
   }
   name <- trimws(input$gbif_species)
   req(nzchar(name))
+  extent <- lonlat_extent(env_state$env)
   table <- with_download("Downloading GBIF occurrences", {
-    presence <- gbif_occurrences(name, lonlat_extent(env_state$env),
-      limit = input$gbif_limit
-    )
+    presence <- sdmApp::sdmApp_gbif(name, extent, limit = input$gbif_limit)
     pts <- terra::project(
       terra::vect(presence, geom = c("lon", "lat"), crs = "EPSG:4326"),
       terra::crs(env_state$env)
     )
-    add_background(terra::crds(pts), env_state$env,
+    sdmApp::sdmApp_background(terra::crds(pts), env_state$env,
       n = input$gbif_background, species = name
     )
   })
@@ -92,8 +91,8 @@ observeEvent(input$gbif_run, {
   occ_state$lat <- "y"
   occ_state$species <- species_col
   occ_state$source <- list(
-    type = "gbif", species = name, limit = input$gbif_limit,
-    background = input$gbif_background
+    type = "gbif", gbif_species = name, extent = extent,
+    limit = input$gbif_limit, background = input$gbif_background
   )
   spatial_state$autocor <- NULL
   spatial_state$blocks <- NULL
@@ -114,7 +113,7 @@ shinyFiles::shinyFileChoose(input, "future_files",
 observeEvent(input$load_future, {
   req(is.list(input$future_files))
   paths <- shinyFiles::parseFilePaths(file_roots, input$future_files)$datapath
-  future <- tryCatch(read_env_layers(paths), error = function(e) {
+  future <- tryCatch(sdmApp::sdmApp_read_layers(paths), error = function(e) {
     showNotification(paste(
       "Loading the projection layers failed:",
       conditionMessage(e)
@@ -123,26 +122,29 @@ observeEvent(input$load_future, {
   })
   req(future)
   env_state$future <- future
+  env_state$future_source <- list(type = "files", paths = paths)
 })
 
 observeEvent(input$wc_future, {
   req(env_state$env)
   src <- env_state$source
   res <- if (!is.null(src) && src$type == "worldclim") src$res else 10
+  extent <- lonlat_extent(env_state$env)
+  # Layers on another grid than the current ones are resampled onto it, so
+  # that change maps can be computed.
   future <- with_download(
     "Downloading CMIP6 projections",
-    worldclim_future(lonlat_extent(env_state$env),
+    sdmApp::sdmApp_cmip6(extent,
       model = input$cmip_model, ssp = input$cmip_ssp,
-      time = input$cmip_time, res = res
+      time = input$cmip_time, res = res, template = env_state$env
     )
   )
   req(future)
-  # Put CMIP6 layers on the grid of the current layers, for change maps.
-  same_grid <- terra::compareGeom(future, env_state$env, stopOnError = FALSE)
-  if (terra::same.crs(future, env_state$env) && !same_grid) {
-    future <- terra::resample(future, env_state$env)
-  }
   env_state$future <- future
+  env_state$future_source <- list(
+    type = "cmip6", extent = extent, model = input$cmip_model,
+    ssp = input$cmip_ssp, time = input$cmip_time, res = res
+  )
 })
 
 output$future_info <- renderUI({

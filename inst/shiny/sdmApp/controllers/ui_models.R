@@ -1,7 +1,7 @@
 # Modeling tab: one sdm_model module per method, the ensemble page, and the
 # left-hand menu.
 
-model_methods <- sdm_methods()
+model_methods <- sdmApp::sdmApp_methods()
 model_items <- data.frame(
   label = c(model_methods$label, "Ensemble"),
   header = c(
@@ -14,6 +14,11 @@ register_menu("btn_models_", nrow(model_items), "models")
 
 spatial_folds <- reactive(spatial_state$blocks)
 
+# Remember projected models (or "ensemble") for the R-Code tab.
+record_projection <- function(name) {
+  code_state$projections <- union(shiny::isolate(code_state$projections), name)
+}
+
 model_fits <- lapply(model_methods$id, function(method) {
   sdm_model_server(
     id = method,
@@ -23,7 +28,8 @@ model_fits <- lapply(model_methods$id, function(method) {
     species = species,
     spatial_cv = spatial_folds,
     draw_enfa = draw_enfa,
-    future_env = future_env
+    future_env = future_env,
+    on_project = function() record_projection(method)
   )
 })
 names(model_fits) <- model_methods$id

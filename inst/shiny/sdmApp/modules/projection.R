@@ -33,7 +33,9 @@ projection_ui <- function(id) {
 #                validation message when there is none yet).
 #   future_env:  reactive returning the projection SpatRaster, or NULL.
 #   label:       used in the names of downloaded files.
-projection_server <- function(id, model, future_env, label) {
+#   on_project:  function called after each successful projection.
+projection_server <- function(id, model, future_env, label,
+                              on_project = function() NULL) {
   shiny::moduleServer(id, function(input, output, session) {
     output$status <- shiny::renderUI({
       if (is.null(future_env())) {
@@ -50,8 +52,8 @@ projection_server <- function(id, model, future_env, label) {
         !is.null(future_env()), "Load projection layers first."
       ))
       x <- model()
-      shiny::withProgress(message = "Projecting", {
-        tryCatch(project_sdm(x, future_env()), error = function(e) {
+      out <- shiny::withProgress(message = "Projecting", {
+        tryCatch(sdmApp::sdmApp_project(x, future_env()), error = function(e) {
           shiny::showNotification(
             paste("Projection failed:", conditionMessage(e)),
             type = "error", duration = NULL
@@ -59,6 +61,8 @@ projection_server <- function(id, model, future_env, label) {
           NULL
         })
       })
+      if (!is.null(out)) on_project()
+      out
     })
 
     ready <- shiny::reactive({

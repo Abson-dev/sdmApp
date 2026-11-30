@@ -1,5 +1,5 @@
 # Modeling > Ensemble: weighted average of the models fitted in this
-# session (ensemble_sdm() in helpers.R).
+# session (sdmApp::sdmApp_ensemble() in helpers.R).
 
 # Models fitted so far (a model page that was never run returns NULL).
 fitted_models <- reactive({
@@ -40,7 +40,7 @@ output$ensemble_available <- renderTable(
 ensemble <- eventReactive(input$ensemble_run, {
   withProgress(message = "Building the ensemble", {
     tryCatch(
-      ensemble_sdm(fitted_models(),
+      sdmApp::sdmApp_ensemble(fitted_models(),
         weight = input$ensemble_weight, min_auc = input$ensemble_min_auc
       ),
       error = function(e) {
@@ -81,7 +81,10 @@ output$download_ensemble <- downloadHandler(
 )
 
 interpretation_server("ensemble_interpretation", ready_ensemble, "ensemble")
-projection_server("ensemble_projection", ready_ensemble, future_env, "ensemble")
+projection_server("ensemble_projection", ready_ensemble, future_env,
+  "ensemble",
+  on_project = function() record_projection("ensemble")
+)
 
 output$ui_ensemble <- renderUI({
   tagList(

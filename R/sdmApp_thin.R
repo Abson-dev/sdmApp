@@ -11,6 +11,12 @@
 #' Distances are great-circle distances for geographic coordinates and
 #' Euclidean distances otherwise.
 #'
+#' Thinning is meant for presence-only records, used with background
+#' points (for example GBIF occurrences). With presence/absence survey data,
+#' thinning only the presences leaves the absences dense where presences
+#' were removed, which biases models towards absence in well-surveyed
+#' areas: thin both (no `column`) or neither.
+#'
 #' @param x An `sf` object of points.
 #' @param distance Minimum distance between two kept records, in
 #'   kilometres.

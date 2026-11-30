@@ -22,14 +22,16 @@ extdata <- function(...) {
 # A small, fast data set: three predictors and a subsample of the Niakhar
 # occurrences.
 small_env <- function(h) {
-  h$read_env_layers(extdata(c("bio1.tif", "bio12.tif", "Elev.tif")))
+  sdmApp::sdmApp_read_layers(extdata(c("bio1.tif", "bio12.tif", "Elev.tif")))
 }
 
 small_occ <- function(h, env, n = 600) {
   df <- h$read_occurrences(extdata("Niakhar.csv"), "text", sep = ";", dec = ",")
   set.seed(42)
   df <- df[sample(nrow(df), n), ]
-  h$occ_as_sf(df, "X_WGS84", "Y_WGS84", "Faidherbia.albida", terra::crs(env))
+  sdmApp::sdmApp_occurrences(df, "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+    crs = terra::crs(env)
+  )
 }
 
 # A ggplot is only fully evaluated when it is built: check that it draws.
