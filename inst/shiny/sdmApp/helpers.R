@@ -8,33 +8,13 @@
 # the pronoun.
 .data <- ggplot2::.data
 
-# Modelling methods offered by the interface ---------------------------------
+# Functions of the package used by the interface -----------------------------
 
-sdm_methods <- function() {
-  data.frame(
-    id = c(
-      "bioclim", "domain", "mahal", "glm", "maxent", "maxnet", "brt", "rf",
-      "svm"
-    ),
-    label = c(
-      "Bioclim", "Domain", "Mahalanobis distance",
-      "Generalized Linear Models", "MaxEnt (Java)", "MaxEnt (maxnet)",
-      "Boosted Regression Trees", "Random Forest", "Support Vector Machines"
-    ),
-    group = c(
-      "Profile models", "Profile models", "Profile models",
-      "Classical regression models", rep("Machine learning models", 5)
-    ),
-    package = c(
-      "dismo", "dismo", "dismo", "stats", "rJava", "maxnet", "gbm",
-      "randomForest", "kernlab"
-    ),
-    stringsAsFactors = FALSE
-  )
-}
+# Bounding box of a raster in longitude/latitude (internal to the package).
+lonlat_extent <- utils::getFromNamespace("lonlat_extent", "sdmApp")
 
 sdm_method_label <- function(method) {
-  m <- sdm_methods()
+  m <- sdmApp::sdmApp_methods()
   m$label[match(method, m$id)]
 }
 
@@ -65,39 +45,6 @@ occurrence_type <- function(path) {
   type
 }
 
-# Read raster layers into a single SpatRaster. Layers that do not share the
-# geometry of the first one are resampled onto it (nearest neighbour for
-# categorical layers, bilinear otherwise). Layer names are the file names
-# without extension.
-read_env_layers <- function(paths, categorical = character()) {
-  if (length(paths) == 0L) {
-    stop("No raster file selected.", call. = FALSE)
-  }
-  layer_names <- tools::file_path_sans_ext(basename(paths))
-  layers <- lapply(seq_along(paths), function(i) {
-    r <- terra::rast(paths[[i]])[[1]]
-    names(r) <- layer_names[[i]]
-    r
-  })
-  ref <- layers[[1]]
-  layers <- lapply(layers, function(r) {
-    is_cat <- names(r) %in% categorical
-    if (!terra::compareGeom(ref, r, stopOnError = FALSE)) {
-      method <- if (is_cat) "near" else "bilinear"
-      if (!terra::same.crs(ref, r)) {
-        r <- terra::project(r, ref, method = method)
-      } else {
-        r <- terra::resample(r, ref, method = method)
-      }
-    }
-    if (is_cat) {
-      r <- terra::as.factor(r)
-    }
-    r
-  })
-  terra::rast(layers)
-}
-
 # Read an occurrence table in one of the supported formats.
 read_occurrences <- function(path, type, sep = ";", dec = ",") {
   out <- switch(type,
@@ -114,38 +61,11 @@ read_occurrences <- function(path, type, sep = ";", dec = ",") {
   as.data.frame(out)
 }
 
-# Turn an occurrence table into an sf point layer holding a single numeric
-# presence (1) / absence (0) column named after `species`.
-occ_as_sf <- function(df, lon, lat, species, crs) {
-  for (col in c(lon, lat, species)) {
-    if (!col %in% names(df)) {
-      stop("Column '", col, "' not found in the occurrence data.",
-        call. = FALSE
-      )
-    }
-  }
-  pa <- suppressWarnings(as.numeric(as.character(df[[species]])))
-  if (!all(pa[!is.na(pa)] %in% c(0, 1))) {
-    stop("The species column '", species, "' must only contain 0 ",
-      "(absence) and 1 (presence).",
-      call. = FALSE
-    )
-  }
-  out <- data.frame(
-    lon = suppressWarnings(as.numeric(as.character(df[[lon]]))),
-    lat = suppressWarnings(as.numeric(as.character(df[[lat]]))),
-    pa = pa
-  )
-  out <- out[stats::complete.cases(out), , drop = FALSE]
-  names(out)[3] <- species
-  sf::st_as_sf(out, coords = c("lon", "lat"), crs = crs)
-}
-
 # Spatial thinning of the presences of an occurrence table (absences and
 # rows without coordinates are kept), with sdmApp::sdmApp_thin(). Returns
 # the kept rows; the attribute "thinned" gives the number removed.
 thin_occurrences <- function(df, lon, lat, species, crs, distance) {
-  pts <- occ_as_sf(df, lon, lat, species, crs)
+  pts <- sdmApp::sdmApp_occurrences(df, lon, lat, species, crs)
   pts$.row <- as.integer(rownames(pts))
   kept <- sdmApp::sdmApp_thin(pts, distance, column = species)
   drop <- setdiff(pts$.row, kept$.row)
@@ -194,24 +114,14 @@ occ_summary <- function(df) {
 
 # Spatial analysis -----------------------------------------------------------
 
-# Values of the predictors at the occurrence points, with the species column
-# renamed to `pa` and a `row` column pointing back to the input rows.
-# Points falling outside the rasters (NA values) are dropped.
-extract_predictors <- function(env, occ, species) {
-  vals <- terra::extract(env, terra::vect(occ), ID = FALSE)
-  vals$pa <- occ[[species]]
-  vals$row <- seq_len(nrow(vals))
-  vals[stats::complete.cases(vals), , drop = FALSE]
-}
-
 # Pearson correlation between layers, computed over all raster cells.
 correlation_matrix <- function(env) {
   terra::layerCor(env, "cor", use = "complete.obs")$correlation
 }
 
 correlation_pvalues <- function(env, occ, species) {
-  vals <- extract_predictors(env, occ, species)
-  ggcorrplot::cor_pmat(vals[names(env)])
+  vals <- terra::extract(env, terra::vect(occ), ID = FALSE)
+  ggcorrplot::cor_pmat(vals[stats::complete.cases(vals), , drop = FALSE])
 }
 
 fold_summary <- function(cv) {
@@ -227,237 +137,6 @@ fold_summary <- function(cv) {
 
 # Model fitting --------------------------------------------------------------
 
-# Fit one model on a training table holding the predictors and a 0/1 `pa`
-# column. Profile methods only use the presences.
-fit_sdm <- function(method, train, predictors) {
-  x <- train[, predictors, drop = FALSE]
-  presences <- x[train$pa == 1, , drop = FALSE]
-  switch(method,
-    bioclim = dismo::bioclim(presences),
-    domain = dismo::domain(presences),
-    mahal = dismo::mahal(presences),
-    maxent = dismo::maxent(x = x, p = train$pa),
-    maxnet = maxnet::maxnet(
-      p = train$pa, data = x,
-      f = maxnet::maxnet.formula(train$pa, x, classes = maxnet_classes(train))
-    ),
-    brt = fit_brt(x, train$pa),
-    glm = stats::glm(pa ~ .,
-      data = cbind(x, pa = train$pa),
-      family = stats::binomial()
-    ),
-    rf = withCallingHandlers(
-      randomForest::randomForest(x = x, y = train$pa),
-      warning = function(w) {
-        # 0/1 response fitted as a regression on purpose, to get a
-        # probability-like output.
-        if (grepl("regression", conditionMessage(w))) {
-          invokeRestart("muffleWarning")
-        }
-      }
-    ),
-    svm = kernlab::ksvm(pa ~ ., data = cbind(x, pa = train$pa)),
-    stop("Unknown modelling method: ", method, call. = FALSE)
-  )
-}
-
-# Predicted suitability for a table of predictor values, as a numeric
-# vector. Used both for evaluation and (through terra::predict) for maps.
-predict_sdm <- function(model, newdata, ...) {
-  if (inherits(model, "glm")) {
-    out <- stats::predict(model, newdata, type = "response")
-  } else if (inherits(model, "ksvm")) {
-    out <- kernlab::predict(model, newdata)
-  } else if (inherits(model, "randomForest")) {
-    out <- stats::predict(model, newdata)
-  } else if (inherits(model, "maxnet")) {
-    out <- stats::predict(model, newdata, type = "cloglog")
-  } else if (inherits(model, "gbm")) {
-    out <- gbm::predict.gbm(model, newdata,
-      n.trees = model$best_trees, type = "response"
-    )
-  } else {
-    out <- dismo::predict(model, newdata)
-  }
-  as.numeric(out)
-}
-
-# Feature classes of maxnet, chosen from the number of presences as in
-# MaxEnt's "auto features" (Phillips and Dudik 2008): linear below 10
-# presences, plus quadratic from 10, plus hinge from 15.
-maxnet_classes <- function(train) {
-  n <- sum(train$pa == 1)
-  if (n < 10) "l" else if (n < 15) "lq" else "lqh"
-}
-
-# Boosted regression trees as recommended by Elith et al. (2008): Bernoulli
-# deviance, tree complexity 3, bag fraction 0.75 and a learning rate of
-# 0.01, the number of trees being chosen by an internal 5-fold
-# cross-validation. Small data sets get a slower learning rate so that
-# enough trees are fitted.
-fit_brt <- function(x, pa, n_trees = 2000) {
-  dat <- cbind(x, pa = pa)
-  shrinkage <- if (nrow(dat) < 250) 0.005 else 0.01
-  # gbm prints the cross-validation progress with cat().
-  model <- NULL
-  utils::capture.output(
-    model <- suppressMessages(gbm::gbm(pa ~ .,
-      data = dat, distribution = "bernoulli", n.trees = n_trees,
-      interaction.depth = 3, shrinkage = shrinkage, bag.fraction = 0.75,
-      cv.folds = 5, n.cores = 1, verbose = FALSE
-    ))
-  )
-  model$best_trees <- suppressWarnings(
-    gbm::gbm.perf(model, method = "cv", plot.it = FALSE)
-  )
-  model
-}
-
-# k-fold cross-validated species distribution model.
-#
-# The data are split into folds (randomly, or with `fold_ids`, for example
-# the `folds_ids` of a blockCV::cv_spatial() object). For each fold a model
-# is fitted on the training points and evaluated on the test points with
-# the AUC, the maximum TSS and the continuous Boyce index (the latter
-# against a sample of `background_size` raster cells). The out-of-fold
-# predictions of all folds are pooled to draw the evaluation plots and to
-# choose the presence/absence threshold (maximum TSS). The model used for
-# the maps is finally fitted on all the data.
-fit_sdm_kfold <- function(method, env, occ, species, k = 5,
-                          fold_ids = NULL, seed = 1994,
-                          background_size = 5000) {
-  pkg <- sdm_methods()$package[sdm_methods()$id == method]
-  if (length(pkg) == 1L && !requireNamespace(pkg, quietly = TRUE)) {
-    stop(sdm_method_label(method), " needs the '", pkg, "' package: ",
-      "install.packages(\"", pkg, "\")",
-      call. = FALSE
-    )
-  }
-  predictors <- names(env)
-  dat <- extract_predictors(env, occ, species)
-  if (sum(dat$pa == 1) < 2 || sum(dat$pa == 0) < 1) {
-    stop("At least two presences and one absence falling inside the ",
-      "rasters are needed.",
-      call. = FALSE
-    )
-  }
-
-  if (is.null(fold_ids)) {
-    set.seed(seed)
-    folds <- dismo::kfold(nrow(dat), k = k)
-  } else {
-    if (length(fold_ids) != nrow(occ)) {
-      stop("'fold_ids' must have one entry per occurrence point. Re-run ",
-        "the spatial blocking with the current occurrence data.",
-        call. = FALSE
-      )
-    }
-    folds <- fold_ids[dat$row]
-  }
-
-  background <- sample_cells(env, background_size, seed)
-
-  oof <- rep(NA_real_, nrow(dat))
-  models <- list()
-  metrics <- list()
-  for (fold in sort(unique(folds))) {
-    is_test <- folds == fold
-    train <- dat[!is_test, , drop = FALSE]
-    test <- dat[is_test, , drop = FALSE]
-    if (!any(test$pa == 1) || !any(test$pa == 0) || !any(train$pa == 1)) {
-      next
-    }
-    model <- fit_sdm(method, train, predictors)
-    pred <- predict_sdm(model, test[, predictors, drop = FALSE])
-    oof[is_test] <- pred
-    models[[length(models) + 1]] <- model
-    pres <- pred[test$pa == 1]
-    abs <- pred[test$pa == 0]
-    metrics[[length(metrics) + 1]] <- data.frame(
-      fold = fold,
-      n_presence = length(pres),
-      n_absence = length(abs),
-      auc = evaluate_pa(p = pres, a = abs)@auc,
-      tss = sdmApp::sdmApp_tss(pres, abs)$tss,
-      boyce = sdmApp::sdmApp_boyce(predict_sdm(model, background), pres)$boyce
-    )
-  }
-  if (length(models) == 0L) {
-    stop("No fold contains both presences and absences in its test set. ",
-      "Use fewer folds.",
-      call. = FALSE
-    )
-  }
-  fold_metrics <- do.call(rbind, metrics)
-
-  evaluated <- !is.na(oof)
-  oof_p <- oof[evaluated & dat$pa == 1]
-  oof_a <- oof[evaluated & dat$pa == 0]
-  evaluation <- evaluate_pa(p = oof_p, a = oof_a)
-  threshold <- sdmApp::sdmApp_tss(oof_p, oof_a)$threshold
-
-  model <- fit_sdm(method, dat, predictors)
-  maps <- sdm_maps(
-    terra::predict(env, model, fun = predict_sdm, na.rm = TRUE), threshold
-  )
-
-  c(
-    list(
-      method = method,
-      species = species,
-      predictors = predictors,
-      data = dat,
-      models = models,
-      fold_metrics = fold_metrics,
-      auc = fold_metrics$auc,
-      oof = data.frame(row = dat$row, pa = dat$pa, prediction = oof),
-      model = model,
-      evaluation = evaluation,
-      threshold = threshold
-    ),
-    maps
-  )
-}
-
-# dismo::evaluate() quietly: a model predicting the same value everywhere
-# (for example a lasso-penalised maxnet with very few presences) makes its
-# correlation warn, while its AUC of 0.5 already tells the story.
-evaluate_pa <- function(p, a) {
-  withCallingHandlers(dismo::evaluate(p = p, a = a), warning = function(w) {
-    if (grepl("standard deviation is zero", conditionMessage(w))) {
-      invokeRestart("muffleWarning")
-    }
-  })
-}
-
-# Random sample of up to `size` cells with values in every layer, as a data
-# frame. Sampling without terra's na.rm and dropping incomplete rows avoids
-# warnings when there are fewer valid cells than requested.
-sample_cells <- function(r, size, seed = 1994, ...) {
-  set.seed(seed)
-  s <- terra::spatSample(r,
-    size = min(size, terra::ncell(r)), method = "random",
-    as.df = TRUE, na.rm = FALSE, ...
-  )
-  s[stats::complete.cases(s), , drop = FALSE]
-}
-
-# Suitability, presence/absence and masked suitability maps.
-sdm_maps <- function(prediction, threshold) {
-  names(prediction) <- "Occurrence probability"
-  presence_absence <- prediction >= threshold
-  names(presence_absence) <- "Presence/absence"
-  presence_probability <- sdmApp::sdmApp_TimesRasters(
-    prediction, presence_absence
-  )
-  names(presence_probability) <- "Probability of presence"
-  list(
-    prediction = prediction,
-    presence_absence = presence_absence,
-    presence_probability = presence_probability
-  )
-}
-
 # Mean and standard deviation of the cross-validation metrics, as a table.
 metrics_summary <- function(fold_metrics) {
   m <- fold_metrics[, c("auc", "tss", "boyce")]
@@ -471,198 +150,7 @@ metrics_summary <- function(fold_metrics) {
 
 # Ensembles -------------------------------------------------------------------
 
-# Rescale values to [0, 1] with the range of a model's map, so that models
-# on different scales (for example Mahalanobis distances and probabilities)
-# can be averaged. Works on numeric vectors and SpatRasters.
-rescale_to_map <- function(x, fit) {
-  rng <- as.numeric(terra::minmax(fit$prediction))
-  if (diff(rng) == 0) {
-    return(x * 0 + 0.5)
-  }
-  (x - rng[1]) / diff(rng)
-}
-
-# Weighted average of fitted models (Araujo and New 2007). Each model's map
-# is rescaled to [0, 1] and weighted by its mean cross-validated AUC or TSS
-# (or equally); models whose mean AUC is below `min_auc` are left out. The
-# ensemble is evaluated on the weighted average of the members' out-of-fold
-# predictions, which are themselves out-of-sample.
-ensemble_sdm <- function(fits, weight = c("auc", "tss", "equal"),
-                         min_auc = 0.5) {
-  weight <- match.arg(weight)
-  fits <- Filter(Negate(is.null), fits)
-  if (length(fits) < 2) {
-    stop("Fit at least two models before building an ensemble.",
-      call. = FALSE
-    )
-  }
-  mean_auc <- vapply(fits, function(f) mean(f$fold_metrics$auc), numeric(1))
-  mean_tss <- vapply(fits, function(f) mean(f$fold_metrics$tss), numeric(1))
-  used <- mean_auc >= min_auc
-  if (sum(used) < 2) {
-    stop("An ensemble needs at least two fitted models with a mean AUC of ",
-      "at least ", min_auc, ".",
-      call. = FALSE
-    )
-  }
-  raw <- switch(weight,
-    auc = mean_auc,
-    tss = pmax(mean_tss, 0),
-    equal = rep(1, length(fits))
-  )
-  raw[!used] <- 0
-  if (sum(raw) == 0) {
-    raw[used] <- 1
-  }
-  w <- raw / sum(raw)
-  members <- fits[w > 0]
-  w_members <- w[w > 0]
-
-  same_grid <- vapply(members, function(f) {
-    terra::compareGeom(f$prediction, members[[1]]$prediction,
-      stopOnError = FALSE
-    )
-  }, logical(1))
-  if (!all(same_grid)) {
-    stop("All models must be fitted on the same grid.", call. = FALSE)
-  }
-  prediction <- Reduce(`+`, Map(function(f, wi) {
-    rescale_to_map(f$prediction, f) * wi
-  }, members, w_members))
-
-  # Out-of-fold ensemble predictions, on the points evaluated by every
-  # member.
-  parts <- Map(function(f, i) {
-    d <- f$oof[!is.na(f$oof$prediction), ]
-    d$prediction <- rescale_to_map(d$prediction, f) * w_members[[i]]
-    names(d)[3] <- paste0("p", i)
-    d
-  }, members, seq_along(members))
-  oof <- Reduce(function(a, b) merge(a, b, by = c("row", "pa")), parts)
-  oof$prediction <- rowSums(oof[, grep("^p[0-9]+$", names(oof)), drop = FALSE])
-  oof_p <- oof$prediction[oof$pa == 1]
-  oof_a <- oof$prediction[oof$pa == 0]
-  tss <- sdmApp::sdmApp_tss(oof_p, oof_a)
-  evaluation <- evaluate_pa(p = oof_p, a = oof_a)
-  background <- sample_cells(prediction, 5000)[[1]]
-
-  c(
-    list(
-      method = "ensemble",
-      species = members[[1]]$species,
-      members = members,
-      member_weights = w_members,
-      weights = data.frame(
-        Model = vapply(fits, function(f) sdm_method_label(f$method), ""),
-        `Mean AUC` = mean_auc,
-        `Mean TSS` = mean_tss,
-        Weight = w,
-        check.names = FALSE
-      ),
-      metrics = data.frame(
-        Metric = c("AUC", "TSS (max)", "Boyce index"),
-        Value = c(
-          evaluation@auc, tss$tss,
-          sdmApp::sdmApp_boyce(background, oof_p)$boyce
-        )
-      ),
-      evaluation = evaluation,
-      threshold = tss$threshold
-    ),
-    sdm_maps(prediction, tss$threshold)
-  )
-}
-
 # Projection ------------------------------------------------------------------
-
-# Suitability predicted by a fit (or an ensemble) on new environmental
-# layers, which must contain the predictors under the same names. Ensembles
-# are rescaled with the ranges of the current maps, so values outside
-# [0, 1] signal suitability beyond the current extremes.
-predict_surface <- function(x, newenv) {
-  if (identical(x$method, "ensemble")) {
-    parts <- Map(function(f, w) {
-      rescale_to_map(predict_surface(f, newenv), f) * w
-    }, x$members, x$member_weights)
-    return(Reduce(`+`, parts))
-  }
-  missing <- setdiff(x$predictors, names(newenv))
-  if (length(missing) > 0) {
-    stop("The projection layers lack predictor(s): ",
-      paste(missing, collapse = ", "), ". Layers must have the same names ",
-      "as the ones used to fit the model.",
-      call. = FALSE
-    )
-  }
-  terra::predict(newenv[[x$predictors]], x$model,
-    fun = predict_sdm, na.rm = TRUE
-  )
-}
-
-# Project a fit or an ensemble to new conditions (for example a future
-# climate scenario). Returns the projected suitability and presence/absence,
-# the MESS (novel conditions) and, when the new layers share the grid of the
-# current ones, the change in suitability and the range change.
-project_sdm <- function(x, newenv) {
-  future <- sdm_maps(predict_surface(x, newenv), x$threshold)
-  names(future$prediction) <- "Projected suitability"
-  names(future$presence_absence) <- "Projected presence/absence"
-
-  # MESS of each model on its own predictors and fitting data; for an
-  # ensemble, a cell is as novel as it is for its most novel member.
-  fits <- if (identical(x$method, "ensemble")) x$members else list(x)
-  mess <- lapply(fits, function(f) {
-    sdmApp::sdmApp_mess(
-      newenv[[f$predictors]], f$data[, f$predictors, drop = FALSE]
-    )
-  })
-  mess <- if (length(mess) == 1L) mess[[1]] else min(terra::rast(mess))
-  names(mess) <- "mess"
-  out <- list(
-    prediction = future$prediction,
-    presence_absence = future$presence_absence,
-    mess = mess
-  )
-
-  if (terra::compareGeom(x$prediction, newenv, stopOnError = FALSE)) {
-    out$change <- future$prediction - x$prediction
-    names(out$change) <- "Change in suitability"
-    # 0 absent in both, 1 lost, 2 gained, 3 present in both.
-    range_change <- x$presence_absence + 2 * future$presence_absence
-    levels(range_change) <- data.frame(
-      id = 0:3,
-      change = c("Absent", "Lost", "Gained", "Stable presence")
-    )
-    names(range_change) <- "Range change"
-    out$range_change <- range_change
-    out$range_summary <- range_summary(
-      x$presence_absence, future$presence_absence
-    )
-  }
-  out
-}
-
-# Cells lost, gained and kept between two presence/absence maps.
-range_summary <- function(current, projected) {
-  cur <- as.logical(terra::values(current))
-  fut <- as.logical(terra::values(projected))
-  ok <- !is.na(cur) & !is.na(fut)
-  cur <- cur[ok]
-  fut <- fut[ok]
-  n_current <- sum(cur)
-  lost <- sum(cur & !fut)
-  gained <- sum(!cur & fut)
-  data.frame(
-    Measure = c(
-      "Current range (cells)", "Projected range (cells)", "Lost (cells)",
-      "Gained (cells)", "Stable (cells)", "Range change (%)"
-    ),
-    Value = c(
-      n_current, sum(fut), lost, gained, sum(cur & fut),
-      if (n_current > 0) round(100 * (gained - lost) / n_current, 1) else NA
-    )
-  )
-}
 
 raster_df <- function(r, name) {
   df <- terra::as.data.frame(r, xy = TRUE, na.rm = TRUE)
@@ -734,143 +222,10 @@ plot_projection <- function(projection, which) {
 
 # Data access -----------------------------------------------------------------
 
-# Bounding box c(xmin, xmax, ymin, ymax) of a raster, in longitude/latitude.
-lonlat_extent <- function(env) {
-  poly <- terra::as.polygons(terra::ext(env), crs = terra::crs(env))
-  as.vector(terra::ext(terra::project(poly, "EPSG:4326")))
-}
-
-# Occurrences of a species from GBIF within a longitude/latitude bounding
-# box c(xmin, xmax, ymin, ymax), as unique lon/lat coordinates.
-gbif_occurrences <- function(species, extent, limit = 2000) {
-  if (!requireNamespace("rgbif", quietly = TRUE)) {
-    stop("Install the 'rgbif' package to download GBIF occurrences.",
-      call. = FALSE
-    )
-  }
-  res <- rgbif::occ_data(
-    scientificName = species,
-    hasCoordinate = TRUE,
-    hasGeospatialIssue = FALSE,
-    decimalLongitude = sprintf("%f,%f", extent[[1]], extent[[2]]),
-    decimalLatitude = sprintf("%f,%f", extent[[3]], extent[[4]]),
-    limit = limit
-  )
-  d <- res$data
-  if (is.null(d) || nrow(d) == 0L) {
-    stop("GBIF returned no georeferenced occurrence for '", species,
-      "' in this area.",
-      call. = FALSE
-    )
-  }
-  xy <- data.frame(
-    lon = as.numeric(d$decimalLongitude),
-    lat = as.numeric(d$decimalLatitude)
-  )
-  xy <- xy[stats::complete.cases(xy) & !(xy$lon == 0 & xy$lat == 0), ]
-  unique(xy)
-}
-
-# Presence points plus random background (pseudo-absence) points drawn from
-# the cells of `env` that hold no presence. Returns a table with x, y and a
-# 0/1 column named after the species, in the CRS of `env`.
-add_background <- function(presence, env, n = 1000, species = "species",
-                           seed = 1) {
-  presence <- as.matrix(presence[, 1:2])
-  cells <- terra::cellFromXY(env, presence)
-  inside <- !is.na(cells)
-  if (!any(inside)) {
-    stop("No presence point falls inside the environmental layers.",
-      call. = FALSE
-    )
-  }
-  presence_cells <- unique(cells[inside])
-  candidates <- sample_cells(env[[1]], 2 * n + length(presence_cells), seed,
-    cells = TRUE, xy = TRUE
-  )
-  candidates <- candidates[!candidates$cell %in% presence_cells, ]
-  candidates <- utils::head(candidates, n)
-  out <- data.frame(
-    x = c(presence[inside, 1], candidates$x),
-    y = c(presence[inside, 2], candidates$y),
-    pa = c(rep(1, sum(inside)), rep(0, nrow(candidates)))
-  )
-  names(out)[3] <- make.names(species)
-  out
-}
-
-# Folder where downloaded WorldClim layers are kept between sessions.
-worldclim_cache <- function() {
-  path <- tools::R_user_dir("sdmApp", "cache")
-  dir.create(path, recursive = TRUE, showWarnings = FALSE)
-  path
-}
-
-# Rename WorldClim / CMIP6 bioclimatic layers to bio1 ... bio19, so that
-# current and future layers have the same names.
-harmonise_bio_names <- function(r) {
-  num <- suppressWarnings(
-    as.integer(sub(".*bio_?0*([0-9]+)$", "\\1", names(r)))
-  )
-  if (all(!is.na(num))) {
-    names(r) <- paste0("bio", num)
-  }
-  r
-}
-
-# Current bioclimatic variables from WorldClim 2.1, cropped to a
-# longitude/latitude bounding box c(xmin, xmax, ymin, ymax).
-worldclim_current <- function(extent, res = 10, path = worldclim_cache()) {
-  if (!requireNamespace("geodata", quietly = TRUE)) {
-    stop("Install the 'geodata' package to download WorldClim data.",
-      call. = FALSE
-    )
-  }
-  r <- geodata::worldclim_global(var = "bio", res = res, path = path)
-  harmonise_bio_names(terra::crop(r, terra::ext(extent)))
-}
-
-# Future bioclimatic variables from CMIP6 (WorldClim 2.1 downscaling),
-# cropped to a longitude/latitude bounding box.
-worldclim_future <- function(extent, model, ssp, time, res = 10,
-                             path = worldclim_cache()) {
-  if (!requireNamespace("geodata", quietly = TRUE)) {
-    stop("Install the 'geodata' package to download WorldClim data.",
-      call. = FALSE
-    )
-  }
-  r <- geodata::cmip6_world(
-    model = model, ssp = ssp, time = time, var = "bioc", res = res,
-    path = path
-  )
-  harmonise_bio_names(terra::crop(r, terra::ext(extent)))
-}
-
 # Interpreting a fitted model ------------------------------------------------
 
-# Marginal response curves: each numeric predictor varies over its observed
-# range while the others are held at their median.
-response_curves <- function(fit, n = 100) {
-  predictors <- model_predictors(fit)
-  dat <- model_data(fit)[, predictors, drop = FALSE]
-  numeric_vars <- predictors[vapply(dat, is.numeric, logical(1))]
-  base <- lapply(dat, function(x) {
-    if (is.numeric(x)) stats::median(x) else x[[1]]
-  })
-  curves <- lapply(numeric_vars, function(v) {
-    grid <- as.data.frame(base)[rep(1, n), , drop = FALSE]
-    grid[[v]] <- seq(min(dat[[v]]), max(dat[[v]]), length.out = n)
-    data.frame(
-      variable = v,
-      value = grid[[v]],
-      prediction = predict_table(fit, grid)
-    )
-  })
-  do.call(rbind, curves)
-}
-
 plot_response_curves <- function(fit) {
-  curves <- response_curves(fit)
+  curves <- sdmApp::sdmApp_response(fit)
   ggplot2::ggplot(
     curves,
     ggplot2::aes(
@@ -883,62 +238,8 @@ plot_response_curves <- function(fit) {
     ggplot2::theme_bw()
 }
 
-# Predicted suitability of a fit (or an ensemble) for a table of predictor
-# values. Ensemble members are rescaled as in ensemble_sdm().
-predict_table <- function(x, newdata) {
-  if (identical(x$method, "ensemble")) {
-    parts <- Map(function(f, w) {
-      rescale_to_map(predict_table(f, newdata), f) * w
-    }, x$members, x$member_weights)
-    return(Reduce(`+`, parts))
-  }
-  predict_sdm(x$model, newdata[, x$predictors, drop = FALSE])
-}
-
-# The data a fit (or an ensemble) was fitted on: for an ensemble, the
-# points shared by every member, with the union of their predictors.
-model_data <- function(x) {
-  if (identical(x$method, "ensemble")) {
-    return(Reduce(merge, lapply(x$members, model_data)))
-  }
-  x$data
-}
-
-model_predictors <- function(x) {
-  if (identical(x$method, "ensemble")) {
-    return(unique(unlist(lapply(x$members, model_predictors))))
-  }
-  x$predictors
-}
-
-# Permutation importance of each predictor, as in biomod2 (Thuiller et al.
-# 2009): one minus the correlation between the predictions on the fitting
-# data and the predictions once the predictor's values are shuffled,
-# averaged over `n_rep` shuffles. 0 means the model ignores the predictor;
-# values near 1 mean it drives the predictions. Unlike the importance
-# measures built into some algorithms, it works the same way for every
-# model and for ensembles, so models can be compared.
-variable_importance <- function(x, n_rep = 5, seed = 1994) {
-  dat <- model_data(x)
-  predictors <- model_predictors(x)
-  base <- predict_table(x, dat)
-  set.seed(seed)
-  imp <- vapply(predictors, function(v) {
-    mean(vapply(seq_len(n_rep), function(i) {
-      shuffled <- dat
-      shuffled[[v]] <- sample(shuffled[[v]])
-      r <- suppressWarnings(stats::cor(base, predict_table(x, shuffled)))
-      if (is.na(r)) 0 else 1 - r
-    }, numeric(1)))
-  }, numeric(1))
-  data.frame(
-    variable = predictors,
-    importance = round(unname(imp), 4),
-    percent = round(100 * unname(imp) / max(sum(imp), .Machine$double.eps), 1)
-  )
-}
-
-plot_variable_importance <- function(fit, imp = variable_importance(fit)) {
+plot_variable_importance <- function(fit,
+                                     imp = sdmApp::sdmApp_importance(fit)) {
   imp$variable <- stats::reorder(imp$variable, imp$importance)
   ggplot2::ggplot(
     imp,
@@ -1082,4 +383,326 @@ plot_env_layer <- function(layer) {
     ggplot2::labs(x = "Longitude", y = "Latitude", fill = NULL) +
     ggplot2::ggtitle(names(layer)) +
     ggplot2::theme_bw()
+}
+
+# R script of an analysis ----------------------------------------------------
+
+# Code written as is (an R expression) rather than as a literal value.
+r_code <- function(x) structure(x, class = "r_code")
+
+# R literal for a value: code as is, strings quoted, numbers with 15
+# significant digits; vectors of several values wrapped in c().
+r_value <- function(x) {
+  if (inherits(x, "r_code")) {
+    return(unclass(x))
+  }
+  if (is.integer(x)) {
+    x <- as.numeric(x)
+  }
+  out <- vapply(x, deparse, "", USE.NAMES = FALSE)
+  if (length(x) == 1L) out else paste0("c(", paste(out, collapse = ", "), ")")
+}
+
+# A function call; when it is longer than a line, its arguments fill
+# indented lines of up to 80 characters. Unnamed arguments are passed by
+# position.
+r_call <- function(fun, args, assign = NULL) {
+  values <- vapply(args, r_value, "")
+  arg_names <- names(args)
+  if (is.null(arg_names)) {
+    arg_names <- rep("", length(args))
+  }
+  parts <- ifelse(nzchar(arg_names), paste(arg_names, "=", values), values)
+  start <- if (is.null(assign)) "" else paste(assign, "<- ")
+  one_line <- paste0(start, fun, "(", paste(parts, collapse = ", "), ")")
+  if (nchar(one_line) <= 80 && !grepl("\n", one_line, fixed = TRUE)) {
+    return(one_line)
+  }
+  parts <- paste0(parts, c(rep(",", length(parts) - 1L), ""))
+  lines <- character()
+  current <- ""
+  for (part in parts) {
+    candidate <- if (nzchar(current)) paste(current, part) else part
+    too_long <- nchar(candidate) > 78 || grepl("\n", part, fixed = TRUE)
+    if (nzchar(current) && too_long) {
+      lines <- c(lines, current)
+      current <- part
+    } else {
+      current <- candidate
+    }
+  }
+  lines <- c(lines, current)
+  paste0(start, fun, "(\n  ", paste(lines, collapse = "\n  "), "\n)")
+}
+
+# File paths with forward slashes (valid in R on every system).
+r_path <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+
+# Several file paths, one per line.
+r_paths <- function(paths) {
+  quoted <- vapply(r_path(paths), deparse, "", USE.NAMES = FALSE)
+  r_code(paste0("c(\n    ", paste(quoted, collapse = ",\n    "), "\n  )"))
+}
+
+r_section <- function(title) {
+  c("", paste("#", title, strrep("-", max(3, 76 - nchar(title)))), "")
+}
+
+# The R script reproducing an analysis done in the interface. `steps` is a
+# list describing what was done (built in controllers/ui_code.R); missing
+# elements are steps not done. Every step is written with the exported
+# functions of sdmApp, with the settings and seeds of the interface, so
+# that the script gives the same results.
+analysis_script <- function(steps) {
+  species <- steps$occ$species
+  c(
+    paste0("# Created with sdmApp ", steps$version, " on ", steps$date, "."),
+    "# Rerun it to reproduce the analysis done in the interface.",
+    "",
+    "library(sdmApp)",
+    script_env(steps$env),
+    script_occ(steps$occ, steps$thin),
+    script_future(steps$future),
+    script_collinearity(steps$correlation, steps$vif),
+    if (isTRUE(steps$enfa)) {
+      c(
+        r_section("Ecological-niche factor analysis"),
+        sprintf(
+          "enfa <- sdmApp_enfa(env, occ[occ[[%s]] == 1, ])", r_value(species)
+        ),
+        "enfa",
+        "sdmApp_enfa_plot(enfa, n = terra::nlyr(env))"
+      )
+    },
+    if (!is.null(steps$autocor)) {
+      c(
+        r_section("Spatial autocorrelation"),
+        "set.seed(1994)",
+        r_call("blockCV::cv_spatial_autocor", list(
+          r = r_code(paste0("env[[", r_value(steps$autocor), "]]")),
+          plot = r_code("FALSE"), progress = r_code("FALSE")
+        ), assign = "autocor"),
+        "autocor$range"
+      )
+    },
+    script_blocks(steps$blocks, species),
+    script_models(steps$models, species, has_blocks = !is.null(steps$blocks)),
+    script_ensemble(steps$ensemble),
+    if (!is.null(steps$future)) script_projections(steps$projections)
+  )
+}
+
+script_env <- function(env) {
+  if (is.null(env)) {
+    return(NULL)
+  }
+  c(
+    r_section("Environmental variables"),
+    if (identical(env$type, "worldclim")) {
+      c(
+        "# WorldClim 2.1 bioclimatic variables (downloaded once, then cached).",
+        r_call("sdmApp_worldclim",
+          list(extent = env$extent, res = env$res),
+          assign = "env"
+        )
+      )
+    } else {
+      args <- list(r_paths(env$paths))
+      if (length(env$categorical)) {
+        args$categorical <- env$categorical
+      }
+      r_call("sdmApp_read_layers", args, assign = "env")
+    }
+  )
+}
+
+script_occ <- function(occ, thin) {
+  if (is.null(occ)) {
+    return(NULL)
+  }
+  read <- if (identical(occ$type, "gbif")) {
+    c(
+      "# Presences from GBIF, plus random background points (absences).",
+      r_call("sdmApp_gbif", list(
+        occ$gbif_species,
+        extent = occ$extent, limit = occ$limit
+      ), assign = "presence"),
+      "presence <- terra::vect(presence,",
+      "  geom = c(\"lon\", \"lat\"), crs = \"EPSG:4326\"",
+      ")",
+      "presence <- terra::crds(terra::project(presence, terra::crs(env)))",
+      r_call("sdmApp_background", list(
+        r_code("presence"), r_code("env"),
+        n = occ$background, species = occ$gbif_species
+      ), assign = "occ_table")
+    )
+  } else if (is.null(occ$path)) {
+    "# occ_table: the occurrence table used in the interface."
+  } else {
+    file_type <- if (is.null(occ$file_type)) {
+      occurrence_type(occ$path)
+    } else {
+      occ$file_type
+    }
+    path <- r_path(occ$path)
+    switch(file_type,
+      text = r_call("read.table", list(
+        path,
+        header = r_code("TRUE"),
+        sep = if (is.null(occ$sep)) ";" else occ$sep,
+        dec = if (is.null(occ$dec)) "," else occ$dec
+      ), assign = "occ_table"),
+      Excel = r_call("readxl::read_excel", list(
+        path,
+        .name_repair = "universal_quiet"
+      ), assign = "occ_table"),
+      SPSS = r_call("haven::read_sav", list(path), assign = "occ_table"),
+      Stata = r_call("haven::read_dta", list(path), assign = "occ_table"),
+      SAS = r_call("haven::read_sas", list(path), assign = "occ_table")
+    )
+  }
+  thinning <- unlist(lapply(thin, function(d) {
+    c(
+      "# Spatial thinning of the presences.",
+      r_call("sdmApp_thin", list(
+        r_code("occ"),
+        distance = d, column = occ$species
+      ), assign = "occ")
+    )
+  }))
+  c(
+    r_section("Species occurrences"),
+    read,
+    r_call("sdmApp_occurrences", list(
+      r_code("as.data.frame(occ_table)"), occ$lon, occ$lat, occ$species,
+      crs = r_code("terra::crs(env)")
+    ), assign = "occ"),
+    thinning
+  )
+}
+
+script_future <- function(future) {
+  if (is.null(future)) {
+    return(NULL)
+  }
+  c(
+    r_section("Projection layers"),
+    if (identical(future$type, "cmip6")) {
+      c(
+        "# CMIP6 bioclimatic variables (downloaded once, then cached).",
+        r_call("sdmApp_cmip6", list(
+          extent = future$extent, model = future$model, ssp = future$ssp,
+          time = future$time, res = future$res, template = r_code("env")
+        ), assign = "future")
+      )
+    } else {
+      r_call("sdmApp_read_layers", list(r_paths(future$paths)),
+        assign = "future"
+      )
+    }
+  )
+}
+
+script_collinearity <- function(correlation, vif) {
+  if (!isTRUE(correlation) && is.null(vif)) {
+    return(NULL)
+  }
+  c(
+    r_section("Collinearity between predictors"),
+    if (isTRUE(correlation)) {
+      "terra::layerCor(env, \"cor\", use = \"complete.obs\")$correlation"
+    },
+    if (!is.null(vif)) {
+      r_call("sdmApp_vif", list(r_code("env"), threshold = vif))
+    }
+  )
+}
+
+script_blocks <- function(blocks, species) {
+  if (is.null(blocks)) {
+    return(NULL)
+  }
+  c(
+    r_section("Spatial blocks for cross-validation"),
+    "set.seed(1994)",
+    r_call("blockCV::cv_spatial", list(
+      x = r_code("occ"), column = species, r = r_code("env"),
+      size = blocks$size, k = blocks$k, selection = blocks$selection,
+      iteration = 100, biomod2 = r_code("FALSE"), plot = r_code("FALSE"),
+      progress = r_code("FALSE"), report = r_code("FALSE")
+    ), assign = "blocks")
+  )
+}
+
+script_models <- function(models, species, has_blocks) {
+  if (length(models) == 0L) {
+    return(NULL)
+  }
+  fits <- lapply(models, function(m) {
+    spatial <- isTRUE(m$spatial) && has_blocks
+    folds <- if (spatial) {
+      list(fold_ids = r_code("blocks$folds_ids"))
+    } else {
+      list(k = m$k)
+    }
+    name <- paste0("fit_", m$method)
+    c(
+      paste("#", sdm_method_label(m$method)),
+      if (isTRUE(m$stale)) {
+        paste(
+          "# (fitted before the occurrences last changed: refit it in the",
+          "interface to get the same results)"
+        )
+      },
+      if (isTRUE(m$spatial) && !has_blocks) {
+        paste(
+          "# (cross-validated on spatial blocks that have since been",
+          "reset: random folds here)"
+        )
+      },
+      r_call("sdmApp_fit", c(list(
+        r_code(paste0("env[[", r_value(m$predictors), "]]")),
+        r_code("occ"), species,
+        method = m$method
+      ), folds), assign = name),
+      name,
+      paste0("sdmApp_importance(", name, ")"),
+      paste0("terra::plot(", name, "$prediction)"),
+      ""
+    )
+  })
+  c(r_section("Models"), utils::head(unlist(fits), -1))
+}
+
+script_ensemble <- function(ens) {
+  if (is.null(ens)) {
+    return(NULL)
+  }
+  c(
+    r_section("Ensemble"),
+    r_call("sdmApp_ensemble", list(
+      r_code(paste0("list(", paste0("fit_", ens$models, collapse = ", "), ")")),
+      weight = ens$weight, min_auc = ens$min_auc
+    ), assign = "ensemble"),
+    "ensemble",
+    "sdmApp_importance(ensemble)",
+    "terra::plot(ensemble$prediction)"
+  )
+}
+
+script_projections <- function(projections) {
+  if (length(projections) == 0L) {
+    return(NULL)
+  }
+  out <- lapply(projections, function(p) {
+    model <- if (p == "ensemble") "ensemble" else paste0("fit_", p)
+    name <- paste0("projection_", p)
+    c(
+      paste0(name, " <- sdmApp_project(", model, ", future)"),
+      name,
+      paste0("terra::plot(", name, "$prediction)"),
+      ""
+    )
+  })
+  c(r_section("Projections"), utils::head(unlist(out), -1))
 }

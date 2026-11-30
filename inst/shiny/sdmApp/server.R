@@ -8,13 +8,19 @@ function(input, output, session) {
   # env: current predictors; future: projection layers (optional);
   # source: how the predictors were obtained, for the R-Code tab.
   env_state <- reactiveValues(
-    env = NULL, paths = NULL, future = NULL, source = NULL
+    env = NULL, paths = NULL, future = NULL, source = NULL,
+    future_source = NULL
   )
   occ_state <- reactiveValues(
     table = NULL, path = NULL, lon = NULL, lat = NULL, species = NULL,
     source = NULL, thin = NULL
   )
   spatial_state <- reactiveValues(autocor = NULL, blocks = NULL)
+  # Analysis steps done so far, written to the script of the R-Code tab
+  # (models and ensembles are read from their own results).
+  code_state <- reactiveValues(
+    correlation = FALSE, vif = NULL, enfa = FALSE, projections = character()
+  )
   ui_state <- reactiveValues(
     preparation = "btn_preparation_1",
     models = "btn_models_1"
@@ -34,7 +40,7 @@ function(input, output, session) {
 
   occ_sf <- reactive({
     req(occ_state$table, occ_state$species)
-    occ_as_sf(
+    sdmApp::sdmApp_occurrences(
       occ_state$table, occ_state$lon, occ_state$lat, occ_state$species,
       terra::crs(env())
     )
@@ -48,10 +54,12 @@ function(input, output, session) {
   enfa <- reactive({
     req(has_data())
     occ <- occ_sf()
-    withProgress(
+    result <- withProgress(
       message = "Ecological-niche factor analysis",
       sdmApp::sdmApp_enfa(env(), occ[occ[[species()]] == 1, ])
     )
+    code_state$enfa <- TRUE
+    result
   })
 
   # ENFA biplot (a ggplot): marginality against specialization axis `yax`.

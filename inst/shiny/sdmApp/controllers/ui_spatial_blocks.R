@@ -3,6 +3,7 @@
 
 observeEvent(input$block_button, {
   req(input$block_size > 0)
+  set.seed(1994)
   result <- tryCatch(
     withProgress(
       message = "Spatial blocking",
@@ -29,6 +30,10 @@ observeEvent(input$block_button, {
     )
     return()
   }
+  attr(result, "settings") <- list(
+    size = input$block_size, k = input$number_fold,
+    selection = input$allocation_fold
+  )
   spatial_state$blocks <- result
   updateSliderInput(session, "test_fold", max = input$number_fold, value = 1)
 })

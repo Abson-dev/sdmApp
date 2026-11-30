@@ -40,7 +40,7 @@ test_that("the shiny app runs a full analysis", {
       expect_type(output[[o]]$html, "character")
     }
     expect_s3_class(env_plot(), "ggplot")
-    expect_match(paste(current_code(), collapse = "\n"), "terra::rast")
+    expect_match(paste(current_code(), collapse = "\n"), "sdmApp_read_layers")
 
     # Spatial analysis.
     expect_equal(dim(cor_matrix()), c(3L, 3L))

@@ -1,6 +1,7 @@
 # Spatial Analysis > Correlation between environmental variables.
 
 cor_matrix <- reactive({
+  code_state$correlation <- TRUE
   correlation_matrix(env())
 })
 
@@ -36,6 +37,7 @@ output$download_cor_plot <- downloadHandler(
 
 vif_table <- reactive({
   req(input$vif_threshold)
+  code_state$vif <- input$vif_threshold
   sdmApp::sdmApp_vif(env(), threshold = input$vif_threshold)
 })
 

@@ -32,7 +32,7 @@ observeEvent(input$load_env, {
   env <- tryCatch(
     withProgress(
       message = "Loading environmental variables",
-      read_env_layers(paths, categorical = categorical)
+      sdmApp::sdmApp_read_layers(paths, categorical = categorical)
     ),
     error = function(e) e
   )
@@ -46,7 +46,7 @@ observeEvent(input$load_env, {
   output$env_error <- renderUI(NULL)
   env_state$env <- env
   env_state$paths <- paths
-  env_state$source <- list(type = "files")
+  env_state$source <- list(type = "files", categorical = categorical)
   updateSelectInput(session, "layer", choices = names(env))
 })
 
@@ -144,7 +144,9 @@ observeEvent(input$load_occ, {
   x <- occ_preview()
   req(is.data.frame(x), input$Xcol, input$Ycol, input$Pcol)
   check <- tryCatch(
-    occ_as_sf(x, input$Xcol, input$Ycol, input$Pcol, terra::crs(env())),
+    sdmApp::sdmApp_occurrences(
+      x, input$Xcol, input$Ycol, input$Pcol, terra::crs(env())
+    ),
     error = function(e) e
   )
   if (inherits(check, "error")) {
@@ -153,7 +155,10 @@ observeEvent(input$load_occ, {
   }
   occ_state$table <- x
   occ_state$path <- selected_occ()$path
-  occ_state$source <- list(type = "file")
+  occ_state$source <- list(
+    type = "file", file_type = selected_occ()$type, sep = input$sep,
+    dec = input$dec
+  )
   occ_state$thin <- NULL
   occ_state$lon <- input$Xcol
   occ_state$lat <- input$Ycol

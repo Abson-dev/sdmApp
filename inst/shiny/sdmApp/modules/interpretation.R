@@ -63,7 +63,7 @@ interpretation_server <- function(id, model, label) {
       x <- model()
       shiny::withProgress(
         message = "Computing variable importance",
-        variable_importance(x)
+        sdmApp::sdmApp_importance(x)
       )
     })
     importance_plot <- shiny::reactive({

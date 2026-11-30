@@ -373,6 +373,50 @@ warmer[["bio1"]] <- warmer[["bio1"]] + 0.3
 terra::plot(sdmApp_mess(warmer, reference), main = "MESS")
 ```
 
+## Modelling from R
+
+```{r has-models, include = FALSE}
+has_models <- requireNamespace("dismo", quietly = TRUE) &&
+  requireNamespace("randomForest", quietly = TRUE)
+```
+
+Everything the interface does is also available from R. Here two models
+are fitted on a sample of the occurrences, with 3-fold cross-validation,
+combined into an ensemble and projected to a climate 1 degree warmer:
+
+```{r modelling, eval = has_models}
+set.seed(1)
+sample_occ <- sdmApp_occurrences(occ[sample(nrow(occ), 600), ],
+  "X_WGS84", "Y_WGS84", "Faidherbia.albida",
+  crs = terra::crs(env)
+)
+predictors <- env[[c("bio1", "bio12")]]
+glm <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "glm", k = 3
+)
+glm
+sdmApp_importance(glm)
+
+rf <- sdmApp_fit(predictors, sample_occ, "Faidherbia.albida",
+  method = "rf", k = 3
+)
+ensemble <- sdmApp_ensemble(list(glm, rf), weight = "auc")
+ensemble
+
+warmer <- predictors
+warmer[["bio1"]] <- warmer[["bio1"]] + 1
+projection <- sdmApp_project(ensemble, warmer)
+projection
+```
+
+```{r range-change, fig.width = 6, fig.height = 4, eval = has_models}
+terra::plot(projection$range_change, main = "Range change")
+```
+
+In the interface, the R-Code tab writes such a script for every step you
+run, with the same settings and seeds, so that the script reproduces the
+results of the interface.
+
 ## Exploring spatial cross-validation folds
 
 Random splits of spatially structured data give over-optimistic error
