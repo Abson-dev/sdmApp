@@ -2,6 +2,14 @@
 
 ## sdmApp (development version)
 
+### Documentation
+
+- New vignette “A complete modelling workflow in R”
+  ([`vignette("workflow")`](https://abson-dev.github.io/sdmApp/articles/workflow.md)):
+  data, predictor screening, random, spatial and environmental
+  cross-validation, tuning, significance tests, interpretation,
+  ensembles, projections and uncertainty, with the exported functions.
+
 ### Parallel computing
 
 - [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)

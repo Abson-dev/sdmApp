@@ -464,6 +464,10 @@ terra::plot(sdmApp_mess(warmer, reference), main = "MESS")
 
 ### Modelling from R
 
+A complete scripted workflow, from data to projections, is described in
+[`vignette("workflow", package = "sdmApp")`](https://abson-dev.github.io/sdmApp/articles/workflow.md);
+here is a short example.
+
 Everything the interface does is also available from R. Here two models
 are fitted on a sample of the occurrences, with 3-fold cross-validation,
 combined into an ensemble and projected to a climate 1 degree warmer:

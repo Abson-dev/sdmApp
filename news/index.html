@@ -36,6 +36,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<ul><li>New vignette “A complete modelling workflow in R” (<code><a href="../articles/workflow.html">vignette("workflow")</a></code>): data, predictor screening, random, spatial and environmental cross-validation, tuning, significance tests, interpretation, ensembles, projections and uncertainty, with the exported functions.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="parallel-computing-development-version">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> and <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> gain a <code>cores</code> argument to fit the models on several CPU cores. Every model is seeded, so the results are identical whatever the number of cores. Starting the workers takes a few seconds: it pays off for slow methods (tuning boosted regression trees was twice as fast on 4 cores) but not for fast ones.</li>

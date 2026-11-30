@@ -146,6 +146,10 @@ terra::plot(projection$range_change)
 The R-Code tab of the interface writes such a script for you, with every
 step you ran and the same settings, so that the script reproduces your
 results.
+[`vignette("workflow", package = "sdmApp")`](https://abson-dev.github.io/sdmApp/articles/workflow.md)
+walks through a complete workflow: predictor screening, spatial and
+environmental cross-validation, tuning, significance tests, ensembles,
+projections and uncertainty.
 
 See
 [`vignette("sdmApp")`](https://abson-dev.github.io/sdmApp/articles/sdmApp.md)
