@@ -246,6 +246,40 @@ aesthetics_panel <- tabsetPanel(
   )
 )
 
+# Example data ---------------------------------------------------------------
+
+observeEvent(input$load_example, {
+  example <- withProgress(
+    message = "Loading the example data",
+    example_data()
+  )
+  env_state$env <- example$env
+  env_state$paths <- NULL
+  env_state$source <- list(type = "example", layers = example_layers())
+  env_state$future <- NULL
+  env_state$future_source <- NULL
+  occ_state$table <- example$occurrences
+  occ_state$path <- NULL
+  occ_state$source <- list(type = "example", n = example_points())
+  occ_state$thin <- NULL
+  occ_state$lon <- "X_WGS84"
+  occ_state$lat <- "Y_WGS84"
+  occ_state$species <- "Faidherbia.albida"
+  spatial_state$autocor <- NULL
+  spatial_state$blocks <- NULL
+  updateSelectInput(session, "layer", choices = names(example$env))
+  showNotification(
+    sprintf(
+      paste(
+        "Loaded the example: %d layers and %d occurrences of Faidherbia",
+        "albida in Niakhar (Senegal). Go to Spatial Analysis or Modeling."
+      ),
+      terra::nlyr(example$env), nrow(example$occurrences)
+    ),
+    type = "message", duration = 10
+  )
+})
+
 output$ui_import_data <- renderUI({
   tagList(
     fluidRow(
@@ -254,10 +288,25 @@ output$ui_import_data <- renderUI({
       ),
       column(12, p(
         "First load the raster files (environmental variables), then the",
-        "species occurrence file. Example data are available under",
-        "'Examples' in the file choosers."
+        "species occurrence file, or download them below. To explore the",
+        "app first, try it with the example data."
       ), class = "wb-header-hint")
     ),
+    fluidRow(column(
+      12,
+      wellPanel(
+        actionButton("load_example", "Try with example data",
+          icon = icon("seedling"), class = "btn-success"
+        ),
+        span(
+          style = "margin-left: 10px;",
+          "Faidherbia albida in Niakhar, Senegal: five predictors",
+          "(temperature, rainfall, elevation) and",
+          sprintf("%d presence/absence points,", example_points()),
+          "to explore the whole workflow at once."
+        )
+      )
+    )),
     fluidRow(
       sidebarPanel(
         width = 3,

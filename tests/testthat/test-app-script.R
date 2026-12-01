@@ -247,3 +247,44 @@ test_that("environmental folds are created and reproduced by the script", {
     )
   })
 })
+
+test_that("the example data load in one click and the script rebuilds them", {
+  skip_on_cran()
+  ok <- tryCatch(
+    {
+      sdmApp:::.sdmApp_check_deps()
+      TRUE
+    },
+    error = function(e) FALSE
+  )
+  skip_if_not(ok, "Packages needed by the interface are not installed.")
+  app <- sdmApp(shiny.server = TRUE)
+  shiny::testServer(app, {
+    expect_false(has_data())
+    session$setInputs(load_example = 1)
+    expect_true(has_data())
+    expect_equal(terra::nlyr(env()), 5)
+    expect_equal(nrow(occ_state$table), 1500)
+    expect_match(output$ui_import_data$html, "Try with example data")
+
+    session$setInputs(
+      `glm-predictors` = c("bio1", "bio12"), `glm-cv` = "random",
+      `glm-k` = 3
+    )
+    session$setInputs(`glm-run` = 1)
+    code <- current_code()
+    expect_true(any(grepl("system.file(\"extdata\"", code, fixed = TRUE)))
+    expect_false(any(grepl(.libPaths()[1], code, fixed = TRUE)))
+    steps <- steps_done()
+    expect_identical(steps$Details[1], "example data")
+
+    script <- new.env(parent = globalenv())
+    eval(parse(text = code[code != "library(sdmApp)"]), envir = script)
+    expect_equal(
+      sf::st_coordinates(script$occ), sf::st_coordinates(occ_sf())
+    )
+    expect_equal(
+      script$fit_glm$fold_metrics, model_fits$glm()$fold_metrics
+    )
+  })
+})

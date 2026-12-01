@@ -169,7 +169,9 @@ separated and uses a comma as decimal mark, so read it with
 ## The graphical interface
 
 The five tabs are `Help/About`, `Data Upload`, `Spatial Analysis`,
-`Modeling` and `R-Code`, meant to be visited in order. The screenshots
+`Modeling` and `R-Code`, meant to be visited in order. To explore the app
+before using your own data, click "Try with example data" in the Data
+Upload tab. The screenshots
 below follow a session on *Faidherbia albida* in Senegal, with occurrences
 from GBIF and climate layers from WorldClim.
 

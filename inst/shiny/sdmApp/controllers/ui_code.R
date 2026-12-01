@@ -77,8 +77,16 @@ steps_done <- reactive({
       length(s$projections) > 0 && !is.null(s$future)
     ),
     Details = c(
-      if (identical(s$env$type, "worldclim")) "WorldClim" else "files",
-      if (identical(s$occ$type, "gbif")) "GBIF" else "file",
+      switch(s$env$type %||% "files",
+        worldclim = "WorldClim",
+        example = "example data",
+        "files"
+      ),
+      switch(s$occ$type %||% "file",
+        gbif = "GBIF",
+        example = "example data",
+        "file"
+      ),
       paste(s$thin, collapse = ", then "),
       if (!is.null(s$future)) s$future$type else "",
       if (!is.null(s$vif)) paste("VIF threshold", s$vif) else "",
