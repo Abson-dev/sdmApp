@@ -20,7 +20,7 @@ function(input, output, session) {
   # (models and ensembles are read from their own results).
   code_state <- reactiveValues(
     correlation = FALSE, vif = NULL, enfa = FALSE, projections = character(),
-    nulls = list()
+    nulls = list(), compare = NULL
   )
   ui_state <- reactiveValues(
     preparation = "btn_preparation_1",
