@@ -303,7 +303,7 @@ test:</p>
 <span>  environmental <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/mean.html" class="external-link">mean</a></span><span class="op">(</span><span class="va">environmental</span><span class="op">$</span><span class="va">auc</span><span class="op">)</span></span>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;        random       spatial environmental </span></span>
-<span><span class="co">#&gt;     0.5745772     0.5520836     0.5007716</span></span></code></pre></div>
+<span><span class="co">#&gt;     0.5745772     0.5520493     0.5007580</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="is-the-model-better-than-chance">Is the model better than chance?<a class="anchor" aria-label="anchor" href="#is-the-model-better-than-chance"></a>
 </h3>
@@ -316,7 +316,7 @@ presence/absence labels, with the same settings and folds, and compares
 <span><span class="co">#&gt; sdmApp null models: Generalized Linear Models - 19 models fitted on shuffled presence/absence labels</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;       metric observed null_mean null_sd     z p_value  n</span></span>
-<span><span class="co">#&gt;          AUC    0.552    0.4865  0.0362  1.81    0.05 19</span></span>
+<span><span class="co">#&gt;          AUC    0.552    0.4865  0.0363  1.81    0.05 19</span></span>
 <span><span class="co">#&gt;    TSS (max)    0.144    0.0714  0.0328  2.21    0.05 19</span></span>
 <span><span class="co">#&gt;  Boyce index   -0.129   -0.0710  0.3428 -0.17    0.55 19</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -332,7 +332,10 @@ more for a real study.</p>
 <p><code><a href="../reference/sdmApp_importance.html">sdmApp_importance()</a></code> measures how much the predictions
 change when each predictor is shuffled, the same way for every method,
 so models can be compared. <code><a href="../reference/sdmApp_response.html">sdmApp_response()</a></code> gives the
-response curves:</p>
+response curves; partial dependence curves
+(<code>type = "partial"</code>) average the predictions over the
+observed data, which suits models with interactions such as random
+forests:</p>
 <div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_importance.html">sdmApp_importance</a></span><span class="op">(</span><span class="va">rf</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   variable importance percent</span></span>
@@ -341,7 +344,7 @@ response curves:</p>
 <span><span class="co">#&gt; 3    bio12     0.2759    35.1</span></span>
 <span><span class="co">#&gt; 4    bio15     0.0908    11.6</span></span>
 <span><span class="co">#&gt; 5     Elev     0.1477    18.8</span></span>
-<span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_response.html">sdmApp_response</a></span><span class="op">(</span><span class="va">glm</span><span class="op">)</span></span>
+<span><span class="va">curves</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_response.html">sdmApp_response</a></span><span class="op">(</span><span class="va">rf</span>, type <span class="op">=</span> <span class="st">"partial"</span><span class="op">)</span></span>
 <span><span class="va">by_variable</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/split.html" class="external-link">split</a></span><span class="op">(</span><span class="va">curves</span>, <span class="va">curves</span><span class="op">$</span><span class="va">variable</span><span class="op">)</span></span>
 <span><span class="va">op</span> <span class="op">&lt;-</span> <span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">by_variable</span><span class="op">)</span><span class="op">)</span>, mar <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">4</span>, <span class="fl">4</span>, <span class="fl">1</span>, <span class="fl">1</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="kw">for</span> <span class="op">(</span><span class="va">v</span> <span class="kw">in</span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">by_variable</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>

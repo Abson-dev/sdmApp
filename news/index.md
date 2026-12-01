@@ -2,6 +2,15 @@
 
 ## sdmApp (development version)
 
+### Partial dependence curves
+
+- [`sdmApp_response()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_response.md)
+  gains `type = "partial"`: partial dependence curves (Friedman 2001)
+  average the predictions over a sample of the fitting points, instead
+  of holding the other predictors at their median, which matters when
+  predictors are correlated or interact. Marginal curves stay the
+  default. The interface offers both.
+
 ### Documentation
 
 - New vignette “A complete modelling workflow in R”
