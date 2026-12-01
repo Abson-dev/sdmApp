@@ -896,20 +896,57 @@ sdmApp_importance <- function(x, n_rep = 5, seed = 1994) {
 
 #' Response curves
 #'
-#' Marginal response curves: each numeric predictor varies over its
-#' observed range while the others are held at their median (first value
-#' for factors).
+#' How the predicted suitability changes along each numeric predictor.
+#'
+#' Two kinds of curves are available. *Marginal* curves (the default) vary
+#' one predictor over its observed range while the others are held at
+#' their median (first value for factors). *Partial dependence* curves
+#' (Friedman 2001) set the predictor to each value in turn for a sample of
+#' the fitting points, keeping their observed values of the other
+#' predictors, and average the predictions. They reflect combinations of
+#' conditions that actually occur, which matters when predictors are
+#' correlated or interact (random forests, boosted trees), while the
+#' median combination of marginal curves may not exist.
 #'
 #' @param x An `sdmApp_fit` or `sdmApp_ensemble` object.
 #' @param n Number of points of each curve.
+#' @param type `"marginal"` or `"partial"`.
+#' @param sample Number of fitting points averaged over by partial
+#'   dependence curves (all of them when fewer).
+#' @param seed Seed of the sample of points.
 #'
 #' @return A data frame with the `variable`, its `value` and the
 #'   `prediction`.
+#'
+#' @references Friedman, J. H. (2001). Greedy function approximation: a
+#'   gradient boosting machine. *The Annals of Statistics*, 29,
+#'   1189--1232. \doi{10.1214/aos/1013203451}
 #' @export
-sdmApp_response <- function(x, n = 100) {
+sdmApp_response <- function(x, n = 100, type = c("marginal", "partial"),
+                            sample = 500, seed = 1994) {
+  type <- match.arg(type)
   predictors <- model_predictors(x)
   dat <- model_data(x)[, predictors, drop = FALSE]
   numeric_vars <- predictors[vapply(dat, is.numeric, logical(1))]
+  if (type == "partial") {
+    if (nrow(dat) > sample) {
+      set.seed(seed)
+      dat <- dat[sort(sample.int(nrow(dat), sample)), , drop = FALSE]
+    }
+    curves <- lapply(numeric_vars, function(v) {
+      values <- seq(min(dat[[v]]), max(dat[[v]]), length.out = n)
+      grid <- dat[rep(seq_len(nrow(dat)), times = n), , drop = FALSE]
+      grid[[v]] <- rep(values, each = nrow(dat))
+      pred <- predict_table(x, grid)
+      by_value <- rep(seq_len(n), each = nrow(dat))
+      data.frame(
+        variable = v,
+        value = values,
+        prediction = as.numeric(tapply(pred, by_value, mean))
+      )
+    })
+    return(do.call(rbind, curves))
+  }
   base <- lapply(dat, function(x) {
     if (is.numeric(x)) stats::median(x) else x[[1]]
   })

@@ -244,8 +244,8 @@ plot_projection <- function(projection, which) {
 
 # Interpreting a fitted model ------------------------------------------------
 
-plot_response_curves <- function(fit) {
-  curves <- sdmApp::sdmApp_response(fit)
+plot_response_curves <- function(fit, type = "marginal") {
+  curves <- sdmApp::sdmApp_response(fit, type = type)
   ggplot2::ggplot(
     curves,
     ggplot2::aes(
