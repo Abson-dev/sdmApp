@@ -304,6 +304,16 @@ test:</p>
 <span><span class="op">)</span></span>
 <span><span class="co">#&gt;        random       spatial environmental </span></span>
 <span><span class="co">#&gt;     0.5745772     0.5520836     0.5007716</span></span></code></pre></div>
+<p>Random folds are optimistic partly because of spatial sorting bias
+(Hijmans 2012): their test presences lie close to training presences, so
+a model can score well by distance alone. <code><a href="../reference/sdmApp_ssb.html">sdmApp_ssb()</a></code>
+measures it for each fold; values well below 1 signal an inflated
+AUC:</p>
+<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_ssb.html">sdmApp_ssb</a></span><span class="op">(</span><span class="va">random</span><span class="op">)</span><span class="op">$</span><span class="va">ssb</span></span>
+<span><span class="co">#&gt; [1] 0.7307818 1.1174901 0.7132950</span></span>
+<span><span class="fu"><a href="../reference/sdmApp_ssb.html">sdmApp_ssb</a></span><span class="op">(</span><span class="va">glm</span><span class="op">)</span><span class="op">$</span><span class="va">ssb</span></span>
+<span><span class="co">#&gt; [1] 0.9374699 0.9365581 0.9144152</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="is-the-model-better-than-chance">Is the model better than chance?<a class="anchor" aria-label="anchor" href="#is-the-model-better-than-chance"></a>
 </h3>
@@ -311,7 +321,7 @@ test:</p>
 points. <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> refits the model on shuffled
 presence/absence labels, with the same settings and folds, and compares
 (Raes and ter Steege 2007):</p>
-<div class="sourceCode" id="cb9"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_null.html">sdmApp_null</a></span><span class="op">(</span><span class="va">glm</span>, n <span class="op">=</span> <span class="fl">19</span><span class="op">)</span></span>
 <span><span class="co">#&gt; sdmApp null models: Generalized Linear Models - 19 models fitted on shuffled presence/absence labels</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -336,7 +346,7 @@ response curves; partial dependence curves
 (<code>type = "partial"</code>) average the predictions over the
 observed data, which suits models with interactions such as random
 forests:</p>
-<div class="sourceCode" id="cb10"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="../reference/sdmApp_importance.html">sdmApp_importance</a></span><span class="op">(</span><span class="va">rf</span><span class="op">)</span></span>
 <span><span class="co">#&gt;   variable importance percent</span></span>
 <span><span class="co">#&gt; 1     bio1     0.1703    21.7</span></span>
@@ -354,7 +364,7 @@ forests:</p>
 <span>  <span class="op">)</span></span>
 <span><span class="op">}</span></span></code></pre></div>
 <p><img src="workflow_files/figure-html/interpret-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb11"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
@@ -364,7 +374,7 @@ forests:</p>
 cross-validated skill. Its <code>uncertainty</code> map shows where the
 models disagree, and its <code>agreement</code> map the share of models
 predicting presence:</p>
-<div class="sourceCode" id="cb12"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">ensemble</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_ensemble.html">sdmApp_ensemble</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="va">glm</span>, <span class="va">rf</span><span class="op">)</span>, weight <span class="op">=</span> <span class="st">"tss"</span><span class="op">)</span></span>
 <span><span class="va">ensemble</span></span>
 <span><span class="co">#&gt; sdmApp ensemble for Faidherbia.albida </span></span>
@@ -382,12 +392,12 @@ predicting presence:</p>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ensemble</span><span class="op">$</span><span class="va">prediction</span>, main <span class="op">=</span> <span class="st">"Suitability"</span><span class="op">)</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">ensemble</span><span class="op">$</span><span class="va">uncertainty</span>, main <span class="op">=</span> <span class="st">"Uncertainty (SD)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="workflow_files/figure-html/ensemble-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb13"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p><code><a href="../reference/sdmApp_project.html">sdmApp_project()</a></code> predicts on other layers, for example a
 future climate from <code><a href="../reference/sdmApp_cmip6.html">sdmApp_cmip6()</a></code>. Here a hypothetical
 climate 0.3 degrees warmer and 5% drier:</p>
-<div class="sourceCode" id="cb14"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">future</span> <span class="op">&lt;-</span> <span class="va">env</span></span>
 <span><span class="va">future</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">&lt;-</span> <span class="va">future</span><span class="op">[[</span><span class="st">"bio1"</span><span class="op">]</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.3</span></span>
 <span><span class="kw">if</span> <span class="op">(</span><span class="st">"bio12"</span> <span class="op"><a href="https://rdrr.io/r/base/match.html" class="external-link">%in%</a></span> <span class="fu"><a href="https://rdrr.io/r/base/names.html" class="external-link">names</a></span><span class="op">(</span><span class="va">future</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
@@ -408,7 +418,7 @@ climate 0.3 degrees warmer and 5% drier:</p>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">projection</span><span class="op">$</span><span class="va">range_change</span>, main <span class="op">=</span> <span class="st">"Range change"</span><span class="op">)</span></span>
 <span><span class="fu">terra</span><span class="fu">::</span><span class="fu"><a href="https://rspatial.github.io/terra/reference/plot.html" class="external-link">plot</a></span><span class="op">(</span><span class="va">projection</span><span class="op">$</span><span class="va">mess</span>, main <span class="op">=</span> <span class="st">"Novel conditions (MESS)"</span><span class="op">)</span></span></code></pre></div>
 <p><img src="workflow_files/figure-html/projection-1.png" class="r-plt" alt="" width="672" style="display: block; margin: auto;"></p>
-<div class="sourceCode" id="cb15"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb16"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu">graphics</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">op</span><span class="op">)</span></span></code></pre></div>
 <p>Cells with negative MESS values have conditions outside those the
 models were fitted on: predictions there are extrapolations, to be read
@@ -431,6 +441,9 @@ the analysis with its results and maps.</p>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
 </h2>
+<p>Hijmans, R. J. (2012). Cross-validation of species distribution
+models: removing spatial sorting bias and calibration with a null model.
+<em>Ecology</em>, 93, 679–688. <a href="https://doi.org/10.1890/11-0826.1" class="external-link">doi:10.1890/11-0826.1</a></p>
 <p>Raes, N. and ter Steege, H. (2007). A null-model for significance
 testing of presence-only species distribution models.
 <em>Ecography</em>, 30, 727–736. <a href="https://doi.org/10.1111/j.2007.0906-7590.05041.x" class="external-link">doi:10.1111/j.2007.0906-7590.05041.x</a></p>

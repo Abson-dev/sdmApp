@@ -36,6 +36,11 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="spatial-sorting-bias-development-version">Spatial sorting bias<a class="anchor" aria-label="anchor" href="#spatial-sorting-bias-development-version"></a></h3>
+<ul><li>New <code><a href="../reference/sdmApp_ssb.html">sdmApp_ssb()</a></code> measures the spatial sorting bias of each cross-validation fold (Hijmans 2012): the mean distance from test presences to the nearest training presence, divided by that of test absences. Well below 1, the AUC is inflated by distance alone. It agrees with <code><a href="https://rdrr.io/pkg/dismo/man/ssb.html" class="external-link">dismo::ssb()</a></code>.</li>
+<li>Fits keep the coordinates of their points (<code>cv$coords</code>) for this purpose, and the per-fold evaluation table of the interface shows the sorting bias.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="comparing-models-development-version">Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models-development-version"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_compare.html">sdmApp_compare()</a></code> tabulates fitted models: the mean and standard deviation of their cross-validated AUC, TSS and Boyce index, their number of predictors and points, folds and settings, best first.</li>
 <li>The Ensemble page has a “Compare models” tab with this table, box plots of the metrics of every fold and the suitability maps side by side; the R-Code tab records the comparison.</li>

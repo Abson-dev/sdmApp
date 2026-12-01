@@ -2,6 +2,19 @@
 
 ## sdmApp (development version)
 
+### Spatial sorting bias
+
+- New
+  [`sdmApp_ssb()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ssb.md)
+  measures the spatial sorting bias of each cross-validation fold
+  (Hijmans 2012): the mean distance from test presences to the nearest
+  training presence, divided by that of test absences. Well below 1, the
+  AUC is inflated by distance alone. It agrees with
+  [`dismo::ssb()`](https://rdrr.io/pkg/dismo/man/ssb.html).
+- Fits keep the coordinates of their points (`cv$coords`) for this
+  purpose, and the per-fold evaluation table of the interface shows the
+  sorting bias.
+
 ### Comparing models
 
 - New
