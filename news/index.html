@@ -36,6 +36,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="example-data-in-one-click-development-version">Example data in one click<a class="anchor" aria-label="anchor" href="#example-data-in-one-click-development-version"></a></h3>
+<ul><li>The Data Upload tab has a “Try with example data” button loading five predictors and a sample of 1,500 Niakhar occurrences of <em>Faidherbia albida</em>, so the whole workflow can be explored without one’s own files. The R-Code tab rebuilds them with <code><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file()</a></code>, so the script runs on any machine.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="spatial-sorting-bias-development-version">Spatial sorting bias<a class="anchor" aria-label="anchor" href="#spatial-sorting-bias-development-version"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_ssb.html">sdmApp_ssb()</a></code> measures the spatial sorting bias of each cross-validation fold (Hijmans 2012): the mean distance from test presences to the nearest training presence, divided by that of test absences. Well below 1, the AUC is inflated by distance alone. It agrees with <code><a href="https://rdrr.io/pkg/dismo/man/ssb.html" class="external-link">dismo::ssb()</a></code>.</li>
 <li>Fits keep the coordinates of their points (<code>cv$coords</code>) for this purpose, and the per-fold evaluation table of the interface shows the sorting bias.</li>
