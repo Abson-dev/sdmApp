@@ -100,6 +100,14 @@ sdm_model_ui <- function(id, method, layer_names) {
         "threshold maximising the TSS of the pooled out-of-fold predictions."
       ),
       shiny::tableOutput(ns("metrics_summary")),
+      shiny::p(
+        class = "text-muted",
+        "Sorting bias (Hijmans 2012): mean distance from the test presences",
+        "to the nearest training presence, divided by that of the test",
+        "absences. Well below 1, test presences lie much closer to the",
+        "training data than test absences and the AUC is inflated: use",
+        "spatial blocks or environmental folds."
+      ),
       shiny::tableOutput(ns("fold_metrics")),
       shiny::downloadButton(ns("download_metrics"), "Download metrics (csv)"),
       shiny::h4("Evaluation plots (pooled out-of-fold predictions)"),
@@ -338,9 +346,13 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
     )
     output$fold_metrics <- shiny::renderTable(
       {
-        m <- ready_fit()$fold_metrics
+        f <- ready_fit()
+        m <- f$fold_metrics
+        ssb <- tryCatch(sdmApp::sdmApp_ssb(f), error = function(e) NULL)
+        m$ssb <- if (is.null(ssb)) NA else ssb$ssb[match(m$fold, ssb$fold)]
         names(m) <- c(
-          "Fold", "Test presences", "Test absences", "AUC", "TSS", "Boyce"
+          "Fold", "Test presences", "Test absences", "AUC", "TSS", "Boyce",
+          "Sorting bias"
         )
         m
       },

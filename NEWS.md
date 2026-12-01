@@ -8,6 +8,17 @@
   files. The R-Code tab rebuilds them with `system.file()`, so the script
   runs on any machine.
 
+## Spatial sorting bias
+
+* New `sdmApp_ssb()` measures the spatial sorting bias of each
+  cross-validation fold (Hijmans 2012): the mean distance from test
+  presences to the nearest training presence, divided by that of test
+  absences. Well below 1, the AUC is inflated by distance alone. It agrees
+  with `dismo::ssb()`.
+* Fits keep the coordinates of their points (`cv$coords`) for this
+  purpose, and the per-fold evaluation table of the interface shows the
+  sorting bias.
+
 ## Comparing models
 
 * New `sdmApp_compare()` tabulates fitted models: the mean and standard

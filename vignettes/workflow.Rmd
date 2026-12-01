@@ -198,6 +198,16 @@ c(
 )
 ```
 
+Random folds are optimistic partly because of spatial sorting bias
+(Hijmans 2012): their test presences lie close to training presences, so
+a model can score well by distance alone. `sdmApp_ssb()` measures it for
+each fold; values well below 1 signal an inflated AUC:
+
+```{r ssb}
+sdmApp_ssb(random)$ssb
+sdmApp_ssb(glm)$ssb
+```
+
 ## Is the model better than chance?
 
 A modest AUC can arise by chance, especially with few or clustered
@@ -287,6 +297,11 @@ step you run, and can download an HTML report of the analysis with its
 results and maps.
 
 # References
+
+Hijmans, R. J. (2012). Cross-validation of species distribution models:
+removing spatial sorting bias and calibration with a null model.
+*Ecology*, 93, 679--688.
+[doi:10.1890/11-0826.1](https://doi.org/10.1890/11-0826.1)
 
 Raes, N. and ter Steege, H. (2007). A null-model for significance testing
 of presence-only species distribution models. *Ecography*, 30, 727--736.
