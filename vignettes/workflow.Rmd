@@ -217,11 +217,14 @@ a real study.
 
 `sdmApp_importance()` measures how much the predictions change when each
 predictor is shuffled, the same way for every method, so models can be
-compared. `sdmApp_response()` gives the response curves:
+compared. `sdmApp_response()` gives the response curves; partial
+dependence curves (`type = "partial"`) average the predictions over the
+observed data, which suits models with interactions such as random
+forests:
 
 ```{r interpret, fig.height = 3.5}
 sdmApp_importance(rf)
-curves <- sdmApp_response(glm)
+curves <- sdmApp_response(rf, type = "partial")
 by_variable <- split(curves, curves$variable)
 op <- graphics::par(mfrow = c(1, length(by_variable)), mar = c(4, 4, 1, 1))
 for (v in names(by_variable)) {

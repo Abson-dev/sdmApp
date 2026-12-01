@@ -11,9 +11,18 @@ interpretation_tabs <- function(id) {
   list(
     shiny::tabPanel(
       "Variable response",
+      shiny::radioButtons(ns("response_type"), "Curves",
+        c(
+          "Marginal (other predictors at their median)" = "marginal",
+          "Partial dependence (averaged over the data)" = "partial"
+        )
+      ),
       shiny::p(
-        "Marginal response curves: each predictor varies over its observed",
-        "range while the others are held at their median."
+        class = "text-muted",
+        "Partial dependence curves average the predictions over the",
+        "observed values of the other predictors: they are more reliable",
+        "when predictors are correlated or interact (random forests,",
+        "boosted trees)."
       ),
       shiny::radioButtons(ns("response_format"),
         "Select the file type to export", c("png", "pdf"),
@@ -48,7 +57,13 @@ interpretation_tabs <- function(id) {
 #   label:  used in the names of downloaded files.
 interpretation_server <- function(id, model, label) {
   shiny::moduleServer(id, function(input, output, session) {
-    response_plot <- shiny::reactive(plot_response_curves(model()))
+    response_plot <- shiny::reactive({
+      type <- input$response_type
+      if (is.null(type)) {
+        type <- "marginal"
+      }
+      plot_response_curves(model(), type)
+    })
     output$response <- shiny::renderPlot(response_plot())
     output$download_response <- shiny::downloadHandler(
       filename = function() {

@@ -4,19 +4,46 @@
 \alias{sdmApp_response}
 \title{Response curves}
 \usage{
-sdmApp_response(x, n = 100)
+sdmApp_response(
+  x,
+  n = 100,
+  type = c("marginal", "partial"),
+  sample = 500,
+  seed = 1994
+)
 }
 \arguments{
 \item{x}{An \code{sdmApp_fit} or \code{sdmApp_ensemble} object.}
 
 \item{n}{Number of points of each curve.}
+
+\item{type}{\code{"marginal"} or \code{"partial"}.}
+
+\item{sample}{Number of fitting points averaged over by partial
+dependence curves (all of them when fewer).}
+
+\item{seed}{Seed of the sample of points.}
 }
 \value{
 A data frame with the \code{variable}, its \code{value} and the
 \code{prediction}.
 }
 \description{
-Marginal response curves: each numeric predictor varies over its
-observed range while the others are held at their median (first value
-for factors).
+How the predicted suitability changes along each numeric predictor.
+}
+\details{
+Two kinds of curves are available. \emph{Marginal} curves (the default) vary
+one predictor over its observed range while the others are held at
+their median (first value for factors). \emph{Partial dependence} curves
+(Friedman 2001) set the predictor to each value in turn for a sample of
+the fitting points, keeping their observed values of the other
+predictors, and average the predictions. They reflect combinations of
+conditions that actually occur, which matters when predictors are
+correlated or interact (random forests, boosted trees), while the
+median combination of marginal curves may not exist.
+}
+\references{
+Friedman, J. H. (2001). Greedy function approximation: a
+gradient boosting machine. \emph{The Annals of Statistics}, 29,
+1189--1232. \doi{10.1214/aos/1013203451}
 }
