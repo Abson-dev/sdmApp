@@ -87,6 +87,11 @@ test_that("the shiny app runs a full analysis", {
     session$setInputs(`maxnet-run` = 1)
     expect_s3_class(model_fits$maxnet()$model, "maxnet")
     expect_length(fitted_models(), 3)
+    session$setInputs(compare_metric = "tss")
+    expect_type(output$compare_table, "character")
+    expect_false(is.unsorted(-comparison()$tss))
+    expect_type(output$compare_maps$src, "character")
+    expect_true(any(grepl("sdmApp_compare(", current_code(), fixed = TRUE)))
     session$setInputs(
       ensemble_weight = "auc", ensemble_min_auc = 0,
       ensemble_map_type = "probability"

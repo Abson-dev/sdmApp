@@ -1304,3 +1304,91 @@ null_one <- function(shuffle, fit, params) {
     boyce = mean(m$boyce, na.rm = TRUE)
   )
 }
+
+#' Compare fitted models
+#'
+#' A table comparing models fitted with [sdmApp_fit()]: the mean and
+#' standard deviation of their cross-validated AUC, TSS and Boyce index,
+#' their number of predictors, folds and settings. Models are compared
+#' fairly only when they share the same occurrences and folds, which the
+#' table shows.
+#'
+#' @param fits A list of `sdmApp_fit` objects (`NULL` elements are
+#'   dropped). Names, when given, label the models; otherwise their method
+#'   is used.
+#' @param metric The metric ordering the models (highest mean first):
+#'   `"auc"`, `"tss"` or `"boyce"`.
+#'
+#' @return A data frame with one row per model.
+#' @examples
+#' \donttest{
+#' if (requireNamespace("dismo", quietly = TRUE)) {
+#'   env <- sdmApp_read_layers(system.file("extdata",
+#'     c("bio1.tif", "bio12.tif"),
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
+#'     package = "sdmApp"
+#'   ))
+#'   occ <- sdmApp_occurrences(occ[1:500, ], "X_WGS84", "Y_WGS84",
+#'     "Faidherbia.albida",
+#'     crs = terra::crs(env)
+#'   )
+#'   glm <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm", k = 3)
+#'   bioclim <- sdmApp_fit(env, occ, "Faidherbia.albida",
+#'     method = "bioclim", k = 3
+#'   )
+#'   sdmApp_compare(list(glm, bioclim))
+#' }
+#' }
+#' @export
+sdmApp_compare <- function(fits, metric = c("auc", "tss", "boyce")) {
+  metric <- match.arg(metric)
+  fits <- Filter(Negate(is.null), fits)
+  if (length(fits) == 0L) {
+    stop("'fits' contains no fitted model.", call. = FALSE)
+  }
+  if (!all(vapply(fits, inherits, logical(1), "sdmApp_fit"))) {
+    stop("'fits' must be a list of models fitted with sdmApp_fit().",
+      call. = FALSE
+    )
+  }
+  labels <- names(fits)
+  if (is.null(labels)) {
+    labels <- rep("", length(fits))
+  }
+  methods <- vapply(fits, function(f) sdm_method_label(f$method), "")
+  labels[!nzchar(labels)] <- methods[!nzchar(labels)]
+  rows <- lapply(fits, function(f) {
+    m <- f$fold_metrics
+    s <- f$settings
+    params <- s$params
+    data.frame(
+      auc = mean(m$auc), auc_sd = stats::sd(m$auc),
+      tss = mean(m$tss), tss_sd = stats::sd(m$tss),
+      boyce = mean(m$boyce, na.rm = TRUE),
+      boyce_sd = stats::sd(m$boyce, na.rm = TRUE),
+      predictors = length(f$predictors),
+      points = nrow(f$data),
+      folds = if (isTRUE(s$spatial)) {
+        paste(s$k, "blocks")
+      } else {
+        paste(s$k, "random")
+      },
+      settings = if (length(params)) {
+        paste(names(params), vapply(params, format, ""),
+          sep = " = ",
+          collapse = ", "
+        )
+      } else {
+        "defaults"
+      }
+    )
+  })
+  out <- cbind(model = labels, method = vapply(fits, `[[`, "", "method"),
+    do.call(rbind, rows)
+  )
+  out <- out[order(-out[[metric]]), , drop = FALSE]
+  rownames(out) <- NULL
+  out
+}

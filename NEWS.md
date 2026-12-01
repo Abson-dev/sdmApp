@@ -1,5 +1,14 @@
 # sdmApp (development version)
 
+## Comparing models
+
+* New `sdmApp_compare()` tabulates fitted models: the mean and standard
+  deviation of their cross-validated AUC, TSS and Boyce index, their
+  number of predictors and points, folds and settings, best first.
+* The Ensemble page has a "Compare models" tab with this table, box plots
+  of the metrics of every fold and the suitability maps side by side; the
+  R-Code tab records the comparison.
+
 ## Documentation
 
 * New vignette "A complete modelling workflow in R"

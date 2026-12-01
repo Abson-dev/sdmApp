@@ -47,6 +47,7 @@ analysis_steps <- reactive({
         f$settings
       )
     }),
+    compare = code_state$compare,
     ensemble = if (!is.null(ens)) ens$settings,
     projections = intersect(
       code_state$projections, c(vapply(fits, `[[`, "", "method"), "ensemble")

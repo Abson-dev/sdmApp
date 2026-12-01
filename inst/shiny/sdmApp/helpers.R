@@ -13,6 +13,9 @@
 # Bounding box of a raster in longitude/latitude (internal to the package).
 lonlat_extent <- utils::getFromNamespace("lonlat_extent", "sdmApp")
 
+# Rescaling of a model's map to [0, 1] (internal to the package).
+rescale_to_map <- utils::getFromNamespace("rescale_to_map", "sdmApp")
+
 sdm_method_label <- function(method) {
   m <- sdmApp::sdmApp_methods()
   m$label[match(method, m$id)]
@@ -294,6 +297,53 @@ plot_null <- function(x) {
     ggplot2::theme_bw()
 }
 
+# Box plots of the fold metrics of several models.
+plot_fold_metrics <- function(fits) {
+  rows <- lapply(fits, function(f) {
+    m <- f$fold_metrics
+    data.frame(
+      model = sdm_method_label(f$method),
+      metric = rep(c("AUC", "TSS", "Boyce index"), each = nrow(m)),
+      value = c(m$auc, m$tss, m$boyce)
+    )
+  })
+  d <- do.call(rbind, rows)
+  d <- d[is.finite(d$value), ]
+  d$metric <- factor(d$metric, c("AUC", "TSS", "Boyce index"))
+  ggplot2::ggplot(d, ggplot2::aes(
+    x = .data[["model"]], y = .data[["value"]]
+  )) +
+    ggplot2::geom_boxplot(fill = "grey90", outlier.shape = NA) +
+    ggplot2::geom_point(colour = "darkgreen", alpha = 0.7) +
+    ggplot2::facet_wrap(~metric, scales = "free_y") +
+    ggplot2::labs(x = NULL, y = NULL) +
+    ggplot2::theme_bw() +
+    ggplot2::theme(axis.text.x = ggplot2::element_text(angle = 30, hjust = 1))
+}
+
+# Suitability maps of several models, each rescaled to [0, 1] so that
+# models on different scales can be compared.
+plot_model_maps <- function(fits) {
+  rows <- lapply(fits, function(f) {
+    r <- rescale_to_map(f$prediction, f)
+    d <- raster_df(r, "value")
+    d$model <- sdm_method_label(f$method)
+    d
+  })
+  d <- do.call(rbind, rows)
+  ggplot2::ggplot(d) +
+    ggplot2::geom_raster(ggplot2::aes(
+      x = .data[["x"]], y = .data[["y"]], fill = .data[["value"]]
+    )) +
+    ggplot2::scale_fill_viridis_c(name = "Suitability", limits = c(0, 1)) +
+    ggplot2::scale_x_continuous(n.breaks = 3) +
+    ggplot2::facet_wrap(~model) +
+    ggplot2::coord_equal() +
+    ggplot2::labs(x = NULL, y = NULL) +
+    ggplot2::theme_bw() +
+    ggplot2::theme(panel.spacing.x = grid::unit(1.5, "lines"))
+}
+
 evaluation_types <- function() {
   c("ROC", "density", "boxplot", "kappa", "FPR", "prevalence")
 }
@@ -530,6 +580,7 @@ analysis_script <- function(steps) {
     },
     script_blocks(steps$blocks, species),
     script_models(steps$models, species, has_blocks = !is.null(steps$blocks)),
+    script_compare(steps$models, steps$compare),
     script_ensemble(steps$ensemble),
     if (!is.null(steps$future)) script_projections(steps$projections)
   )
@@ -755,6 +806,20 @@ script_models <- function(models, species, has_blocks) {
     )
   })
   c(r_section("Models"), utils::head(unlist(fits), -1))
+}
+
+script_compare <- function(models, metric) {
+  if (is.null(metric) || length(models) < 2L) {
+    return(NULL)
+  }
+  fits <- paste0("fit_", vapply(models, `[[`, "", "method"))
+  c(
+    r_section("Comparison of models"),
+    r_call("sdmApp_compare", list(
+      r_code(paste0("list(", paste(fits, collapse = ", "), ")")),
+      metric = metric
+    ))
+  )
 }
 
 script_ensemble <- function(ens) {

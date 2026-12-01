@@ -37,6 +37,31 @@ output$ensemble_available <- renderTable(
   digits = 3
 )
 
+# Compare models -------------------------------------------------------------
+
+comparison <- reactive({
+  fits <- fitted_models()
+  validate(need(length(fits) > 0, "No model fitted yet."))
+  metric <- if (is.null(input$compare_metric)) "auc" else input$compare_metric
+  code_state$compare <- metric
+  sdmApp::sdmApp_compare(fits, metric = metric)
+})
+
+output$compare_table <- renderTable(
+  {
+    out <- comparison()
+    out$method <- NULL
+    names(out) <- c(
+      "Model", "AUC", "SD", "TSS", "SD", "Boyce", "SD", "Predictors",
+      "Points", "Folds", "Settings"
+    )
+    out
+  },
+  digits = 3
+)
+output$compare_metrics <- renderPlot(plot_fold_metrics(fitted_models()))
+output$compare_maps <- renderPlot(plot_model_maps(fitted_models()))
+
 ensemble <- eventReactive(input$ensemble_run, {
   withProgress(message = "Building the ensemble", {
     tryCatch(
@@ -114,6 +139,21 @@ output$ui_ensemble <- renderUI({
     ),
     mainPanel(width = 8, do.call(tabsetPanel, c(
       list(type = "tabs"),
+      list(tabPanel(
+        "Compare models",
+        p(
+          "The models fitted in the other pages, side by side. They are",
+          "compared fairly only when fitted on the same points and folds."
+        ),
+        selectInput("compare_metric", "Order by",
+          c("Mean AUC" = "auc", "Mean TSS" = "tss", "Mean Boyce" = "boyce")
+        ),
+        div(style = "overflow-x: auto;", tableOutput("compare_table")),
+        h4("Metrics of every cross-validation fold"),
+        plotOutput("compare_metrics"),
+        h4("Suitability maps (each rescaled to 0-1)"),
+        plotOutput("compare_maps", height = "500px")
+      )),
       list(tabPanel(
         "Map",
         selectInput("ensemble_map_type", NULL, ensemble_map_choices),
