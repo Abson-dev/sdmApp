@@ -69,6 +69,8 @@ test_that("the shiny app runs a full analysis", {
     expect_identical(fit$predictors, c("bio1", "bio12"))
     expect_equal(nrow(fit$fold_metrics), 3)
     expect_type(output$`glm-interpretation-importance_table`, "character")
+    session$setInputs(`glm-interpretation-response_type` = "partial")
+    expect_type(output$`glm-interpretation-response`$src, "character")
 
     # Collinearity screening.
     session$setInputs(vif_threshold = 10)
