@@ -234,7 +234,7 @@ test_that("environmental folds are created and reproduced by the script", {
     expect_true(model_fits$glm()$settings$spatial)
 
     code <- current_code()
-    expect_true(any(grepl("blockCV::cv_cluster(", code, fixed = TRUE)))
+    expect_true(any(grepl("sdmApp_cluster_folds(", code, fixed = TRUE)))
     steps <- steps_done()
     expect_match(
       steps$Details[steps$Step == "Cross-validation folds"], "environmental"

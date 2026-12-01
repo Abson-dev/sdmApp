@@ -766,11 +766,9 @@ script_blocks <- function(blocks, species) {
   if (identical(blocks$type, "cluster")) {
     return(c(
       r_section("Environmental clusters for cross-validation"),
-      "set.seed(1994)",
-      r_call("blockCV::cv_cluster", list(
-        x = r_code("occ"), column = species, r = r_code("env"),
-        k = blocks$k, biomod2 = r_code("FALSE"), progress = r_code("FALSE"),
-        report = r_code("FALSE")
+      r_call("sdmApp_cluster_folds", list(
+        r_code("occ"), r_code("env"), species,
+        k = blocks$k
       ), assign = "blocks")
     ))
   }
