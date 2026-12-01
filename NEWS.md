@@ -1,5 +1,13 @@
 # sdmApp (development version)
 
+## Example data in one click
+
+* The Data Upload tab has a "Try with example data" button loading five
+  predictors and a sample of 1,500 Niakhar occurrences of *Faidherbia
+  albida*, so the whole workflow can be explored without one's own
+  files. The R-Code tab rebuilds them with `system.file()`, so the script
+  runs on any machine.
+
 ## Comparing models
 
 * New `sdmApp_compare()` tabulates fitted models: the mean and standard

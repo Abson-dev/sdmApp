@@ -78,6 +78,29 @@ app_cores <- function(method, n_tasks) {
   as.integer(getOption("sdmApp.cores", default))
 }
 
+# Example data ---------------------------------------------------------------
+
+example_layers <- function() {
+  c("bio1.tif", "bio4.tif", "bio12.tif", "bio15.tif", "Elev.tif")
+}
+
+# A sample keeps the example fast: all 9,258 points make some methods slow.
+example_points <- function() 1500L
+
+# The example data set: predictors and a reproducible sample of the
+# Niakhar occurrences (the R-Code tab writes the same steps).
+example_data <- function() {
+  env <- sdmApp::sdmApp_read_layers(
+    system.file("extdata", example_layers(), package = "sdmApp")
+  )
+  occ <- utils::read.csv2(
+    system.file("extdata", "Niakhar.csv", package = "sdmApp")
+  )
+  set.seed(1)
+  occ <- occ[sort(sample(nrow(occ), example_points())), , drop = FALSE]
+  list(env = env, occurrences = occ)
+}
+
 # Spatial thinning of the presences of an occurrence table (absences and
 # rows without coordinates are kept), with sdmApp::sdmApp_thin(). Returns
 # the kept rows; the attribute "thinned" gives the number removed.
@@ -592,7 +615,15 @@ script_env <- function(env) {
   }
   c(
     r_section("Environmental variables"),
-    if (identical(env$type, "worldclim")) {
+    if (identical(env$type, "example")) {
+      c(
+        "# The example data shipped with sdmApp.",
+        r_call("sdmApp_read_layers", list(r_code(paste0(
+          "system.file(\"extdata\", ", r_value(env$layers),
+          ", package = \"sdmApp\")"
+        ))), assign = "env")
+      )
+    } else if (identical(env$type, "worldclim")) {
       c(
         "# WorldClim 2.1 bioclimatic variables (downloaded once, then cached).",
         r_call("sdmApp_worldclim",
@@ -632,6 +663,19 @@ script_occ <- function(occ, thin) {
         ),
         if (!is.null(occ$buffer)) list(buffer = occ$buffer)
       ), assign = "occ_table")
+    )
+  } else if (identical(occ$type, "example")) {
+    c(
+      "# The example occurrences shipped with sdmApp, a random sample.",
+      paste0(
+        "occ_table <- utils::read.csv2(system.file(\"extdata\", ",
+        "\"Niakhar.csv\", package = \"sdmApp\"))"
+      ),
+      "set.seed(1)",
+      paste0(
+        "occ_table <- occ_table[sort(sample(nrow(occ_table), ",
+        r_value(occ$n), ")), ]"
+      )
     )
   } else if (is.null(occ$path)) {
     "# occ_table: the occurrence table used in the interface."
