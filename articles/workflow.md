@@ -213,7 +213,7 @@ c(
   environmental = mean(environmental$auc)
 )
 #>        random       spatial environmental 
-#>     0.5745772     0.5520493     0.5007580
+#>     0.5745772     0.5520836     0.5007716
 ```
 
 ### Is the model better than chance?
@@ -230,7 +230,7 @@ sdmApp_null(glm, n = 19)
 #> sdmApp null models: Generalized Linear Models - 19 models fitted on shuffled presence/absence labels
 #> 
 #>       metric observed null_mean null_sd     z p_value  n
-#>          AUC    0.552    0.4865  0.0363  1.81    0.05 19
+#>          AUC    0.552    0.4865  0.0362  1.81    0.05 19
 #>    TSS (max)    0.144    0.0714  0.0328  2.21    0.05 19
 #>  Boyce index   -0.129   -0.0710  0.3428 -0.17    0.55 19
 #> 

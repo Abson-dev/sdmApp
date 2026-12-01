@@ -36,6 +36,11 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="comparing-models-development-version">Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models-development-version"></a></h3>
+<ul><li>New <code><a href="../reference/sdmApp_compare.html">sdmApp_compare()</a></code> tabulates fitted models: the mean and standard deviation of their cross-validated AUC, TSS and Boyce index, their number of predictors and points, folds and settings, best first.</li>
+<li>The Ensemble page has a “Compare models” tab with this table, box plots of the metrics of every fold and the suitability maps side by side; the R-Code tab records the comparison.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="partial-dependence-curves-development-version">Partial dependence curves<a class="anchor" aria-label="anchor" href="#partial-dependence-curves-development-version"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_response.html">sdmApp_response()</a></code> gains <code>type = "partial"</code>: partial dependence curves (Friedman 2001) average the predictions over a sample of the fitting points, instead of holding the other predictors at their median, which matters when predictors are correlated or interact. Marginal curves stay the default. The interface offers both.</li>

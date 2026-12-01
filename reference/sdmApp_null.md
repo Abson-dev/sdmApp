@@ -80,9 +80,9 @@ if (requireNamespace("dismo", quietly = TRUE)) {
 #> sdmApp null models: Generalized Linear Models - 19 models fitted on shuffled presence/absence labels
 #> 
 #>       metric observed null_mean null_sd      z p_value  n
-#>          AUC   0.4424    0.4929   0.035 -1.444    0.90 19
-#>    TSS (max)   0.0584    0.0758   0.036 -0.484    0.65 19
-#>  Boyce index  -0.3470   -0.0634   0.460 -0.617    0.80 19
+#>          AUC   0.4424    0.4928  0.0351 -1.436    0.90 19
+#>    TSS (max)   0.0584    0.0758  0.0359 -0.483    0.65 19
+#>  Boyce index  -0.3470   -0.0634  0.4597 -0.617    0.80 19
 #> 
 #> p_value: share of null models scoring at least as well.
 # }

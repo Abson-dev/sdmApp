@@ -37,6 +37,8 @@ conditions and interpret them.
   : Default grid of settings to tune
 - [`sdmApp_null()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_null.md)
   : Null-model significance of a model
+- [`sdmApp_compare()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_compare.md)
+  : Compare fitted models
 - [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md)
   : Ensemble of fitted models
 - [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)

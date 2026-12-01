@@ -55,7 +55,9 @@ on CRAN, install it from GitHub (see below).
 - Tune the settings of each method (regularization, complexity…) by
   cross-validation with
   [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md)
-- Combine the models into an ensemble weighted by their cross-validated
+- Compare the fitted models side by side
+  ([`sdmApp_compare()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_compare.md)),
+  and combine them into an ensemble weighted by their cross-validated
   AUC or TSS
 - Map the uncertainty of every model, ensemble and projection: the
   spread of the cross-validation fold models, and the disagreement
