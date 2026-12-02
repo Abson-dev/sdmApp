@@ -73,6 +73,7 @@ reference:
       - sdmApp_mess
   - title: Cross-validation
     contents:
+      - sdmApp_cluster_folds
       - sdmApp_fold_Explorer
 
 articles:

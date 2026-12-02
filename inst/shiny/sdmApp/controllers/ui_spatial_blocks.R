@@ -29,10 +29,8 @@ observeEvent(input$block_button, {
           biomod2 = FALSE, plot = FALSE, progress = FALSE, report = FALSE
         )
       } else {
-        blockCV::cv_cluster(
-          x = occ_sf(), column = species(), r = env(),
-          k = input$number_fold, biomod2 = FALSE, progress = FALSE,
-          report = FALSE
+        sdmApp::sdmApp_cluster_folds(occ_sf(), env(), species(),
+          k = input$number_fold
         )
       }
     ),
@@ -54,6 +52,18 @@ observeEvent(input$block_button, {
     list(type = "cluster", k = input$number_fold)
   }
   spatial_state$blocks <- result
+  if (isTRUE(result$dropped > 0)) {
+    showNotification(
+      sprintf(
+        paste(
+          "%d points have no predictor values (for example on coasts):",
+          "they were left out of the folds and of the models."
+        ),
+        result$dropped
+      ),
+      type = "warning", duration = 10
+    )
+  }
   updateSliderInput(session, "test_fold", max = input$number_fold, value = 1)
 })
 

@@ -39,7 +39,7 @@ the same kind of script in its R-Code tab, for every step you run there.
 |---|---|
 | Data | `sdmApp_read_layers()`, `sdmApp_occurrences()`, `sdmApp_gbif()`, `sdmApp_background()`, `sdmApp_worldclim()`, `sdmApp_cmip6()`, `sdmApp_thin()` |
 | Screening predictors | `sdmApp_vif()`, `sdmApp_enfa()` |
-| Cross-validation folds | `blockCV::cv_spatial()`, `blockCV::cv_cluster()` |
+| Cross-validation folds | `blockCV::cv_spatial()`, `sdmApp_cluster_folds()` |
 | Settings | `sdmApp_tune()`, `sdmApp_tuning_grid()` |
 | Fitting and evaluation | `sdmApp_fit()`, `sdmApp_null()` |
 | Interpretation | `sdmApp_importance()`, `sdmApp_response()` |
@@ -130,8 +130,10 @@ are chosen decides what the evaluation measures:
 * **environmental clusters** test transfer to new conditions, which is
   what projecting to a future climate requires (Roberts et al. 2017).
 
-blockCV builds the last two. Its random steps are seeded with `set.seed()`
-(`cv_cluster()` does not use its `seed` argument for point data):
+blockCV builds spatial blocks, seeded with `set.seed()`.
+`sdmApp_cluster_folds()` builds environmental clusters with blockCV, seeds
+them, and handles points without predictor values (for example on
+coasts), which get no fold:
 
 ```{r folds}
 set.seed(1994)
@@ -140,11 +142,7 @@ spatial <- blockCV::cv_spatial(occ,
   size = 3000, k = 3, biomod2 = FALSE, plot = FALSE, progress = FALSE,
   report = FALSE
 )
-set.seed(1994)
-clusters <- blockCV::cv_cluster(occ,
-  column = "Faidherbia.albida", r = env,
-  k = 3, biomod2 = FALSE, progress = FALSE, report = FALSE
-)
+clusters <- sdmApp_cluster_folds(occ, env, "Faidherbia.albida", k = 3)
 ```
 
 # Choosing the settings
