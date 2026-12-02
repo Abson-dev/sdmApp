@@ -10,7 +10,7 @@ there.
 |----|----|
 | Data | [`sdmApp_read_layers()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_read_layers.md), [`sdmApp_occurrences()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_occurrences.md), [`sdmApp_gbif()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_gbif.md), [`sdmApp_background()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_background.md), [`sdmApp_worldclim()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_worldclim.md), [`sdmApp_cmip6()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cmip6.md), [`sdmApp_thin()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_thin.md) |
 | Screening predictors | [`sdmApp_vif()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_vif.md), [`sdmApp_enfa()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_enfa.md) |
-| Cross-validation folds | [`blockCV::cv_spatial()`](https://rdrr.io/pkg/blockCV/man/cv_spatial.html), [`blockCV::cv_cluster()`](https://rdrr.io/pkg/blockCV/man/cv_cluster.html) |
+| Cross-validation folds | [`blockCV::cv_spatial()`](https://rdrr.io/pkg/blockCV/man/cv_spatial.html), [`sdmApp_cluster_folds()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cluster_folds.md) |
 | Settings | [`sdmApp_tune()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tune.md), [`sdmApp_tuning_grid()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_tuning_grid.md) |
 | Fitting and evaluation | [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md), [`sdmApp_null()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_null.md) |
 | Interpretation | [`sdmApp_importance()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_importance.md), [`sdmApp_response()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_response.md) |
@@ -119,9 +119,12 @@ points are chosen decides what the evaluation measures:
 - **environmental clusters** test transfer to new conditions, which is
   what projecting to a future climate requires (Roberts et al. 2017).
 
-blockCV builds the last two. Its random steps are seeded with
-[`set.seed()`](https://rdrr.io/r/base/Random.html) (`cv_cluster()` does
-not use its `seed` argument for point data):
+blockCV builds spatial blocks, seeded with
+[`set.seed()`](https://rdrr.io/r/base/Random.html).
+[`sdmApp_cluster_folds()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cluster_folds.md)
+builds environmental clusters with blockCV, seeds them, and handles
+points without predictor values (for example on coasts), which get no
+fold:
 
 ``` r
 
@@ -131,11 +134,7 @@ spatial <- blockCV::cv_spatial(occ,
   size = 3000, k = 3, biomod2 = FALSE, plot = FALSE, progress = FALSE,
   report = FALSE
 )
-set.seed(1994)
-clusters <- blockCV::cv_cluster(occ,
-  column = "Faidherbia.albida", r = env,
-  k = 3, biomod2 = FALSE, progress = FALSE, report = FALSE
-)
+clusters <- sdmApp_cluster_folds(occ, env, "Faidherbia.albida", k = 3)
 ```
 
 ## Choosing the settings

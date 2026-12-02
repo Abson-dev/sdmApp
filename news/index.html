@@ -36,6 +36,10 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
 <div class="section level3">
+<h3 id="environmental-folds-with-missing-values-development-version">Environmental folds with missing values<a class="anchor" aria-label="anchor" href="#environmental-folds-with-missing-values-development-version"></a></h3>
+<ul><li>Fixed: environmental cross-validation folds failed (“The input raster layer does not cover all the column points”) when an occurrence point fell on a cell without predictor values, for example on a coast. New <code><a href="../reference/sdmApp_cluster_folds.html">sdmApp_cluster_folds()</a></code> clusters the points that have values and gives the others no fold, which models ignore; the interface tells how many points were left out, and the R-Code tab uses the new function. With complete data the folds are unchanged.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="example-data-in-one-click-development-version">Example data in one click<a class="anchor" aria-label="anchor" href="#example-data-in-one-click-development-version"></a></h3>
 <ul><li>The Data Upload tab has a “Try with example data” button loading five predictors and a sample of 1,500 Niakhar occurrences of <em>Faidherbia albida</em>, so the whole workflow can be explored without one’s own files. The R-Code tab rebuilds them with <code><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file()</a></code>, so the script runs on any machine.</li>
 </ul></div>

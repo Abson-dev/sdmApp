@@ -2,6 +2,17 @@
 
 ## sdmApp (development version)
 
+### Environmental folds with missing values
+
+- Fixed: environmental cross-validation folds failed (“The input raster
+  layer does not cover all the column points”) when an occurrence point
+  fell on a cell without predictor values, for example on a coast. New
+  [`sdmApp_cluster_folds()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cluster_folds.md)
+  clusters the points that have values and gives the others no fold,
+  which models ignore; the interface tells how many points were left
+  out, and the R-Code tab uses the new function. With complete data the
+  folds are unchanged.
+
 ### Example data in one click
 
 - The Data Upload tab has a “Try with example data” button loading five

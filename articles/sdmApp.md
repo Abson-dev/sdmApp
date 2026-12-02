@@ -665,7 +665,7 @@ sessionInfo()
 #> [1] sdmApp_0.1.0.9000
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] gtable_0.3.6         xfun_0.62            bslib_0.12.0        
+#>  [1] gtable_0.3.6         xfun_0.63            bslib_0.12.0        
 #>  [4] ggplot2_4.0.4        raster_3.6-32        htmlwidgets_1.6.4   
 #>  [7] lattice_0.23-1       vctrs_0.7.3          tools_4.6.2         
 #> [10] generics_0.1.4       parallel_4.6.2       tibble_3.3.1        
@@ -686,7 +686,7 @@ sessionInfo()
 #> [55] rmarkdown_2.32       otel_0.3.0           ragg_1.5.2          
 #> [58] shiny_1.15.0         evaluate_1.0.5       knitr_1.52          
 #> [61] s2_1.1.13            rlang_1.3.0          Rcpp_1.1.2          
-#> [64] xtable_1.8-8         glue_1.8.1           DBI_1.3.0           
+#> [64] xtable_1.8-8         glue_1.8.1           DBI_1.4.0           
 #> [67] blockCV_4.0-1        jsonlite_2.0.0       R6_2.6.1            
 #> [70] systemfonts_1.3.4    fs_2.1.0             units_1.0-1
 ```

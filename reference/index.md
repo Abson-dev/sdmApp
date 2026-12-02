@@ -96,5 +96,7 @@ projecting.
 
 ## Cross-validation
 
+- [`sdmApp_cluster_folds()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cluster_folds.md)
+  : Environmental cross-validation folds
 - [`sdmApp_fold_Explorer()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fold_Explorer.md)
   : Explore spatial cross-validation folds

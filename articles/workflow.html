@@ -93,7 +93,7 @@ every step you run there.</p>
 <td>Cross-validation folds</td>
 <td>
 <code><a href="https://rdrr.io/pkg/blockCV/man/cv_spatial.html" class="external-link">blockCV::cv_spatial()</a></code>,
-<code><a href="https://rdrr.io/pkg/blockCV/man/cv_cluster.html" class="external-link">blockCV::cv_cluster()</a></code>
+<code><a href="../reference/sdmApp_cluster_folds.html">sdmApp_cluster_folds()</a></code>
 </td>
 </tr>
 <tr class="even">
@@ -221,9 +221,10 @@ when points are spatially autocorrelated;</li>
 conditions, which is what projecting to a future climate requires
 (Roberts et al. 2017).</li>
 </ul>
-<p>blockCV builds the last two. Its random steps are seeded with
-<code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code> (<code>cv_cluster()</code> does not use its
-<code>seed</code> argument for point data):</p>
+<p>blockCV builds spatial blocks, seeded with <code><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed()</a></code>.
+<code><a href="../reference/sdmApp_cluster_folds.html">sdmApp_cluster_folds()</a></code> builds environmental clusters with
+blockCV, seeds them, and handles points without predictor values (for
+example on coasts), which get no fold:</p>
 <div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1994</span><span class="op">)</span></span>
 <span><span class="va">spatial</span> <span class="op">&lt;-</span> <span class="fu">blockCV</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/blockCV/man/cv_spatial.html" class="external-link">cv_spatial</a></span><span class="op">(</span><span class="va">occ</span>,</span>
@@ -231,11 +232,7 @@ conditions, which is what projecting to a future climate requires
 <span>  size <span class="op">=</span> <span class="fl">3000</span>, k <span class="op">=</span> <span class="fl">3</span>, biomod2 <span class="op">=</span> <span class="cn">FALSE</span>, plot <span class="op">=</span> <span class="cn">FALSE</span>, progress <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  report <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
-<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">1994</span><span class="op">)</span></span>
-<span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu">blockCV</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/blockCV/man/cv_cluster.html" class="external-link">cv_cluster</a></span><span class="op">(</span><span class="va">occ</span>,</span>
-<span>  column <span class="op">=</span> <span class="st">"Faidherbia.albida"</span>, r <span class="op">=</span> <span class="va">env</span>,</span>
-<span>  k <span class="op">=</span> <span class="fl">3</span>, biomod2 <span class="op">=</span> <span class="cn">FALSE</span>, progress <span class="op">=</span> <span class="cn">FALSE</span>, report <span class="op">=</span> <span class="cn">FALSE</span></span>
-<span><span class="op">)</span></span></code></pre></div>
+<span><span class="va">clusters</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_cluster_folds.html">sdmApp_cluster_folds</a></span><span class="op">(</span><span class="va">occ</span>, <span class="va">env</span>, <span class="st">"Faidherbia.albida"</span>, k <span class="op">=</span> <span class="fl">3</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="choosing-the-settings">Choosing the settings<a class="anchor" aria-label="anchor" href="#choosing-the-settings"></a>
