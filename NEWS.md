@@ -1,5 +1,13 @@
 # sdmApp (development version)
 
+## Range change by area
+
+* `sdmApp_project()` gives the current, projected, lost, gained and stable
+  range in km2 as well as in cells, and the range change as a percentage
+  of area: cells in longitude and latitude get smaller towards the poles,
+  so counting cells gave those far from the equator too much weight. The
+  share of novel conditions (new `novel_percent` element) is also by area.
+
 ## Environmental folds with missing values
 
 * Fixed: environmental cross-validation folds failed ("The input raster

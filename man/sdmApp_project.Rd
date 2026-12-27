@@ -21,11 +21,14 @@ largest source of uncertainty.}
 An object of class \code{sdmApp_projection}: a list with the
 projected suitability (\code{prediction}) and \code{presence_absence} (with the
 model's threshold), the \code{mess} map (\code{\link[=sdmApp_mess]{sdmApp_mess()}}; for an
-ensemble, the minimum over its members) and, when asked for,
+ensemble, the minimum over its members), the percentage of the area
+with novel conditions (\code{novel_percent}) and, when asked for,
 \code{uncertainty} (and \code{agreement} for an ensemble). When \code{newenv} shares
 the grid of the fitted maps, also the \code{change} in suitability, the
 \code{range_change} map (absent, lost, gained, stable presence) and a
-\code{range_summary} table.
+\code{range_summary} table, in numbers of cells and, when the coordinate
+reference system is known, in km2. Prefer the areas for layers in
+longitude and latitude, whose cells get smaller towards the poles.
 }
 \description{
 Predicts a fit (\code{\link[=sdmApp_fit]{sdmApp_fit()}}) or an ensemble (\code{\link[=sdmApp_ensemble]{sdmApp_ensemble()}}) on

@@ -741,11 +741,14 @@ predict_surface <- function(x, newenv) {
 #' @return An object of class `sdmApp_projection`: a list with the
 #'   projected suitability (`prediction`) and `presence_absence` (with the
 #'   model's threshold), the `mess` map ([sdmApp_mess()]; for an
-#'   ensemble, the minimum over its members) and, when asked for,
+#'   ensemble, the minimum over its members), the percentage of the area
+#'   with novel conditions (`novel_percent`) and, when asked for,
 #'   `uncertainty` (and `agreement` for an ensemble). When `newenv` shares
 #'   the grid of the fitted maps, also the `change` in suitability, the
 #'   `range_change` map (absent, lost, gained, stable presence) and a
-#'   `range_summary` table.
+#'   `range_summary` table, in numbers of cells and, when the coordinate
+#'   reference system is known, in km2. Prefer the areas for layers in
+#'   longitude and latitude, whose cells get smaller towards the poles.
 #' @export
 sdmApp_project <- function(x, newenv, uncertainty = TRUE) {
   extra <- list()
@@ -784,7 +787,8 @@ sdmApp_project <- function(x, newenv, uncertainty = TRUE) {
   out <- list(
     prediction = future$prediction,
     presence_absence = future$presence_absence,
-    mess = mess
+    mess = mess,
+    novel_percent = novel_percent(mess)
   )
   out <- c(out, extra)
 
@@ -807,26 +811,57 @@ sdmApp_project <- function(x, newenv, uncertainty = TRUE) {
   out
 }
 
-# Cells lost, gained and kept between two presence/absence maps.
+# Area of the cells of a map in km2, or NULL when its coordinate reference
+# system is unknown.
+cell_areas <- function(r) {
+  if (is.na(terra::crs(r)) || !nzchar(terra::crs(r))) {
+    return(NULL)
+  }
+  as.vector(terra::values(terra::cellSize(r, mask = FALSE, unit = "km")))
+}
+
+# Cells, and area, lost, gained and kept between two presence/absence maps.
 range_summary <- function(current, projected) {
   cur <- as.logical(terra::values(current))
   fut <- as.logical(terra::values(projected))
   ok <- !is.na(cur) & !is.na(fut)
-  cur <- cur[ok]
-  fut <- fut[ok]
-  n_current <- sum(cur)
-  lost <- sum(cur & !fut)
-  gained <- sum(!cur & fut)
-  data.frame(
-    Measure = c(
-      "Current range (cells)", "Projected range (cells)", "Lost (cells)",
-      "Gained (cells)", "Stable (cells)", "Range change (%)"
-    ),
-    Value = c(
-      n_current, sum(fut), lost, gained, sum(cur & fut),
-      if (n_current > 0) round(100 * (gained - lost) / n_current, 1) else NA
+  measures <- function(size, unit, change, digits) {
+    total <- function(cells) sum(size[ok & cells])
+    now <- total(cur)
+    lost <- total(cur & !fut)
+    gained <- total(!cur & fut)
+    data.frame(
+      Measure = c(
+        paste0(
+          c("Current range", "Projected range", "Lost", "Gained", "Stable"),
+          " (", unit, ")"
+        ),
+        change
+      ),
+      Value = c(
+        round(c(now, total(fut), lost, gained, total(cur & fut)), digits),
+        if (now > 0) round(100 * (gained - lost) / now, 1) else NA
+      )
     )
-  )
+  }
+  out <- measures(rep(1, length(cur)), "cells", "Range change (%)", 0)
+  area <- cell_areas(current)
+  if (!is.null(area)) {
+    out <- rbind(
+      out, measures(area, "km2", "Range change (% of area)", 1)
+    )
+  }
+  out
+}
+
+# Percentage of the mapped area (of the cells when the coordinate reference
+# system is unknown) with novel conditions.
+novel_percent <- function(mess) {
+  values <- as.vector(terra::values(mess))
+  area <- cell_areas(mess)
+  if (is.null(area)) area <- rep(1, length(values))
+  ok <- !is.na(values)
+  round(100 * sum(area[ok & values < 0]) / sum(area[ok]), 1)
 }
 
 # Predicted suitability of a fit (or an ensemble) for a table of predictor
@@ -1003,13 +1038,12 @@ print.sdmApp_projection <- function(x, ...) {
   cat("sdmApp projection:", paste(names(x), collapse = ", "), "\n")
   if (!is.null(x$range_summary)) {
     s <- x$range_summary
-    s$Value <- format(s$Value, drop0trailing = TRUE)
+    s$Value <- format(s$Value, drop0trailing = TRUE, scientific = FALSE)
     print(s, row.names = FALSE)
   }
-  mess <- terra::values(x$mess)
   cat(
-    "Cells with novel conditions (MESS < 0):",
-    paste0(round(100 * mean(mess < 0, na.rm = TRUE), 1), "%\n")
+    "Area with novel conditions (MESS < 0):",
+    paste0(x$novel_percent, "%\n")
   )
   invisible(x)
 }
