@@ -1,6 +1,35 @@
 # Changelog
 
-## sdmApp (development version)
+## sdmApp 0.2.0
+
+### CRAN policies
+
+- [`sdmApp_worldclim()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_worldclim.md)
+  and
+  [`sdmApp_cmip6()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_cmip6.md)
+  no longer have a default `path`: give the folder where the downloads
+  are written, for example
+  [`tempdir()`](https://rdrr.io/r/base/tempfile.html). They used to
+  write to the user’s cache folder.
+- Climate layers downloaded from the interface are written to the
+  temporary folder of the session. Set
+  `options(sdmApp.download_dir = "a/folder")` to keep them between
+  sessions. The R-Code tab writes the folder in the script.
+- `sdmApp(shiny.server = TRUE)` no longer changes the user’s
+  [`options()`](https://rdrr.io/r/base/options.html): the application
+  sets them when it starts and restores them when it stops.
+- Functions with a `seed` argument restore the state of the random
+  number generator when they finish, so they no longer affect the random
+  numbers drawn afterwards. Their results are unchanged.
+
+### Range change by area
+
+- [`sdmApp_project()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_project.md)
+  gives the current, projected, lost, gained and stable range in km2 as
+  well as in cells, and the range change as a percentage of area: cells
+  in longitude and latitude get smaller towards the poles, so counting
+  cells gave those far from the equator too much weight. The share of
+  novel conditions (new `novel_percent` element) is also by area.
 
 ### Environmental folds with missing values
 
@@ -300,9 +329,8 @@
   It only converts to `raster`/`sp` when calling `CENFA`, which does not
   support the newer classes. Rasters are read with
   [`terra::rast()`](https://rspatial.github.io/terra/reference/rast.html)
-  instead of
-  [`SSDM::load_var()`](https://rdrr.io/pkg/SSDM/man/load_var.html);
-  layers with a different grid are aligned on the first one.
+  instead of `SSDM::load_var()`; layers with a different grid are
+  aligned on the first one.
 - The seven model pages (Bioclim, Domain, Mahalanobis, GLM, MaxEnt,
   Random Forest, SVM) share a single shiny module backed by one
   cross-validation function, replacing seven copy-pasted controllers.

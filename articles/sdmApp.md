@@ -534,15 +534,21 @@ warmer <- predictors
 warmer[["bio1"]] <- warmer[["bio1"]] + 1
 projection <- sdmApp_project(ensemble, warmer)
 projection
-#> sdmApp projection: prediction, presence_absence, mess, uncertainty, agreement, change, range_change, range_summary 
-#>                  Measure  Value
-#>    Current range (cells)   4375
-#>  Projected range (cells)   8463
-#>             Lost (cells)      0
-#>           Gained (cells)   4088
-#>           Stable (cells)   4375
-#>         Range change (%)   93.4
-#> Cells with novel conditions (MESS < 0): 100%
+#> sdmApp projection: prediction, presence_absence, mess, novel_percent, uncertainty, agreement, change, range_change, range_summary 
+#>                   Measure  Value
+#>     Current range (cells)   4375
+#>   Projected range (cells)   8463
+#>              Lost (cells)      0
+#>            Gained (cells)   4088
+#>            Stable (cells)   4375
+#>          Range change (%)   93.4
+#>       Current range (km2)  226.4
+#>     Projected range (km2)    438
+#>                Lost (km2)      0
+#>              Gained (km2)  211.6
+#>              Stable (km2)  226.4
+#>  Range change (% of area)   93.5
+#> Area with novel conditions (MESS < 0): 100%
 ```
 
 ``` r
@@ -662,33 +668,32 @@ sessionInfo()
 #> [1] stats     graphics  grDevices utils     datasets  methods   base     
 #> 
 #> other attached packages:
-#> [1] sdmApp_0.1.0.9000
+#> [1] sdmApp_0.2.0
 #> 
 #> loaded via a namespace (and not attached):
-#>  [1] gtable_0.3.6         xfun_0.63            bslib_0.12.0        
-#>  [4] ggplot2_4.0.4        raster_3.6-32        htmlwidgets_1.6.4   
-#>  [7] lattice_0.23-1       vctrs_0.7.3          tools_4.6.2         
-#> [10] generics_0.1.4       parallel_4.6.2       tibble_3.3.1        
-#> [13] proxy_0.4-29         pkgconfig_2.0.3      KernSmooth_2.23-27  
-#> [16] RColorBrewer_1.1-3   S7_1.0.0             desc_1.4.3          
-#> [19] lifecycle_1.0.5      compiler_4.6.2       farver_2.1.2        
-#> [22] textshaping_1.1.0    terra_1.9-60         dismo_1.3-16        
-#> [25] codetools_0.2-20     httpuv_1.6.17        htmltools_0.5.9     
-#> [28] class_7.3-24         sass_0.5.0           yaml_2.3.12         
-#> [31] pillar_1.11.1        pkgdown_2.2.1        later_1.4.8         
-#> [34] jquerylib_0.1.4      classInt_0.4-11      cachem_1.1.0        
-#> [37] wk_0.9.5             mime_0.13            tidyselect_1.2.1    
-#> [40] digest_0.6.39        sf_1.1-3             dplyr_1.2.1         
-#> [43] labeling_0.4.3       cowplot_1.2.0        fastmap_1.2.0       
-#> [46] grid_4.6.2           cli_3.6.6            magrittr_2.0.5      
-#> [49] randomForest_4.7-1.2 e1071_1.7-17         withr_3.0.3         
-#> [52] scales_1.4.0         promises_1.5.0       sp_2.2-4            
-#> [55] rmarkdown_2.32       otel_0.3.0           ragg_1.5.2          
-#> [58] shiny_1.15.0         evaluate_1.0.5       knitr_1.52          
-#> [61] s2_1.1.13            rlang_1.3.0          Rcpp_1.1.2          
-#> [64] xtable_1.8-8         glue_1.8.1           DBI_1.4.0           
-#> [67] blockCV_4.0-1        jsonlite_2.0.0       R6_2.6.1            
-#> [70] systemfonts_1.3.4    fs_2.1.0             units_1.0-1
+#>  [1] s2_1.1.13            sass_0.5.0           class_7.3-24        
+#>  [4] KernSmooth_2.23-27   lattice_0.23-1       magrittr_2.0.5      
+#>  [7] digest_0.6.39        evaluate_1.0.5       grid_4.6.2          
+#> [10] RColorBrewer_1.1-3   fastmap_1.2.0        jsonlite_2.1.0      
+#> [13] e1071_1.7-17         DBI_1.4.0            promises_1.5.0      
+#> [16] scales_1.4.0         blockCV_4.0-1        codetools_0.2-20    
+#> [19] textshaping_1.1.0    jquerylib_0.1.4      cli_3.6.6           
+#> [22] shiny_1.16.1         rlang_1.3.0          units_1.1-2         
+#> [25] cowplot_1.2.0        withr_3.0.3          cachem_1.1.0        
+#> [28] yaml_2.3.12          otel_0.3.0           parallel_4.6.2      
+#> [31] tools_4.6.2          raster_3.6-32        ggplot2_4.0.5       
+#> [34] httpuv_1.6.17        mime_0.13            vctrs_0.7.4         
+#> [37] R6_2.6.1             proxy_0.4-29         lifecycle_1.0.5     
+#> [40] classInt_0.4-11      randomForest_4.7-1.2 fs_2.1.0            
+#> [43] htmlwidgets_1.6.4    ragg_1.6.0           desc_1.4.3          
+#> [46] pillar_1.11.1        later_1.4.8          pkgdown_2.2.1       
+#> [49] terra_1.9-67         bslib_0.12.0         gtable_0.3.6        
+#> [52] dismo_1.3-16         glue_1.8.1           Rcpp_1.1.2          
+#> [55] sf_1.1-4             systemfonts_1.3.6    xfun_0.64           
+#> [58] knitr_1.53           xtable_1.8-8         farver_2.1.2        
+#> [61] htmltools_0.5.9      labeling_0.4.3       rmarkdown_2.33      
+#> [64] wk_0.9.5             compiler_4.6.2       S7_1.0.1            
+#> [67] sp_2.2-4
 ```
 
 ## References

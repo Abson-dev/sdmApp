@@ -54,8 +54,9 @@ object. Otherwise the function is called for its side effect of starting
 the interactive interface and returns the value of
 [`shiny::runApp()`](https://rdrr.io/pkg/shiny/man/runApp.html)
 invisibly. The global [`options()`](https://rdrr.io/r/base/options.html)
-that `sdmApp()` sets (`shiny.maxRequestSize`, `shiny.fullstacktrace`,
-`shiny.trace`) are restored when the app stops.
+that the application needs (`shiny.maxRequestSize`,
+`shiny.fullstacktrace`, `shiny.trace`) are set when it starts and
+restored when it stops, in both cases.
 
 ## Details
 
@@ -73,6 +74,11 @@ MaxEnt, random forests, SVMs) run on several CPU cores: by default one
 less than the machine has, at most 4. Set `options(sdmApp.cores = n)`
 before launching the interface to change it (1 turns parallel computing
 off). Results do not depend on the number of cores.
+
+Climate layers downloaded from the interface are written to the
+temporary folder of the R session and deleted with it. To keep them
+between sessions, set `options(sdmApp.download_dir = "a/folder")` before
+launching the interface.
 
 ## Author
 

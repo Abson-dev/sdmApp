@@ -11,7 +11,7 @@ future climate scenario."><meta property="og:image" content="https://abson-dev.g
 
     <a class="navbar-brand me-2" href="../index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -74,11 +74,14 @@ largest source of uncertainty.</p></dd>
     <p>An object of class <code>sdmApp_projection</code>: a list with the
 projected suitability (<code>prediction</code>) and <code>presence_absence</code> (with the
 model's threshold), the <code>mess</code> map (<code><a href="sdmApp_mess.html">sdmApp_mess()</a></code>; for an
-ensemble, the minimum over its members) and, when asked for,
+ensemble, the minimum over its members), the percentage of the area
+with novel conditions (<code>novel_percent</code>) and, when asked for,
 <code>uncertainty</code> (and <code>agreement</code> for an ensemble). When <code>newenv</code> shares
 the grid of the fitted maps, also the <code>change</code> in suitability, the
 <code>range_change</code> map (absent, lost, gained, stable presence) and a
-<code>range_summary</code> table.</p>
+<code>range_summary</code> table, in numbers of cells and, when the coordinate
+reference system is known, in km2. Prefer the areas for layers in
+longitude and latitude, whose cells get smaller towards the poles.</p>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

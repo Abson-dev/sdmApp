@@ -69,7 +69,9 @@ sampling bias, and weighting presences and background equally
 
 ``` r
 
-env <- sdmApp_worldclim(extent = c(-17.6, -11.3, 12.2, 16.8), res = 10)
+env <- sdmApp_worldclim(
+  extent = c(-17.6, -11.3, 12.2, 16.8), res = 10, path = tempdir()
+)
 presence <- sdmApp_gbif("Faidherbia albida",
   extent = c(-17.6, -11.3, 12.2, 16.8)
 )
@@ -339,15 +341,21 @@ if ("bio12" %in% names(future)) {
 }
 projection <- sdmApp_project(ensemble, future)
 projection
-#> sdmApp projection: prediction, presence_absence, mess, uncertainty, agreement, change, range_change, range_summary 
-#>                  Measure  Value
-#>    Current range (cells)   4601
-#>  Projected range (cells)   1496
-#>             Lost (cells)   4047
-#>           Gained (cells)    942
-#>           Stable (cells)    554
-#>         Range change (%)  -67.5
-#> Cells with novel conditions (MESS < 0): 100%
+#> sdmApp projection: prediction, presence_absence, mess, novel_percent, uncertainty, agreement, change, range_change, range_summary 
+#>                   Measure  Value
+#>     Current range (cells)   4601
+#>   Projected range (cells)   1496
+#>              Lost (cells)   4047
+#>            Gained (cells)    942
+#>            Stable (cells)    554
+#>          Range change (%)  -67.5
+#>       Current range (km2)  238.1
+#>     Projected range (km2)   77.5
+#>                Lost (km2)  209.4
+#>              Gained (km2)   48.8
+#>              Stable (km2)   28.7
+#>  Range change (% of area)  -67.5
+#> Area with novel conditions (MESS < 0): 100%
 op <- graphics::par(mfrow = c(1, 2))
 terra::plot(projection$range_change, main = "Range change")
 terra::plot(projection$mess, main = "Novel conditions (MESS)")

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">sdmApp</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.0.9000</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,64 +34,78 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="sdmapp-development-version">sdmApp (development version)<a class="anchor" aria-label="anchor" href="#sdmapp-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.2.0" id="sdmapp-020">sdmApp 0.2.0<a class="anchor" aria-label="anchor" href="#sdmapp-020"></a></h2>
 <div class="section level3">
-<h3 id="environmental-folds-with-missing-values-development-version">Environmental folds with missing values<a class="anchor" aria-label="anchor" href="#environmental-folds-with-missing-values-development-version"></a></h3>
+<h3 id="cran-policies-0-2-0">CRAN policies<a class="anchor" aria-label="anchor" href="#cran-policies-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/sdmApp_worldclim.html">sdmApp_worldclim()</a></code> and <code><a href="../reference/sdmApp_cmip6.html">sdmApp_cmip6()</a></code> no longer have a default <code>path</code>: give the folder where the downloads are written, for example <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>. They used to write to the user’s cache folder.</li>
+<li>Climate layers downloaded from the interface are written to the temporary folder of the session. Set <code>options(sdmApp.download_dir = "a/folder")</code> to keep them between sessions. The R-Code tab writes the folder in the script.</li>
+<li>
+<code>sdmApp(shiny.server = TRUE)</code> no longer changes the user’s <code><a href="https://rdrr.io/r/base/options.html" class="external-link">options()</a></code>: the application sets them when it starts and restores them when it stops.</li>
+<li>Functions with a <code>seed</code> argument restore the state of the random number generator when they finish, so they no longer affect the random numbers drawn afterwards. Their results are unchanged.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="range-change-by-area-0-2-0">Range change by area<a class="anchor" aria-label="anchor" href="#range-change-by-area-0-2-0"></a></h3>
+<ul><li>
+<code><a href="../reference/sdmApp_project.html">sdmApp_project()</a></code> gives the current, projected, lost, gained and stable range in km2 as well as in cells, and the range change as a percentage of area: cells in longitude and latitude get smaller towards the poles, so counting cells gave those far from the equator too much weight. The share of novel conditions (new <code>novel_percent</code> element) is also by area.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="environmental-folds-with-missing-values-0-2-0">Environmental folds with missing values<a class="anchor" aria-label="anchor" href="#environmental-folds-with-missing-values-0-2-0"></a></h3>
 <ul><li>Fixed: environmental cross-validation folds failed (“The input raster layer does not cover all the column points”) when an occurrence point fell on a cell without predictor values, for example on a coast. New <code><a href="../reference/sdmApp_cluster_folds.html">sdmApp_cluster_folds()</a></code> clusters the points that have values and gives the others no fold, which models ignore; the interface tells how many points were left out, and the R-Code tab uses the new function. With complete data the folds are unchanged.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="example-data-in-one-click-development-version">Example data in one click<a class="anchor" aria-label="anchor" href="#example-data-in-one-click-development-version"></a></h3>
+<h3 id="example-data-in-one-click-0-2-0">Example data in one click<a class="anchor" aria-label="anchor" href="#example-data-in-one-click-0-2-0"></a></h3>
 <ul><li>The Data Upload tab has a “Try with example data” button loading five predictors and a sample of 1,500 Niakhar occurrences of <em>Faidherbia albida</em>, so the whole workflow can be explored without one’s own files. The R-Code tab rebuilds them with <code><a href="https://rdrr.io/r/base/system.file.html" class="external-link">system.file()</a></code>, so the script runs on any machine.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="spatial-sorting-bias-development-version">Spatial sorting bias<a class="anchor" aria-label="anchor" href="#spatial-sorting-bias-development-version"></a></h3>
+<h3 id="spatial-sorting-bias-0-2-0">Spatial sorting bias<a class="anchor" aria-label="anchor" href="#spatial-sorting-bias-0-2-0"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_ssb.html">sdmApp_ssb()</a></code> measures the spatial sorting bias of each cross-validation fold (Hijmans 2012): the mean distance from test presences to the nearest training presence, divided by that of test absences. Well below 1, the AUC is inflated by distance alone. It agrees with <code><a href="https://rdrr.io/pkg/dismo/man/ssb.html" class="external-link">dismo::ssb()</a></code>.</li>
 <li>Fits keep the coordinates of their points (<code>cv$coords</code>) for this purpose, and the per-fold evaluation table of the interface shows the sorting bias.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="comparing-models-development-version">Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models-development-version"></a></h3>
+<h3 id="comparing-models-0-2-0">Comparing models<a class="anchor" aria-label="anchor" href="#comparing-models-0-2-0"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_compare.html">sdmApp_compare()</a></code> tabulates fitted models: the mean and standard deviation of their cross-validated AUC, TSS and Boyce index, their number of predictors and points, folds and settings, best first.</li>
 <li>The Ensemble page has a “Compare models” tab with this table, box plots of the metrics of every fold and the suitability maps side by side; the R-Code tab records the comparison.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="partial-dependence-curves-development-version">Partial dependence curves<a class="anchor" aria-label="anchor" href="#partial-dependence-curves-development-version"></a></h3>
+<h3 id="partial-dependence-curves-0-2-0">Partial dependence curves<a class="anchor" aria-label="anchor" href="#partial-dependence-curves-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_response.html">sdmApp_response()</a></code> gains <code>type = "partial"</code>: partial dependence curves (Friedman 2001) average the predictions over a sample of the fitting points, instead of holding the other predictors at their median, which matters when predictors are correlated or interact. Marginal curves stay the default. The interface offers both.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="documentation-development-version">Documentation<a class="anchor" aria-label="anchor" href="#documentation-development-version"></a></h3>
+<h3 id="documentation-0-2-0">Documentation<a class="anchor" aria-label="anchor" href="#documentation-0-2-0"></a></h3>
 <ul><li>New vignette “A complete modelling workflow in R” (<code><a href="../articles/workflow.html">vignette("workflow")</a></code>): data, predictor screening, random, spatial and environmental cross-validation, tuning, significance tests, interpretation, ensembles, projections and uncertainty, with the exported functions.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="parallel-computing-development-version">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-development-version"></a></h3>
+<h3 id="parallel-computing-0-2-0">Parallel computing<a class="anchor" aria-label="anchor" href="#parallel-computing-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> and <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> gain a <code>cores</code> argument to fit the models on several CPU cores. Every model is seeded, so the results are identical whatever the number of cores. Starting the workers takes a few seconds: it pays off for slow methods (tuning boosted regression trees was twice as fast on 4 cores) but not for fast ones.</li>
 <li>The interface uses several cores for the tuning and null models of slow methods, set by <code>options(sdmApp.cores = ...)</code> (by default one less than the machine has, at most 4).</li>
 </ul></div>
 <div class="section level3">
-<h3 id="html-reports-development-version">HTML reports<a class="anchor" aria-label="anchor" href="#html-reports-development-version"></a></h3>
+<h3 id="html-reports-0-2-0">HTML reports<a class="anchor" aria-label="anchor" href="#html-reports-0-2-0"></a></h3>
 <ul><li>The R-Code tab can download an HTML report of the analysis: the script of every step is run again and shown with its results and maps, as a single self-contained file (images embedded, nothing fetched from the internet). It is made with knitr and the markdown package, so pandoc is not needed; markdown is added to Suggests.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="significance-of-models-development-version">Significance of models<a class="anchor" aria-label="anchor" href="#significance-of-models-development-version"></a></h3>
+<h3 id="significance-of-models-0-2-0">Significance of models<a class="anchor" aria-label="anchor" href="#significance-of-models-0-2-0"></a></h3>
 <ul><li>New <code><a href="../reference/sdmApp_null.html">sdmApp_null()</a></code> tests whether a model predicts better than chance: the presence/absence labels are shuffled and the model cross-validated again <code>n</code> times, with the same method, settings and folds, giving null distributions of the AUC, TSS and Boyce index, z scores and p-values (Raes and ter Steege 2007; Bohl et al. 2019).</li>
 <li>Fits keep their cross-validation folds and Boyce background (<code>cv</code>) for this purpose.</li>
 <li>The Model evaluation tab of every model page has a significance test with a plot of the null distributions; the R-Code tab records it.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="environmental-cross-validation-development-version">Environmental cross-validation<a class="anchor" aria-label="anchor" href="#environmental-cross-validation-development-version"></a></h3>
+<h3 id="environmental-cross-validation-0-2-0">Environmental cross-validation<a class="anchor" aria-label="anchor" href="#environmental-cross-validation-0-2-0"></a></h3>
 <ul><li>The Spatial Analysis page “Cross-validation folds” (formerly “Spatial blocking”) can also build environmental folds with <code><a href="https://rdrr.io/pkg/blockCV/man/cv_cluster.html" class="external-link">blockCV::cv_cluster()</a></code>: points are grouped by k-means clustering of their predictor values, so each test fold holds conditions the model was not fitted on, as when projecting to a future climate (Roberts et al. 2017). Models, tuning and the R-Code tab use them like spatial blocks.</li>
 <li>Folds are seeded before calling blockCV, as <code>cv_cluster()</code> does not use its <code>seed</code> argument for point data.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="background-points-for-presence-only-data-development-version">Background points for presence-only data<a class="anchor" aria-label="anchor" href="#background-points-for-presence-only-data-development-version"></a></h3>
+<h3 id="background-points-for-presence-only-data-0-2-0">Background points for presence-only data<a class="anchor" aria-label="anchor" href="#background-points-for-presence-only-data-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_background.html">sdmApp_background()</a></code> can draw background points within a distance of the presences (<code>buffer</code>, VanDerWal et al. 2009) or in proportion to a sampling-effort surface (<code>bias</code>, for example a target-group density, Phillips et al. 2009). The default random draw is unchanged.</li>
 <li>GLMs and boosted regression trees have a <code>balanced</code> setting giving presences and absences the same total weight, recommended with background points (Barbet-Massin et al. 2012).</li>
 <li>The interface offers both: a buffer distance for GBIF background points, and a weighting checkbox on the GLM and BRT pages; the R-Code tab records them.</li>
 </ul></div>
 <div class="section level3">
-<h3 id="tuning-model-settings-development-version">Tuning model settings<a class="anchor" aria-label="anchor" href="#tuning-model-settings-development-version"></a></h3>
+<h3 id="tuning-model-settings-0-2-0">Tuning model settings<a class="anchor" aria-label="anchor" href="#tuning-model-settings-0-2-0"></a></h3>
 <ul><li>New <code>params</code> argument of <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> to change the settings of a method: quadratic terms for GLMs, the regularization multiplier and feature classes of MaxEnt, tree complexity, learning rate and bag fraction of boosted regression trees, <code>mtry</code>, <code>ntree</code> and <code>nodesize</code> of random forests, and the cost <code>C</code> of SVMs. The defaults are the previous fixed settings, so results are unchanged.</li>
 <li>New <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> compares settings by cross-validation, with the same folds as <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> (spatial blocks included), and returns the best ones by mean AUC, TSS or Boyce index; <code><a href="../reference/sdmApp_tuning_grid.html">sdmApp_tuning_grid()</a></code> gives the default grid of each method.</li>
 <li>Model pages of the interface have a Tuning tab; the model is then fitted with the best settings, and the R-Code tab writes the tuning.</li>
@@ -151,7 +165,7 @@
 </ul></div>
 <div class="section level3">
 <h3 id="shiny-interface-rewrite-0-1-0">Shiny interface rewrite<a class="anchor" aria-label="anchor" href="#shiny-interface-rewrite-0-1-0"></a></h3>
-<ul><li>The interface now works on <code>terra</code> rasters and <code>sf</code> points throughout. It only converts to <code>raster</code>/<code>sp</code> when calling <code>CENFA</code>, which does not support the newer classes. Rasters are read with <code><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">terra::rast()</a></code> instead of <code><a href="https://rdrr.io/pkg/SSDM/man/load_var.html" class="external-link">SSDM::load_var()</a></code>; layers with a different grid are aligned on the first one.</li>
+<ul><li>The interface now works on <code>terra</code> rasters and <code>sf</code> points throughout. It only converts to <code>raster</code>/<code>sp</code> when calling <code>CENFA</code>, which does not support the newer classes. Rasters are read with <code><a href="https://rspatial.github.io/terra/reference/rast.html" class="external-link">terra::rast()</a></code> instead of <code>SSDM::load_var()</code>; layers with a different grid are aligned on the first one.</li>
 <li>The seven model pages (Bioclim, Domain, Mahalanobis, GLM, MaxEnt, Random Forest, SVM) share a single shiny module backed by one cross-validation function, replacing seven copy-pasted controllers.</li>
 <li>Models can be cross-validated on the spatial blocks built in the Spatial blocking tab. The “with spatial blocking” option was previously offered but not implemented.</li>
 <li>Fixed: the k-fold training and test sets were built with a recycled logical index, so models were trained and evaluated on the wrong points.</li>
