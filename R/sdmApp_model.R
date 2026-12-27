@@ -353,6 +353,8 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
                        fold_ids = NULL, seed = 1994,
                        background_size = 5000, uncertainty = TRUE,
                        params = list()) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   setup <- cv_setup(env, occ, species, method, k, fold_ids, seed,
     background_size
   )
@@ -513,6 +515,8 @@ evaluate_pa <- function(p, a) {
 # frame. Sampling without terra's na.rm and dropping incomplete rows avoids
 # warnings when there are fewer valid cells than requested.
 sample_cells <- function(r, size, seed = 1994, ...) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   set.seed(seed)
   s <- terra::spatSample(r,
     size = min(size, terra::ncell(r)), method = "random",
@@ -914,6 +918,8 @@ model_predictors <- function(x) {
 #'   \doi{10.1111/j.1600-0587.2008.05742.x}
 #' @export
 sdmApp_importance <- function(x, n_rep = 5, seed = 1994) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   dat <- model_data(x)
   predictors <- model_predictors(x)
   base <- predict_table(x, dat)
@@ -963,6 +969,8 @@ sdmApp_importance <- function(x, n_rep = 5, seed = 1994) {
 #' @export
 sdmApp_response <- function(x, n = 100, type = c("marginal", "partial"),
                             sample = 500, seed = 1994) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   type <- match.arg(type)
   predictors <- model_predictors(x)
   dat <- model_data(x)[, predictors, drop = FALSE]
@@ -1152,6 +1160,8 @@ sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
                         fold_ids = NULL, seed = 1994,
                         background_size = 5000,
                         metric = c("auc", "tss", "boyce"), cores = 1) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   metric <- match.arg(metric)
   if (is.null(grid)) {
     grid <- sdmApp_tuning_grid(method, n_predictors = terra::nlyr(env))
@@ -1259,6 +1269,8 @@ print.sdmApp_tuning <- function(x, ...) {
 #' }
 #' @export
 sdmApp_null <- function(x, n = 99, seed = 1994, cores = 1) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   if (!inherits(x, "sdmApp_fit")) {
     stop("'x' must be a model fitted with sdmApp_fit().", call. = FALSE)
   }

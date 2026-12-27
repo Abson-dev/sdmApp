@@ -203,6 +203,8 @@ sdmApp_gbif <- function(species, extent, limit = 2000) {
 sdmApp_background <- function(presence, env, n = 1000,
                               species = "species", seed = 1,
                               buffer = NULL, bias = NULL) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   presence <- as.matrix(presence[, 1:2])
   cells <- terra::cellFromXY(env, presence)
   inside <- !is.na(cells)

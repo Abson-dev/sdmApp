@@ -18,6 +18,8 @@ also adds features developed since (see NEWS.md), addresses each point:
 * `par()` is reset after every change in the vignettes, and `options()` in
   the tests. `sdmApp()` now sets its options only while the application
   runs and restores them when it stops, also with `shiny.server = TRUE`.
+* In addition, functions that set a seed now restore the user's random
+  number generator state on exit.
 
 The incoming feasibility NOTE may list author names in DESCRIPTION
 (Araujo, Boyce, Hirzel, Valavi, et al.) as possibly misspelled words; they

@@ -82,14 +82,19 @@ sdmApp <- function(maxRequestSize = 50, debug = FALSE, theme = "IHSN",
   }
 
   # Set when the app starts, not here, and put back when it stops: the
-  # user's options are also left alone when the app is only returned.
+  # user's options are also left alone when the app is only returned. The
+  # random number generator, which the app seeds, is restored too.
   set_app_options <- function() {
     old_opts <- options(
       shiny.maxRequestSize = ceiling(maxRequestSize) * 1024^2,
       shiny.fullstacktrace = debug,
       shiny.trace = debug
     )
-    shiny::onStop(function() options(old_opts))
+    old_seed <- random_state()
+    shiny::onStop(function() {
+      options(old_opts)
+      restore_random_state(old_seed)
+    })
   }
 
   shiny::shinyOptions(.startdir = getwd())

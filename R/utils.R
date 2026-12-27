@@ -1,4 +1,21 @@
-# Internal helpers shared by the mapping functions. Not exported.
+# Internal helpers. Not exported.
+
+# State of the random number generator (NULL when not used yet in the
+# session), and its restoration. Functions that set a seed restore the
+# user's state on exit, so that they do not affect later random numbers.
+random_state <- function() {
+  globalenv()[[".Random.seed"]]
+}
+
+restore_random_state <- function(state) {
+  genv <- globalenv()
+  if (!is.null(state)) {
+    genv[[".Random.seed"]] <- state
+  } else if (!is.null(genv[[".Random.seed"]])) {
+    rm(list = ".Random.seed", envir = genv)
+  }
+  invisible()
+}
 
 # Is `x` a raster we know how to draw? Accepts raster's Raster* classes and
 # terra's SpatRaster.

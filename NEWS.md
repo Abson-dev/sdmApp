@@ -12,6 +12,9 @@
 * `sdmApp(shiny.server = TRUE)` no longer changes the user's `options()`:
   the application sets them when it starts and restores them when it
   stops.
+* Functions with a `seed` argument restore the state of the random number
+  generator when they finish, so they no longer affect the random numbers
+  drawn afterwards. Their results are unchanged.
 
 ## Range change by area
 
