@@ -4,14 +4,16 @@
 \alias{sdmApp_worldclim}
 \title{Download current WorldClim bioclimatic variables}
 \usage{
-sdmApp_worldclim(extent, res = 10, path = worldclim_cache())
+sdmApp_worldclim(extent, res = 10, path)
 }
 \arguments{
 \item{extent}{Bounding box \code{c(xmin, xmax, ymin, ymax)} in degrees.}
 
 \item{res}{Resolution in minutes of a degree: 10, 5, 2.5 or 0.5.}
 
-\item{path}{Folder where the downloads are kept.}
+\item{path}{Folder where the downloads are written, created if needed.
+There is no default. Use \code{tempdir()} to keep them for the current
+session only, or a folder of yours to keep them between sessions.}
 }
 \value{
 A \code{SpatRaster}.
@@ -19,8 +21,14 @@ A \code{SpatRaster}.
 \description{
 The 19 bioclimatic variables of WorldClim 2.1 (Fick and Hijmans 2017),
 cropped to a longitude/latitude bounding box and named \code{bio1} ...
-\code{bio19}. Needs \pkg{geodata} and an internet connection; downloads are
-cached.
+\code{bio19}. Needs \pkg{geodata} and an internet connection. The global
+files are downloaded to \code{path} and used again by later calls with the
+same \code{path}.
+}
+\examples{
+if (interactive()) {
+  env <- sdmApp_worldclim(c(-17.6, -11.3, 12.2, 16.8), path = tempdir())
+}
 }
 \references{
 Fick, S. E. and Hijmans, R. J. (2017). WorldClim 2: new 1-km

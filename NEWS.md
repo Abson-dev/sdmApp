@@ -1,4 +1,17 @@
-# sdmApp (development version)
+# sdmApp 0.2.0
+
+## CRAN policies
+
+* `sdmApp_worldclim()` and `sdmApp_cmip6()` no longer have a default
+  `path`: give the folder where the downloads are written, for example
+  `tempdir()`. They used to write to the user's cache folder.
+* Climate layers downloaded from the interface are written to the
+  temporary folder of the session. Set
+  `options(sdmApp.download_dir = "a/folder")` to keep them between
+  sessions. The R-Code tab writes the folder in the script.
+* `sdmApp(shiny.server = TRUE)` no longer changes the user's `options()`:
+  the application sets them when it starts and restores them when it
+  stops.
 
 ## Range change by area
 

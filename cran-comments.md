@@ -1,20 +1,33 @@
 ## Resubmission
 
-This resubmission fixes the problem found by the incoming pre-tests of
-2026-11-30: a stray control character in the formula of
-`sdmApp_broken_stick()`'s help page broke the PDF manual (LaTeX errors,
-and the HTML math rendering note). The formula is fixed and the PDF manual
-is now built by our continuous integration.
+Thank you for the review of 0.1.0. This resubmission, numbered 0.2.0 as it
+also adds features developed since (see NEWS.md), addresses each point:
 
-The incoming feasibility NOTE lists author names in DESCRIPTION (Araujo,
-Boyce, Hirzel, Valavi, et al.) as possibly misspelled words; they are the
-correct spellings of the cited references.
+* References in the Description are now written as authors (year)
+  <doi:...>, and the missing DOI of Hirzel et al. (2002) is added.
+* Acronyms in the Description are replaced by their full names (Global
+  Biodiversity Information Facility, area under the receiver operating
+  characteristic curve).
+* Only package and software names are in single quotes ('shiny',
+  'blockCV', 'MaxEnt').
+* Functions no longer write to the user's home filespace by default:
+  `sdmApp_worldclim()` and `sdmApp_cmip6()` (R/sdmApp_data.R) have no
+  default `path` any more. Examples, the vignette and tests use
+  `tempdir()`, as does the interface unless the user sets a folder. Tests
+  draw on a null device, so they leave no Rplots.pdf.
+* `par()` is reset after every change in the vignettes, and `options()` in
+  the tests. `sdmApp()` now sets its options only while the application
+  runs and restores them when it stops, also with `shiny.server = TRUE`.
+
+The incoming feasibility NOTE may list author names in DESCRIPTION
+(Araujo, Boyce, Hirzel, Valavi, et al.) as possibly misspelled words; they
+are the correct spellings of the cited references.
 
 ## Archived package
 
 sdmApp was archived on 2024-02-10 because check problems were not
 corrected in time, after an earlier archival on 2021-07-06 caused by its
-dependency on the archived package CENFA. This version (0.1.0) fixes both
+dependency on the archived package CENFA. This version (0.2.0) fixes both
 causes:
 
 * It no longer depends on CENFA: the ecological-niche factor analysis is
@@ -49,8 +62,8 @@ available as exported, documented and tested functions.
 * Examples that fit models are wrapped in `\donttest{}` because they take
   a few seconds; they run without error with `--run-donttest`.
 * Functions that download data (`sdmApp_gbif()`, `sdmApp_worldclim()`,
-  `sdmApp_cmip6()`) have no runnable examples and their tests are skipped
-  on CRAN, as they need an internet connection. Downloads are cached in
-  `tools::R_user_dir("sdmApp", "cache")`.
+  `sdmApp_cmip6()`) have no examples run by checks and their tests are skipped
+  on CRAN, as they need an internet connection. Downloads are written to
+  the folder given by the user.
 * DOIs pointing to Wiley journals may return 403 to automated checks; they
   resolve correctly in a browser.

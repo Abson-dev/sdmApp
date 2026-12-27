@@ -78,6 +78,12 @@ app_cores <- function(method, n_tasks) {
   as.integer(getOption("sdmApp.cores", default))
 }
 
+# Folder where climate layers are downloaded: the temporary folder of the
+# session, unless the user chose one with options(sdmApp.download_dir = ...).
+download_dir <- function() {
+  getOption("sdmApp.download_dir", tempdir())
+}
+
 # Example data ---------------------------------------------------------------
 
 example_layers <- function() {
@@ -609,6 +615,19 @@ analysis_script <- function(steps) {
   )
 }
 
+# The download folder in the script: tempdir() as code, since its value
+# changes with every session.
+script_download_dir <- function() {
+  dir <- getOption("sdmApp.download_dir")
+  if (is.null(dir)) r_code("tempdir()") else r_path(dir)
+}
+
+script_download_note <- function() {
+  if (is.null(getOption("sdmApp.download_dir"))) {
+    "# Replace tempdir() with a folder of yours to keep the downloads."
+  }
+}
+
 script_env <- function(env) {
   if (is.null(env)) {
     return(NULL)
@@ -625,9 +644,12 @@ script_env <- function(env) {
       )
     } else if (identical(env$type, "worldclim")) {
       c(
-        "# WorldClim 2.1 bioclimatic variables (downloaded once, then cached).",
+        "# WorldClim 2.1 bioclimatic variables.",
+        script_download_note(),
         r_call("sdmApp_worldclim",
-          list(extent = env$extent, res = env$res),
+          list(
+            extent = env$extent, res = env$res, path = script_download_dir()
+          ),
           assign = "env"
         )
       )
@@ -730,10 +752,12 @@ script_future <- function(future) {
     r_section("Projection layers"),
     if (identical(future$type, "cmip6")) {
       c(
-        "# CMIP6 bioclimatic variables (downloaded once, then cached).",
+        "# CMIP6 bioclimatic variables.",
+        script_download_note(),
         r_call("sdmApp_cmip6", list(
           extent = future$extent, model = future$model, ssp = future$ssp,
-          time = future$time, res = future$res, template = r_code("env")
+          time = future$time, res = future$res,
+          path = script_download_dir(), template = r_code("env")
         ), assign = "future")
       )
     } else {

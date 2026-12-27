@@ -178,14 +178,23 @@ test_that("the script records downloads from WorldClim, GBIF and CMIP6", {
     projections = character()
   ))
   text <- paste(code, collapse = "\n")
-  expect_match(text, "sdmApp_worldclim(extent = c(-17.6, -11.3, 12.2, 16.8)",
+  expect_match(text,
+    "sdmApp_worldclim(\n  extent = c(-17.6, -11.3, 12.2, 16.8)",
     fixed = TRUE
   )
   expect_match(text, "\"Faidherbia albida\", extent = c(-17.6", fixed = TRUE)
   expect_match(text, "n = 500, species = \"Faidherbia albida\"", fixed = TRUE)
-  expect_match(text, "template = env", fixed = TRUE)
+  expect_match(text, "path = tempdir(), template = env", fixed = TRUE)
   expect_match(text, "buffer = 50", fixed = TRUE)
   expect_silent(parse(text = code))
+
+  # A download folder chosen by the user is written to the script.
+  old <- options(sdmApp.download_dir = "my-climate")
+  on.exit(options(old), add = TRUE)
+  expect_identical(h$download_dir(), "my-climate")
+  code <- h$script_env(list(type = "worldclim", extent = e, res = 10))
+  expect_match(paste(code, collapse = "\n"), "my-climate\"", fixed = TRUE)
+  expect_no_match(paste(code, collapse = "\n"), "tempdir()", fixed = TRUE)
 })
 
 test_that("environmental folds are created and reproduced by the script", {

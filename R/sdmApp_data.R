@@ -288,11 +288,30 @@ weighted_background <- function(env, presence, presence_cells, n, seed,
   data.frame(cell = drawn, x = xy[, 1], y = xy[, 2])
 }
 
-# Folder where downloaded WorldClim layers are kept between sessions.
-worldclim_cache <- function() {
-  path <- tools::R_user_dir("sdmApp", "cache")
-  dir.create(path, recursive = TRUE, showWarnings = FALSE)
+# Check the folder given by the user for downloads, creating it if needed.
+# There is no default folder: nothing is written where the user did not ask.
+download_folder <- function(path) {
+  path_ok <- is.character(path) && length(path) == 1L && !is.na(path) &&
+    nzchar(path)
+  if (!path_ok) {
+    stop("'path' must be the path of a single folder.", call. = FALSE)
+  }
+  if (!dir.exists(path) &&
+        !dir.create(path, recursive = TRUE, showWarnings = FALSE)) {
+    stop("The folder '", path, "' could not be created.", call. = FALSE)
+  }
   path
+}
+
+# geodata returns NULL, not an error, when a download fails.
+check_download <- function(r) {
+  if (is.null(r)) {
+    stop("The WorldClim download failed. Check the internet connection, ",
+      "or try again later.",
+      call. = FALSE
+    )
+  }
+  r
 }
 
 # Rename WorldClim / CMIP6 bioclimatic layers to bio1 ... bio19, so that
@@ -311,26 +330,36 @@ harmonise_bio_names <- function(r) {
 #'
 #' The 19 bioclimatic variables of WorldClim 2.1 (Fick and Hijmans 2017),
 #' cropped to a longitude/latitude bounding box and named `bio1` ...
-#' `bio19`. Needs \pkg{geodata} and an internet connection; downloads are
-#' cached.
+#' `bio19`. Needs \pkg{geodata} and an internet connection. The global
+#' files are downloaded to `path` and used again by later calls with the
+#' same `path`.
 #'
 #' @param extent Bounding box `c(xmin, xmax, ymin, ymax)` in degrees.
 #' @param res Resolution in minutes of a degree: 10, 5, 2.5 or 0.5.
-#' @param path Folder where the downloads are kept.
+#' @param path Folder where the downloads are written, created if needed.
+#'   There is no default. Use `tempdir()` to keep them for the current
+#'   session only, or a folder of yours to keep them between sessions.
 #'
 #' @return A `SpatRaster`.
 #' @references Fick, S. E. and Hijmans, R. J. (2017). WorldClim 2: new 1-km
 #'   spatial resolution climate surfaces for global land areas.
 #'   *International Journal of Climatology*, 37, 4302--4315.
 #'   \doi{10.1002/joc.5086}
+#' @examples
+#' if (interactive()) {
+#'   env <- sdmApp_worldclim(c(-17.6, -11.3, 12.2, 16.8), path = tempdir())
+#' }
 #' @export
-sdmApp_worldclim <- function(extent, res = 10, path = worldclim_cache()) {
+sdmApp_worldclim <- function(extent, res = 10, path) {
+  path <- download_folder(path)
   if (!requireNamespace("geodata", quietly = TRUE)) {
     stop("Install the 'geodata' package to download WorldClim data.",
       call. = FALSE
     )
   }
-  r <- geodata::worldclim_global(var = "bio", res = res, path = path)
+  r <- check_download(
+    geodata::worldclim_global(var = "bio", res = res, path = path)
+  )
   harmonise_bio_names(terra::crop(r, terra::ext(extent)))
 }
 
@@ -339,7 +368,8 @@ sdmApp_worldclim <- function(extent, res = 10, path = worldclim_cache()) {
 #' Bioclimatic variables projected by a CMIP6 climate model (WorldClim 2.1
 #' downscaling), cropped to a longitude/latitude bounding box and named
 #' `bio1` ... `bio19`, like [sdmApp_worldclim()]. Needs \pkg{geodata} and
-#' an internet connection; downloads are cached.
+#' an internet connection. The global files are downloaded to `path` and
+#' used again by later calls with the same `path`.
 #'
 #' @inheritParams sdmApp_worldclim
 #' @param model Climate model, for example `"MPI-ESM1-2-HR"`.
@@ -352,18 +382,26 @@ sdmApp_worldclim <- function(extent, res = 10, path = worldclim_cache()) {
 #'   resampled onto it, so that change maps can be computed.
 #'
 #' @return A `SpatRaster`.
+#' @examples
+#' if (interactive()) {
+#'   future <- sdmApp_cmip6(c(-17.6, -11.3, 12.2, 16.8),
+#'     model = "MPI-ESM1-2-HR", ssp = "245", time = "2041-2060",
+#'     path = tempdir()
+#'   )
+#' }
 #' @export
-sdmApp_cmip6 <- function(extent, model, ssp, time, res = 10,
-                         path = worldclim_cache(), template = NULL) {
+sdmApp_cmip6 <- function(extent, model, ssp, time, res = 10, path,
+                         template = NULL) {
+  path <- download_folder(path)
   if (!requireNamespace("geodata", quietly = TRUE)) {
     stop("Install the 'geodata' package to download WorldClim data.",
       call. = FALSE
     )
   }
-  r <- geodata::cmip6_world(
+  r <- check_download(geodata::cmip6_world(
     model = model, ssp = ssp, time = time, var = "bioc", res = res,
     path = path
-  )
+  ))
   r <- harmonise_bio_names(terra::crop(r, terra::ext(extent)))
   resample <- !is.null(template) && terra::same.crs(r, template) &&
     !terra::compareGeom(r, template, stopOnError = FALSE)

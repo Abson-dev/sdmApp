@@ -18,6 +18,11 @@
 #' before launching the interface to change it (1 turns parallel computing
 #' off). Results do not depend on the number of cores.
 #'
+#' Climate layers downloaded from the interface are written to the
+#' temporary folder of the R session and deleted with it. To keep them
+#' between sessions, set `options(sdmApp.download_dir = "a/folder")` before
+#' launching the interface.
+#'
 #' @param maxRequestSize Numeric. Maximum allowed size, in megabytes, for
 #'   uploaded files. Must be a single positive number. Defaults to 50.
 #' @param debug Logical. If `TRUE`, enable 'shiny' debugging options
@@ -34,9 +39,9 @@
 #' @return If `shiny.server = TRUE`, a [shiny::shinyApp()] object.
 #'   Otherwise the function is called for its side effect of starting the
 #'   interactive interface and returns the value of [shiny::runApp()]
-#'   invisibly. The global [options()] that `sdmApp()` sets
+#'   invisibly. The global [options()] that the application needs
 #'   (`shiny.maxRequestSize`, `shiny.fullstacktrace`, `shiny.trace`) are
-#'   restored when the app stops.
+#'   set when it starts and restored when it stops, in both cases.
 #'
 #' @author Aboubacar HEMA
 #'
@@ -76,15 +81,15 @@ sdmApp <- function(maxRequestSize = 50, debug = FALSE, theme = "IHSN",
          "Try re-installing the 'sdmApp' package.", call. = FALSE)
   }
 
-  old_opts <- options(
-    shiny.maxRequestSize = ceiling(maxRequestSize) * 1024^2,
-    shiny.fullstacktrace = debug,
-    shiny.trace = debug
-  )
-  # When the app is returned for deployment the options must stay in place;
-  # otherwise put the user's options back once the app stops.
-  if (!shiny.server) {
-    on.exit(options(old_opts), add = TRUE)
+  # Set when the app starts, not here, and put back when it stops: the
+  # user's options are also left alone when the app is only returned.
+  set_app_options <- function() {
+    old_opts <- options(
+      shiny.maxRequestSize = ceiling(maxRequestSize) * 1024^2,
+      shiny.fullstacktrace = debug,
+      shiny.trace = debug
+    )
+    shiny::onStop(function() options(old_opts))
   }
 
   shiny::shinyOptions(.startdir = getwd())
@@ -115,6 +120,7 @@ sdmApp <- function(maxRequestSize = 50, debug = FALSE, theme = "IHSN",
   app <- shiny::shinyApp(
     ui     = source_from_appdir("ui.R"),
     server = source_from_appdir("server.R"),
+    onStart = set_app_options,
     options = app_options
   )
 
