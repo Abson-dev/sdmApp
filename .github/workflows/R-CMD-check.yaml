@@ -42,7 +42,9 @@ jobs:
         if: matrix.config.manual
       - name: Install the LaTeX packages of the R manual
         if: matrix.config.manual
-        run: tlmgr install inconsolata
+        run: |
+          tlmgr update --self
+          tlmgr install inconsolata
       - uses: r-lib/actions/check-r-package@v2
         with:
           upload-snapshots: true

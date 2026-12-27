@@ -34,9 +34,9 @@ deploying \code{sdmApp} behind shiny-server.}
 If \code{shiny.server = TRUE}, a \code{\link[shiny:shinyApp]{shiny::shinyApp()}} object.
 Otherwise the function is called for its side effect of starting the
 interactive interface and returns the value of \code{\link[shiny:runApp]{shiny::runApp()}}
-invisibly. The global \code{\link[=options]{options()}} that \code{sdmApp()} sets
+invisibly. The global \code{\link[=options]{options()}} that the application needs
 (\code{shiny.maxRequestSize}, \code{shiny.fullstacktrace}, \code{shiny.trace}) are
-restored when the app stops.
+set when it starts and restored when it stops, in both cases.
 }
 \description{
 Launches the 'shiny' application that lets non-expert R users model
@@ -57,6 +57,11 @@ MaxEnt, random forests, SVMs) run on several CPU cores: by default one
 less than the machine has, at most 4. Set \code{options(sdmApp.cores = n)}
 before launching the interface to change it (1 turns parallel computing
 off). Results do not depend on the number of cores.
+
+Climate layers downloaded from the interface are written to the
+temporary folder of the R session and deleted with it. To keep them
+between sessions, set \code{options(sdmApp.download_dir = "a/folder")} before
+launching the interface.
 }
 \examples{
 if (interactive()) {

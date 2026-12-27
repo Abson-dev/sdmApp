@@ -50,6 +50,8 @@
 #' }
 #' @export
 sdmApp_cluster_folds <- function(occ, env, column, k = 5, seed = 1994) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   if (!requireNamespace("blockCV", quietly = TRUE)) {
     stop("Environmental folds need the 'blockCV' package: ",
       "install.packages(\"blockCV\")",

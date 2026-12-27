@@ -89,7 +89,9 @@ bias, and weighting presences and background equally (`balanced = TRUE`)
 keeps the background from swamping the presences:
 
 ```{r presence-only, eval = FALSE}
-env <- sdmApp_worldclim(extent = c(-17.6, -11.3, 12.2, 16.8), res = 10)
+env <- sdmApp_worldclim(
+  extent = c(-17.6, -11.3, 12.2, 16.8), res = 10, path = tempdir()
+)
 presence <- sdmApp_gbif("Faidherbia albida",
   extent = c(-17.6, -11.3, 12.2, 16.8)
 )

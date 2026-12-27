@@ -190,6 +190,8 @@ sdmApp_boyce <- function(suitability, presence, window = NULL,
 #' ))
 #' sdmApp_vif(env)
 sdmApp_vif <- function(env, threshold = 10, size = 10000, seed = 1) {
+  old_seed <- random_state()
+  on.exit(restore_random_state(old_seed), add = TRUE)
   if (!is.numeric(threshold) || length(threshold) != 1L || threshold < 1) {
     stop("'threshold' must be a single number of at least 1.", call. = FALSE)
   }

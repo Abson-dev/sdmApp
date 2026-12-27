@@ -84,17 +84,8 @@ sdmApp_thin <- function(x, distance, column = NULL, seed = 1994) {
     count <- lengths(nb)
     kept <- rep(TRUE, length(nb))
     if (!is.null(seed)) {
-      # Restore the caller's random number generator state on exit.
-      genv <- globalenv()
-      old <- genv[[".Random.seed"]]
-      on.exit(
-        if (is.null(old)) {
-          rm(list = ".Random.seed", envir = genv)
-        } else {
-          genv[[".Random.seed"]] <- old
-        },
-        add = TRUE
-      )
+      old_seed <- random_state()
+      on.exit(restore_random_state(old_seed), add = TRUE)
       set.seed(seed)
     }
     while (any(count > 0L)) {

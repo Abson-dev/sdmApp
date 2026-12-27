@@ -1,6 +1,6 @@
 Package: sdmApp
 Title: A User-Friendly Application for Species Distribution Modeling
-Version: 0.1.0.9000
+Version: 0.2.0
 Authors@R: c(
     person("Aboubacar", "HEMA", , "aboubacarhema94@gmail.com",
            role = c("aut", "cre")),
@@ -9,19 +9,23 @@ Authors@R: c(
     person("Abdoul Aziz", "DIOUF", , "aziz.diouf@cse.sn", role = "aut")
   )
 Description: A 'shiny' application, and the functions behind it, for
-    reproducible species distribution modelling by users with little 'R'
+    reproducible species distribution modelling by users with little R
     experience. It covers the whole workflow: reading or downloading data
-    (occurrences from 'GBIF', current and future climate from 'WorldClim'),
-    spatial thinning of occurrences, screening predictors by correlation,
-    variance inflation factor and ecological-niche factor analysis (Hirzel
-    et al. 2002), spatial cross-validation with 'blockCV' (Valavi et al.
-    2019) <doi:10.1111/2041-210X.13107>, nine modelling methods including
-    'MaxEnt' (Phillips et al. 2017) <doi:10.1111/ecog.03049> and boosted
-    regression trees, evaluation with the AUC, true skill statistic and
-    Boyce index, weighted ensembles (Araujo and New 2007)
-    <doi:10.1016/j.tree.2006.09.010>, and projection to future climates
-    with change, novel-condition and uncertainty maps. Every step run in
-    the interface is written to an 'R' script that reproduces the results.
+    (occurrences from the Global Biodiversity Information Facility, current
+    and future climate from the WorldClim database), spatial thinning of
+    occurrences, screening predictors by correlation, variance inflation
+    factor and ecological-niche factor analysis, see Hirzel et al. (2002)
+    <doi:10.1890/0012-9658(2002)083[2027:ENFAHT]2.0.CO;2>, spatial
+    cross-validation with 'blockCV', see Valavi et al. (2019)
+    <doi:10.1111/2041-210X.13107>, nine modelling methods including
+    boosted regression trees and maximum entropy with 'MaxEnt', see
+    Phillips et al. (2017) <doi:10.1111/ecog.03049>, evaluation with the
+    area under the receiver operating characteristic curve, true skill
+    statistic and Boyce index, weighted ensembles, see Araujo and New
+    (2007) <doi:10.1016/j.tree.2006.09.010>, and projection to future
+    climates with change, novel-condition and uncertainty maps. Every step
+    run in the interface is written to an R script that reproduces the
+    results.
 License: GPL-3
 URL: https://github.com/Abson-dev/sdmApp,
     https://abson-dev.github.io/sdmApp/

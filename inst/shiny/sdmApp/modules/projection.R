@@ -80,15 +80,17 @@ projection_server <- function(id, model, future_env, label,
     output$summary <- shiny::renderTable(
       {
         p <- ready()
-        mess <- terra::values(p$mess)
         out <- rbind(
           if (!is.null(p$range_summary)) p$range_summary,
           data.frame(
-            Measure = "Cells with novel conditions (MESS < 0, %)",
-            Value = round(100 * mean(mess < 0, na.rm = TRUE), 1)
+            Measure = "Area with novel conditions (MESS < 0, %)",
+            Value = p$novel_percent
           )
         )
-        out$Value <- format(out$Value, drop0trailing = TRUE, trim = TRUE)
+        out$Value <- format(out$Value,
+          drop0trailing = TRUE, trim = TRUE, scientific = FALSE,
+          big.mark = ","
+        )
         out
       },
       align = "lr"

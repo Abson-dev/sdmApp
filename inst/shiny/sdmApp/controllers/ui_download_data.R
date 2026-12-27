@@ -45,7 +45,7 @@ observeEvent(input$wc_current, {
   res <- as.numeric(input$wc_res)
   env <- with_download(
     "Downloading WorldClim",
-    sdmApp::sdmApp_worldclim(e, res = res)
+    sdmApp::sdmApp_worldclim(e, res = res, path = download_dir())
   )
   req(env)
   env_state$env <- env
@@ -144,7 +144,8 @@ observeEvent(input$wc_future, {
     "Downloading CMIP6 projections",
     sdmApp::sdmApp_cmip6(extent,
       model = input$cmip_model, ssp = input$cmip_ssp,
-      time = input$cmip_time, res = res, template = env_state$env
+      time = input$cmip_time, res = res, path = download_dir(),
+      template = env_state$env
     )
   )
   req(future)
@@ -178,7 +179,8 @@ download_data_panel <- fluidRow(
     h4("Download data (internet connection needed)"),
     p(
       "Bioclimatic variables from WorldClim 2.1 (Fick and Hijmans, 2017)",
-      "and occurrences from GBIF. Downloads are cached between sessions."
+      "and occurrences from GBIF. Climate layers are kept until R is closed,",
+      "unless the option sdmApp.download_dir gives a folder to keep them in."
     ),
     fluidRow(
       column(3, numericInput("dl_xmin", "Lon min", value = NA)),

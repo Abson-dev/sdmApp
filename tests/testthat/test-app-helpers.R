@@ -397,6 +397,48 @@ test_that("range_summary counts lost, gained and stable cells", {
   expect_equal(s$Value, c(2, 2, 1, 1, 1, 0))
 })
 
+test_that("range_summary and novel_percent weight cells by area", {
+  skip_if_not(app_deps_available("terra"))
+  # Two one-degree cells, at the equator and at 60 degrees north (about
+  # half the size): the range moves from the first to the second.
+  map <- function(values) {
+    r <- terra::rast(
+      nrows = 61, ncols = 1, xmin = 0, xmax = 1, ymin = 0, ymax = 61,
+      crs = "EPSG:4326"
+    )
+    v <- rep(NA, 61)
+    v[c(1, 61)] <- values
+    terra::setValues(r, v)
+  }
+  s <- sdmApp:::range_summary(map(c(0, 1)), map(c(1, 0)))
+  value <- function(m) s$Value[s$Measure == m]
+  expect_equal(value("Range change (%)"), 0)
+  # One degree squared at the equator is about 12,308 km2.
+  expect_equal(value("Current range (km2)"), 12308, tolerance = 0.001)
+  expect_equal(value("Lost (km2)"), value("Current range (km2)"))
+  expect_equal(value("Gained (km2)"), value("Projected range (km2)"))
+  expect_equal(value("Stable (km2)"), 0)
+  ratio <- value("Projected range (km2)") / value("Current range (km2)")
+  expect_gt(ratio, 0.48)
+  expect_lt(ratio, 0.51)
+  expect_equal(
+    value("Range change (% of area)"), 100 * (ratio - 1),
+    tolerance = 0.01
+  )
+
+  expect_equal(
+    sdmApp:::novel_percent(map(c(-1, 1))), 100 * ratio / (1 + ratio),
+    tolerance = 0.01
+  )
+  # Without a coordinate reference system, cells count equally.
+  plain <- map(c(-1, 1))
+  terra::crs(plain) <- ""
+  expect_equal(sdmApp:::novel_percent(plain), 50)
+  # An empty current range has no percentage.
+  none <- sdmApp:::range_summary(map(c(0, 0)), map(c(1, 0)))
+  expect_true(is.na(none$Value[none$Measure == "Range change (% of area)"]))
+})
+
 test_that("background points are added away from presence cells", {
   skip_if_not(app_deps_available("terra"))
   h <- app_helpers()
@@ -439,6 +481,6 @@ test_that("GBIF and WorldClim downloads work", {
   expect_true(nrow(occ) > 0)
   expect_true(all(occ$lon >= senegal[1] & occ$lon <= senegal[2]))
 
-  wc <- sdmApp_worldclim(senegal, res = 10)
+  wc <- sdmApp_worldclim(senegal, res = 10, path = tempdir())
   expect_identical(names(wc), paste0("bio", 1:19))
 })

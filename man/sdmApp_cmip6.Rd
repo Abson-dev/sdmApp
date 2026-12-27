@@ -4,15 +4,7 @@
 \alias{sdmApp_cmip6}
 \title{Download future CMIP6 bioclimatic variables}
 \usage{
-sdmApp_cmip6(
-  extent,
-  model,
-  ssp,
-  time,
-  res = 10,
-  path = worldclim_cache(),
-  template = NULL
-)
+sdmApp_cmip6(extent, model, ssp, time, res = 10, path, template = NULL)
 }
 \arguments{
 \item{extent}{Bounding box \code{c(xmin, xmax, ymin, ymax)} in degrees.}
@@ -27,7 +19,9 @@ sdmApp_cmip6(
 
 \item{res}{Resolution in minutes of a degree: 10, 5, 2.5 or 0.5.}
 
-\item{path}{Folder where the downloads are kept.}
+\item{path}{Folder where the downloads are written, created if needed.
+There is no default. Use \code{tempdir()} to keep them for the current
+session only, or a folder of yours to keep them between sessions.}
 
 \item{template}{Optional \code{SpatRaster} (the current layers): when it has
 the same coordinate reference system but another grid, the layers are
@@ -40,5 +34,14 @@ A \code{SpatRaster}.
 Bioclimatic variables projected by a CMIP6 climate model (WorldClim 2.1
 downscaling), cropped to a longitude/latitude bounding box and named
 \code{bio1} ... \code{bio19}, like \code{\link[=sdmApp_worldclim]{sdmApp_worldclim()}}. Needs \pkg{geodata} and
-an internet connection; downloads are cached.
+an internet connection. The global files are downloaded to \code{path} and
+used again by later calls with the same \code{path}.
+}
+\examples{
+if (interactive()) {
+  future <- sdmApp_cmip6(c(-17.6, -11.3, 12.2, 16.8),
+    model = "MPI-ESM1-2-HR", ssp = "245", time = "2041-2060",
+    path = tempdir()
+  )
+}
 }
