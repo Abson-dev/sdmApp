@@ -1,4 +1,7 @@
 # Saving the analysis to a file and opening it later (Data Upload tab).
+#
+# This file is sourced in the server function, whose objects lintr cannot see.
+# nolint start: object_usage_linter.
 
 # Everything needed to continue: the data, the steps done, the folds, the
 # models and the ensemble. Projections, tuning tables and significance
@@ -94,3 +97,4 @@ output$session_buttons <- renderUI({
     )
   )
 })
+# nolint end
