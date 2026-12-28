@@ -34,8 +34,11 @@ projection_ui <- function(id) {
 #                validation message when there is none yet).
 #   future_env:  reactive returning the projection SpatRaster, or NULL.
 #   label:       used in the names of downloaded files.
+#   restored:    reactive changing when a session file is opened, which
+#                discards the projection.
 #   on_project:  function called after each successful projection.
 projection_server <- function(id, model, future_env, label,
+                              restored = function() NULL,
                               on_project = function() NULL) {
   shiny::moduleServer(id, function(input, output, session) {
     output$status <- shiny::renderUI({
@@ -67,6 +70,9 @@ projection_server <- function(id, model, future_env, label,
     })
 
     projection <- projection_result$get
+    shiny::observeEvent(restored(), projection_result$set(NULL),
+      priority = 100
+    )
 
     ready <- shiny::reactive({
       p <- projection()

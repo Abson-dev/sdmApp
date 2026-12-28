@@ -7,6 +7,7 @@ library(shiny)
 
 source("helpers.R", local = TRUE)
 source(file.path("modules", "button_result.R"), local = TRUE)
+source(file.path("modules", "session_file.R"), local = TRUE)
 source(file.path("modules", "projection.R"), local = TRUE)
 source(file.path("modules", "interpretation.R"), local = TRUE)
 source(file.path("modules", "sdm_model.R"), local = TRUE)
@@ -17,6 +18,7 @@ if (!getShinyOption("sdmAppInvoked", FALSE)) {
   shinyOptions(.startdir = getwd())
   shinyOptions(.guitheme = "ihsn-root.css")
   shinyOptions(.guijsfile = NULL)
+  shinyOptions(.sessions = FALSE)
 }
 
 # Folder offered as the starting point of the file choosers: the example

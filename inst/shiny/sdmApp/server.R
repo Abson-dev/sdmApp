@@ -27,6 +27,9 @@ function(input, output, session) {
     models = "btn_models_1"
   )
 
+  # Models and ensemble of a session file just opened (ui_session.R).
+  restored <- reactiveVal(NULL)
+
   # Shared reactives ----------------------------------------------------------
 
   env <- reactive({

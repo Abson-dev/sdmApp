@@ -29,6 +29,7 @@ model_fits <- lapply(model_methods$id, function(method) {
     spatial_cv = spatial_folds,
     draw_enfa = draw_enfa,
     future_env = future_env,
+    restored = restored,
     on_project = function() record_projection(method),
     on_null = function(n) {
       nulls <- shiny::isolate(code_state$nulls)

@@ -201,10 +201,13 @@ sdm_model_ui <- function(id, method, layer_names, fit = NULL) {
 #   draw_enfa:    function returning the ENFA biplot (a ggplot).
 #   future_env:   reactive returning the projection SpatRaster, or NULL.
 #   on_project:   function called after each successful projection.
+#   restored:     reactive returning the content of a session file just opened
+#                 (its `fits` replace the model of the page), or NULL.
 #   on_null:      function called with the number of null models after a
 #                 significance test.
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
                              draw_enfa, future_env,
+                             restored = function() NULL,
                              on_project = function() NULL,
                              on_null = function(n) NULL) {
   shiny::moduleServer(id, function(input, output, session) {
@@ -393,7 +396,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
     interpretation_server("interpretation", ready_fit, method)
 
     projection_server("projection", ready_fit, future_env, method,
-      on_project = on_project
+      restored = restored, on_project = on_project
     )
 
     null_result <- button_result(input, "null_run", function() {
@@ -411,6 +414,13 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       })
       if (!is.null(out)) on_null(n)
       out
+    })
+    # Before the outputs (higher priority), so that they show the restored
+    # model.
+    shiny::observeEvent(restored(), priority = 100, {
+      fit_result$set(restored()$fits[[method]])
+      tuning_result$set(NULL)
+      null_result$set(NULL)
     })
     ready_null <- shiny::reactive({
       x <- null_result$get()

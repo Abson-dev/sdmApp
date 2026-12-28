@@ -189,8 +189,10 @@ predict_sdm <- function(model, newdata, ...) {
   } else if (inherits(model, "ksvm")) {
     out <- kernlab::predict(model, newdata)
   } else if (inherits(model, "randomForest")) {
+    load_engine("randomForest")
     out <- stats::predict(model, newdata)
   } else if (inherits(model, "maxnet")) {
+    load_engine("maxnet")
     out <- stats::predict(model, newdata, type = "cloglog")
   } else if (inherits(model, "gbm")) {
     out <- gbm::predict.gbm(model, newdata,
@@ -200,6 +202,17 @@ predict_sdm <- function(model, newdata, ...) {
     out <- dismo::predict(model, newdata)
   }
   as.numeric(out)
+}
+
+# Load the package holding the predict() method of a model. It is not loaded
+# yet when the model was fitted in another session and read from a file.
+load_engine <- function(package) {
+  if (!requireNamespace(package, quietly = TRUE)) {
+    stop("Predicting with this model needs the '", package, "' package: ",
+      "install.packages(\"", package, "\")",
+      call. = FALSE
+    )
+  }
 }
 
 # Feature classes of maxnet, chosen from the number of presences as in

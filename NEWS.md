@@ -1,5 +1,22 @@
 # sdmApp 0.2.0
 
+## Saved sessions
+
+* The interface can save an analysis (data, folds, models and ensemble) to
+  a file and open it later to continue: see the Data Upload tab. Only open
+  sessions from people you trust, as R files can run code; opening them is
+  turned off when the application is deployed on a server.
+* Fixed: MaxEnt (maxnet) and random forest models saved with `saveRDS()`
+  and read in a new R session could not predict.
+
+## ODMAP protocol
+
+* New `sdmApp_odmap()` starts the ODMAP protocol (Zurell et al. 2020), the
+  standard for reporting species distribution models: it fills in what the
+  models tell and lists what is left to complete. The R-Code tab downloads
+  it as a CSV file that the ODMAP web application imports, with what the
+  interface knows of the data (sources, thinning, folds, scenario).
+
 ## Models are kept when changing page
 
 * Fixed: in the interface, coming back to a model page discarded its

@@ -23,6 +23,12 @@
 #' between sessions, set `options(sdmApp.download_dir = "a/folder")` before
 #' launching the interface.
 #'
+#' The analysis can be saved to a session file and opened later. As R files
+#' can run code, only open sessions from people you trust; opening sessions
+#' is turned off when the application is deployed on a server
+#' (`shiny.server = TRUE`), unless `options(sdmApp.open_sessions = TRUE)` is
+#' set there.
+#'
 #' @param maxRequestSize Numeric. Maximum allowed size, in megabytes, for
 #'   uploaded files. Must be a single positive number. Defaults to 50.
 #' @param debug Logical. If `TRUE`, enable 'shiny' debugging options
@@ -109,6 +115,8 @@ sdmApp <- function(maxRequestSize = 50, debug = FALSE, theme = "IHSN",
   )
   shiny::shinyOptions(.guitheme = guitheme)
   shiny::shinyOptions(.guijsfile = NULL)
+  # Session files can only be opened by users running the app themselves.
+  shiny::shinyOptions(.sessions = !shiny.server)
 
   source_from_appdir <- function(filename) {
     source(file.path(appDir, filename), local = parent.frame(),

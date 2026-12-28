@@ -77,6 +77,9 @@ ensemble_result <- button_result(input, "ensemble_run", function() {
 })
 
 ensemble <- ensemble_result$get
+observeEvent(restored(), ensemble_result$set(restored()$ensemble),
+  priority = 100
+)
 
 ready_ensemble <- reactive({
   e <- ensemble()
@@ -110,7 +113,7 @@ output$download_ensemble <- downloadHandler(
 interpretation_server("ensemble_interpretation", ready_ensemble, "ensemble")
 projection_server("ensemble_projection", ready_ensemble, future_env,
   "ensemble",
-  on_project = function() record_projection("ensemble")
+  restored = restored, on_project = function() record_projection("ensemble")
 )
 
 output$ui_ensemble <- renderUI({
