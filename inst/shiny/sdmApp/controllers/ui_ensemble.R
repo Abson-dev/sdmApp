@@ -62,7 +62,7 @@ output$compare_table <- renderTable(
 output$compare_metrics <- renderPlot(plot_fold_metrics(fitted_models()))
 output$compare_maps <- renderPlot(plot_model_maps(fitted_models()))
 
-ensemble <- eventReactive(input$ensemble_run, {
+ensemble_result <- button_result(input, "ensemble_run", function() {
   withProgress(message = "Building the ensemble", {
     tryCatch(
       sdmApp::sdmApp_ensemble(fitted_models(),
@@ -75,6 +75,8 @@ ensemble <- eventReactive(input$ensemble_run, {
     )
   })
 })
+
+ensemble <- ensemble_result$get
 
 ready_ensemble <- reactive({
   e <- ensemble()

@@ -48,7 +48,7 @@ projection_server <- function(id, model, future_env, label,
       }
     })
 
-    projection <- shiny::eventReactive(input$run, {
+    projection_result <- button_result(input, "run", function() {
       shiny::validate(shiny::need(
         !is.null(future_env()), "Load projection layers first."
       ))
@@ -65,6 +65,8 @@ projection_server <- function(id, model, future_env, label,
       if (!is.null(out)) on_project()
       out
     })
+
+    projection <- projection_result$get
 
     ready <- shiny::reactive({
       p <- projection()

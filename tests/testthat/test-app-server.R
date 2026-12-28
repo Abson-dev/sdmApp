@@ -72,6 +72,17 @@ test_that("the shiny app runs a full analysis", {
     session$setInputs(`glm-interpretation-response_type` = "partial")
     expect_type(output$`glm-interpretation-response`$src, "character")
 
+    # Visiting the page again resets its button, but keeps the model.
+    session$setInputs(btn_models_1 = 1)
+    never_clicked <- structure(0L,
+      class = c("shinyActionButtonValue", "integer")
+    )
+    session$setInputs(btn_models_4 = 2, `glm-run` = never_clicked)
+    expect_identical(model_fits$glm(), fit)
+    page <- as.character(output$ui_models_main$html)
+    expect_match(page, "value=\"bio12\" selected", fixed = TRUE)
+    expect_match(page, "value=\"spatial\" checked", fixed = TRUE)
+
     # Collinearity screening.
     session$setInputs(vif_threshold = 10)
     expect_identical(vif_table()$variable, names(env()))

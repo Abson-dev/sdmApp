@@ -48,7 +48,10 @@ output$ui_models_main <- renderUI({
   if (i > nrow(model_methods)) {
     return(uiOutput("ui_ensemble"))
   }
-  sdm_model_ui(model_methods$id[[i]], model_methods$id[[i]], names(env()))
+  method <- model_methods$id[[i]]
+  # Not a dependency: fitting a model must not render its page again.
+  fit <- isolate(tryCatch(model_fits[[method]](), error = function(e) NULL))
+  sdm_model_ui(method, method, names(env()), fit)
 })
 
 output$ui_Models <- renderUI({

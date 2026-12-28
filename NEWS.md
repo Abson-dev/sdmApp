@@ -1,5 +1,13 @@
 # sdmApp 0.2.0
 
+## Models are kept when changing page
+
+* Fixed: in the interface, coming back to a model page discarded its
+  fitted model (and removed it from the R-Code tab, the comparison and the
+  ensemble). Models, tuning results, significance tests, projections and the
+  ensemble are now kept until they are run again, and a model page opens
+  with the settings of its model.
+
 ## Fewer dependencies
 
 * The mapping functions use terra: raster moves from Imports to Suggests.

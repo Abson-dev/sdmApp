@@ -6,6 +6,7 @@
 library(shiny)
 
 source("helpers.R", local = TRUE)
+source(file.path("modules", "button_result.R"), local = TRUE)
 source(file.path("modules", "projection.R"), local = TRUE)
 source(file.path("modules", "interpretation.R"), local = TRUE)
 source(file.path("modules", "sdm_model.R"), local = TRUE)
