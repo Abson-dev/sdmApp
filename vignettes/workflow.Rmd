@@ -296,6 +296,20 @@ results. In the interface, the R-Code tab writes such a script for every
 step you run, and can download an HTML report of the analysis with its
 results and maps.
 
+For publications, `sdmApp_odmap()` starts the ODMAP protocol (Zurell et al.
+2020), the standard for reporting species distribution models. It fills in
+what the models tell and lists what only the authors know, which can be
+given with `info` or completed later in a spreadsheet:
+
+```{r odmap}
+odmap <- sdmApp_odmap(ensemble, projection, info = c(
+  o_location_1 = "Niakhar, Senegal",
+  o_bio_2 = "presence/absence"
+))
+odmap[odmap$section == "Assessment", c("element", "Value")]
+sum(odmap$Value == "")
+```
+
 # References
 
 Hijmans, R. J. (2012). Cross-validation of species distribution models:
@@ -311,3 +325,7 @@ Roberts, D. R., Bahn, V., Ciuti, S., et al. (2017). Cross-validation
 strategies for data with temporal, spatial, hierarchical, or phylogenetic
 structure. *Ecography*, 40, 913--929.
 [doi:10.1111/ecog.02881](https://doi.org/10.1111/ecog.02881)
+
+Zurell, D., Franklin, J., Koenig, C., et al. (2020). A standard protocol
+for reporting species distribution models. *Ecography*, 43, 1261--1277.
+[doi:10.1111/ecog.04960](https://doi.org/10.1111/ecog.04960)

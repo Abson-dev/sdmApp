@@ -128,6 +128,52 @@ output$btn_save_script <- downloadHandler(
   content = function(file) writeLines(current_code(), file)
 )
 
+# ODMAP protocol, for publications: read from the models, and completed with
+# what the interface knows of the data.
+odmap_table <- reactive({
+  steps <- analysis_steps()
+  ens <- tryCatch(ensemble(), error = function(e) NULL)
+  fits <- fitted_models()
+  x <- if (!is.null(ens)) ens else fits
+  # The projection of the ensemble or of the only model, when it was done.
+  name <- if (!is.null(ens)) "ensemble" else fits[[1]]$method
+  projected <- (!is.null(ens) || length(fits) == 1L) &&
+    name %in% steps$projections && !is.null(future_env())
+  projection <- if (projected) {
+    sdmApp::sdmApp_project(if (is.null(ens)) fits[[1]] else ens, future_env())
+  }
+  sdmApp::sdmApp_odmap(x, projection, info = odmap_info(steps, projected))
+})
+
+output$btn_odmap <- downloadHandler(
+  filename = function() paste0("ODMAP_sdmApp_", Sys.Date(), ".csv"),
+  content = function(file) {
+    withProgress(
+      message = "Writing the ODMAP protocol",
+      utils::write.csv(odmap_table()[, 1:4], file, row.names = FALSE)
+    )
+  }
+)
+
+output$odmap_button <- renderUI({
+  if (length(fitted_models()) == 0) {
+    return(p(
+      class = "text-muted",
+      "Fit a model to download its ODMAP protocol."
+    ))
+  }
+  tagList(
+    downloadButton("btn_odmap", "Download ODMAP protocol (CSV)"),
+    p(
+      class = "text-muted",
+      "The standard description of distribution models for publications",
+      "(Zurell et al. 2020), started from your analysis. Complete the empty",
+      "elements in a spreadsheet, or import the file in the ODMAP web",
+      "application, and check the others."
+    )
+  )
+})
+
 # HTML report: the script run again, with its results and maps.
 output$btn_report <- downloadHandler(
   filename = function() paste0("sdmApp_report_", Sys.Date(), ".html"),
@@ -172,7 +218,8 @@ output$ui_code <- renderUI({
         class = "text-muted",
         "The report runs the script again and shows every result and map:",
         "it can take as long as the analysis itself."
-      )
+      ),
+      uiOutput("odmap_button")
     ),
     column(8, uiOutput("current_code"))
   )

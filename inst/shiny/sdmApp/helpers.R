@@ -921,6 +921,112 @@ script_projections <- function(projections) {
   c(r_section("Projections"), utils::head(unlist(out), -1))
 }
 
+# Elements of the ODMAP protocol (sdmApp::sdmApp_odmap()) known from the
+# steps of the analysis: only what the interface did, nothing guessed.
+odmap_info <- function(steps, projected = FALSE) {
+  info <- list()
+  occ <- steps$occ
+  cleaning <- NULL
+  if (identical(occ$type, "gbif")) {
+    info$o_bio_2 <- "presence/background"
+    info$d_bio_4 <- sprintf(
+      paste(
+        "Global Biodiversity Information Facility (https://www.gbif.org):",
+        "georeferenced records of %s, up to %s records"
+      ),
+      occ$gbif_species, format(occ$limit)
+    )
+    cleaning <- paste(
+      "Records with geospatial issues, without coordinates or at (0, 0)",
+      "and duplicated coordinates removed"
+    )
+    info$d_bio_11 <- paste0(
+      format(occ$background), " points requested, drawn at random from the ",
+      "cells without presence",
+      if (!is.null(occ$buffer)) {
+        paste0(", within ", occ$buffer, " km of a presence")
+      }
+    )
+  } else if (identical(occ$type, "example")) {
+    info$d_bio_4 <- "Example data shipped with sdmApp (Ndao et al. 2019)"
+  }
+  if (length(steps$thin)) {
+    cleaning <- c(cleaning, sprintf(
+      "Presences thinned to at least %s km from each other",
+      format(max(steps$thin))
+    ))
+  }
+  info$d_bio_9 <- if (length(cleaning)) paste(cleaning, collapse = "; ")
+
+  if (identical(steps$env$type, "worldclim")) {
+    info$o_predictors_1 <- "climatic"
+    info$d_pred_2 <- sprintf(
+      paste(
+        "WorldClim 2.1 bioclimatic variables (Fick and Hijmans 2017), at",
+        "%s arc-minutes"
+      ),
+      format(steps$env$res)
+    )
+  } else if (identical(steps$env$type, "example")) {
+    info$d_pred_2 <- "Example data shipped with sdmApp"
+  }
+  collinearity <- c(
+    if (isTRUE(steps$correlation)) "pairwise correlations",
+    if (!is.null(steps$vif)) {
+      paste("variance inflation factors (threshold", paste0(steps$vif, ")"))
+    }
+  )
+  if (length(collinearity)) {
+    info$m_multicol_1 <- paste(
+      "Examined with", paste(collinearity, collapse = " and ")
+    )
+  }
+
+  blocks <- steps$blocks
+  on_blocks <- vapply(steps$models, function(m) {
+    isTRUE(m$spatial) && !isTRUE(m$stale)
+  }, logical(1))
+  if (!is.null(blocks) && length(on_blocks) && all(on_blocks)) {
+    info$d_part_2 <- if (identical(blocks$type, "cluster")) {
+      sprintf(
+        paste(
+          "%s-fold cross-validation on environmental clusters (k-means on",
+          "the predictors)"
+        ),
+        blocks$k
+      )
+    } else {
+      sprintf(
+        "%s-fold cross-validation on spatial blocks of %s m (%s allocation)",
+        blocks$k, format(blocks$size), blocks$selection
+      )
+    }
+  }
+  tuned <- Filter(function(m) !is.null(m$tuning), steps$models)
+  if (length(tuned)) {
+    info$m_selection_1 <- paste(
+      "Settings chosen by cross-validation:",
+      paste(vapply(tuned, function(m) {
+        sprintf(
+          "%s (best mean %s)", sdm_method_label(m$method),
+          c(auc = "AUC", tss = "TSS", boyce = "Boyce index")[[
+            m$tuning$metric
+          ]]
+        )
+      }, ""), collapse = ", ")
+    )
+  }
+  if (projected && identical(steps$future$type, "cmip6")) {
+    info$d_proj_1 <- "CMIP6 projections downscaled by WorldClim 2.1"
+    info$d_proj_4 <- steps$future$time
+    info$d_proj_6 <- sprintf(
+      "Climate model %s, shared socio-economic pathway SSP%s",
+      steps$future$model, steps$future$ssp
+    )
+  }
+  info
+}
+
 # HTML report of an analysis ------------------------------------------------
 
 # The analysis script as a knitr::spin() report: its section comments
