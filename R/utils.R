@@ -27,14 +27,18 @@ restore_random_state <- function(state) {
 # Easting, Northing and MAP, sampling at most `size` cells on a regular grid
 # so that large rasters stay quick to plot.
 .raster_to_df <- function(x, size = 5e5) {
-  if (inherits(x, "SpatRaster")) {
-    x <- raster::raster(x[[1]])
-  } else if (raster::nlayers(x) > 1L) {
-    x <- x[[1]]
+  if (!inherits(x, "SpatRaster")) {
+    x <- terra::rast(x)
   }
-  samp <- raster::sampleRegular(x, size, asRaster = TRUE)
-  map_df <- raster::as.data.frame(samp, xy = TRUE, centroids = TRUE,
-                                  na.rm = TRUE)
+  x <- x[[1]]
+  if (terra::is.factor(x)) {
+    # Draw the codes of the categories.
+    levels(x) <- NULL
+  }
+  if (terra::ncell(x) > size) {
+    x <- terra::spatSample(x, size, method = "regular", as.raster = TRUE)
+  }
+  map_df <- terra::as.data.frame(x, xy = TRUE, na.rm = TRUE)
   colnames(map_df) <- c("Easting", "Northing", "MAP")
   map_df
 }

@@ -12,14 +12,13 @@
 #'
 #' @author Aboubacar HEMA
 #'
-#' @importFrom raster sampleRegular as.data.frame
 #' @importFrom grDevices is.raster terrain.colors
 #' @importFrom ggplot2 ggplot geom_raster aes theme_bw labs ggtitle theme
 #' @importFrom ggplot2 element_text scale_fill_gradientn .data
 #' @export
 #'
 #' @examples
-#' r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+#' r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 #' sdmApp_RasterPlot(r)
 sdmApp_RasterPlot <- function(x) {
   if (grDevices::is.raster(x)) {

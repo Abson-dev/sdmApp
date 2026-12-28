@@ -42,7 +42,7 @@ selected fold are outlined in red.
 \donttest{
 if (requireNamespace("blockCV", quietly = TRUE) &&
     utils::packageVersion("blockCV") >= "3.0.0") {
-  r <- raster::raster(system.file("extdata", "bio1.tif", package = "sdmApp"))
+  r <- terra::rast(system.file("extdata", "bio1.tif", package = "sdmApp"))
   occ <- utils::read.csv2(system.file("extdata", "Niakhar.csv",
                                       package = "sdmApp"))
   pa_data <- sf::st_as_sf(occ, coords = c("X_WGS84", "Y_WGS84"),

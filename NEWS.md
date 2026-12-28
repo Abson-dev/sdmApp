@@ -1,5 +1,12 @@
 # sdmApp 0.2.0
 
+## Fewer dependencies
+
+* The mapping functions use terra: raster moves from Imports to Suggests.
+  They still accept `Raster*` objects, and `sdmApp_TimesRasters()` still
+  returns an object of the class it was given. It now also checks that two
+  `SpatRaster` objects share the same grid.
+
 ## CRAN policies
 
 * `sdmApp_worldclim()` and `sdmApp_cmip6()` no longer have a default

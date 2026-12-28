@@ -1,5 +1,5 @@
 niakhar_raster <- function() {
-  raster::raster(system.file("extdata", "bio1.tif", package = "sdmApp"))
+  terra::rast(system.file("extdata", "bio1.tif", package = "sdmApp"))
 }
 
 niakhar_points <- function() {
@@ -39,9 +39,9 @@ test_that("sdmApp_fold_Explorer works with a legacy SpatialBlock object", {
   expect_s3_class(p, "ggplot")
 })
 
-test_that("sdmApp_fold_Explorer accepts a terra SpatRaster background", {
-  skip_if_not_installed("terra")
-  r <- terra::rast(system.file("extdata", "bio1.tif", package = "sdmApp"))
+test_that("sdmApp_fold_Explorer accepts a RasterLayer background", {
+  skip_if_not_installed("raster")
+  r <- raster::raster(system.file("extdata", "bio1.tif", package = "sdmApp"))
   pa <- niakhar_points()
 
   p <- sdmApp_fold_Explorer(fake_cv(pa), r, pa, num = 1)

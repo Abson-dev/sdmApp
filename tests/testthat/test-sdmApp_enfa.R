@@ -69,6 +69,7 @@ test_that("sdmApp_enfa accepts several presence and raster formats", {
   expect_equal(sdmApp_enfa(env, pts)$sf, ref$sf)
   expect_equal(sdmApp_enfa(env, terra::vect(pts))$sf, ref$sf)
   expect_equal(sdmApp_enfa(env, as.matrix(xy))$sf, ref$sf)
+  skip_if_not_installed("raster")
   expect_equal(sdmApp_enfa(raster::stack(env), xy)$sf, ref$sf)
 
   # Points in another CRS are reprojected.

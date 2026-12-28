@@ -20,7 +20,7 @@ colour ramp. The layer is sampled on a regular grid so that large
 rasters render quickly.
 }
 \examples{
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 sdmApp_RasterPlot(r)
 }
 \author{

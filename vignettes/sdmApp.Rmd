@@ -160,7 +160,7 @@ head(files, 10)
 Load one of them, the actual evapotranspiration and interception layer:
 
 ```{r load-raster}
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 r
 ```
 
@@ -213,9 +213,10 @@ vector file whose attribute table carries the topographic variable values
 
 # Working with the exported functions
 
-`sdmApp` exports four functions besides the launcher. They are deliberately
-small: each takes a raster (or a set of folds) and returns a `ggplot`
-object that you can further customise with the usual `ggplot2` grammar.
+The mapping functions of `sdmApp` are deliberately small: each takes a
+raster (or a set of folds) and, except for `sdmApp_TimesRasters()`, returns
+a `ggplot` object that you can further customise with the usual `ggplot2`
+grammar.
 
 ## Plotting a continuous raster
 
@@ -253,7 +254,7 @@ only the cells predicted as presence keep their probability. The name of the
 first raster is carried over to the result.
 
 ```{r times-rasters}
-prob <- r / raster::cellStats(r, "max")
+prob <- r / terra::global(r, "max", na.rm = TRUE)[[1]]
 names(prob) <- "probability of occurrence"
 
 masked <- sdmApp_TimesRasters(prob, pa)

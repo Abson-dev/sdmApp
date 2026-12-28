@@ -5,23 +5,23 @@
 #' value; absence cells become zero. The name of the first raster is
 #' preserved on the result.
 #'
-#' @param x Probability-of-occurrence map, a [raster::RasterLayer-class]
+#' @param x Probability-of-occurrence map, a [terra::SpatRaster-class]
 #'   object.
-#' @param y Presence/absence map, a [raster::RasterLayer-class] object with
+#' @param y Presence/absence map, a [terra::SpatRaster-class] object with
 #'   the same extent, resolution and coordinate reference system as `x`.
-#'   Two [terra::SpatRaster-class] objects are also accepted.
+#'   Two [raster::RasterLayer-class] objects are also accepted.
 #'
-#' @return A [raster::RasterLayer-class] object giving the
-#'   probability of occurrence restricted to presence cells.
+#' @return The probability of occurrence restricted to presence cells, an
+#'   object of the same class as `x`.
 #'
 #' @author Aboubacar HEMA
 #'
 #' @export
 #'
 #' @examples
-#' r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
-#' r2 <- r > raster::cellStats(r, stat = "mean", na.rm = TRUE)
-#' r <- r / raster::maxValue(r)
+#' r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
+#' r2 <- r > terra::global(r, "mean", na.rm = TRUE)[[1]]
+#' r <- r / terra::global(r, "max", na.rm = TRUE)[[1]]
 #' names(r) <- "probability of occurrence"
 #' z <- sdmApp_TimesRasters(r, r2)
 #' sdmApp_RasterPlot(z)
@@ -29,12 +29,15 @@ sdmApp_TimesRasters <- function(x, y) {
   both_raster <- inherits(x, "Raster") && inherits(y, "Raster")
   both_terra  <- inherits(x, "SpatRaster") && inherits(y, "SpatRaster")
   if (!both_raster && !both_terra) {
-    stop("'x' and 'y' must both be Raster* objects (or both SpatRaster ",
+    stop("'x' and 'y' must both be SpatRaster objects (or both Raster* ",
          "objects).", call. = FALSE)
   }
-  same_geometry <- !both_raster ||
-    isTRUE(raster::compareRaster(x, y, stopiffalse = FALSE))
-  if (!same_geometry) {
+  if (both_raster && !requireNamespace("raster", quietly = TRUE)) {
+    stop("Install the 'raster' package to use Raster* objects, or convert ",
+         "them with terra::rast().", call. = FALSE)
+  }
+  grids <- if (both_raster) list(terra::rast(x), terra::rast(y)) else list(x, y)
+  if (!terra::compareGeom(grids[[1]], grids[[2]], stopOnError = FALSE)) {
     stop("'x' and 'y' must have the same extent, resolution and ",
          "coordinate reference system.", call. = FALSE)
   }

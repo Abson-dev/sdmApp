@@ -14,7 +14,7 @@ test_that("sdmApp_PA rejects non-raster input", {
 })
 
 test_that("sdmApp_PA labels a presence-only raster as presence", {
-  r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+  r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
   all_presence <- r > -Inf
 
   p <- sdmApp_PA(all_presence)
@@ -23,7 +23,7 @@ test_that("sdmApp_PA labels a presence-only raster as presence", {
 })
 
 test_that("sdmApp_PA rejects non-binary rasters", {
-  r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+  r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
   expect_error(sdmApp_PA(r), "presence")
 })
 

@@ -7,16 +7,16 @@
 sdmApp_TimesRasters(x, y)
 }
 \arguments{
-\item{x}{Probability-of-occurrence map, a \link[raster:RasterLayer-class]{raster::RasterLayer}
+\item{x}{Probability-of-occurrence map, a \link[terra:SpatRaster-class]{terra::SpatRaster}
 object.}
 
-\item{y}{Presence/absence map, a \link[raster:RasterLayer-class]{raster::RasterLayer} object with
+\item{y}{Presence/absence map, a \link[terra:SpatRaster-class]{terra::SpatRaster} object with
 the same extent, resolution and coordinate reference system as \code{x}.
-Two \link[terra:SpatRaster-class]{terra::SpatRaster} objects are also accepted.}
+Two \link[raster:RasterLayer-class]{raster::RasterLayer} objects are also accepted.}
 }
 \value{
-A \link[raster:RasterLayer-class]{raster::RasterLayer} object giving the
-probability of occurrence restricted to presence cells.
+The probability of occurrence restricted to presence cells, an
+object of the same class as \code{x}.
 }
 \description{
 Multiplies a probability-of-occurrence raster by a presence/absence
@@ -25,9 +25,9 @@ value; absence cells become zero. The name of the first raster is
 preserved on the result.
 }
 \examples{
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
-r2 <- r > raster::cellStats(r, stat = "mean", na.rm = TRUE)
-r <- r / raster::maxValue(r)
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r2 <- r > terra::global(r, "mean", na.rm = TRUE)[[1]]
+r <- r / terra::global(r, "max", na.rm = TRUE)[[1]]
 names(r) <- "probability of occurrence"
 z <- sdmApp_TimesRasters(r, r2)
 sdmApp_RasterPlot(z)
