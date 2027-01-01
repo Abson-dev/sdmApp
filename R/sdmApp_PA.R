@@ -12,13 +12,12 @@
 #'
 #' @author Aboubacar HEMA
 #'
-#' @importFrom raster sampleRegular as.data.frame
 #' @importFrom ggplot2 ggplot geom_raster aes theme_bw labs ggtitle theme
 #' @importFrom ggplot2 element_text scale_fill_manual .data
 #' @export
 #'
 #' @examples
-#' r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+#' r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 #' r <- r > 4000
 #' sdmApp_PA(r)
 sdmApp_PA <- function(x) {

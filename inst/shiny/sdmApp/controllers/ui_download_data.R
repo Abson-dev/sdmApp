@@ -121,16 +121,24 @@ shinyFiles::shinyFileChoose(input, "future_files",
 observeEvent(input$load_future, {
   req(is.list(input$future_files))
   paths <- shinyFiles::parseFilePaths(file_roots, input$future_files)$datapath
-  future <- tryCatch(sdmApp::sdmApp_read_layers(paths), error = function(e) {
-    showNotification(paste(
-      "Loading the projection layers failed:",
-      conditionMessage(e)
-    ), type = "error", duration = NULL)
-    NULL
-  })
+  # The layers that are categorical in the current conditions.
+  env <- env_state$env
+  categorical <- if (!is.null(env)) names(env)[terra::is.factor(env)]
+  future <- tryCatch(
+    sdmApp::sdmApp_read_layers(paths, categorical = categorical),
+    error = function(e) {
+      showNotification(paste(
+        "Loading the projection layers failed:",
+        conditionMessage(e)
+      ), type = "error", duration = NULL)
+      NULL
+    }
+  )
   req(future)
   env_state$future <- future
-  env_state$future_source <- list(type = "files", paths = paths)
+  env_state$future_source <- list(
+    type = "files", paths = paths, categorical = categorical
+  )
 })
 
 observeEvent(input$wc_future, {

@@ -20,7 +20,7 @@ the layer on a regular grid so that large rasters can be displayed
 quickly.
 }
 \examples{
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 r <- r > 4000
 sdmApp_PA(r)
 }

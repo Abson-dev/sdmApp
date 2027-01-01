@@ -10,16 +10,18 @@ sdmApp_read_layers(paths, categorical = character())
 \item{paths}{Paths of raster files (any format read by \pkg{terra}).}
 
 \item{categorical}{Names (file names without extension) of the
-categorical layers, converted to factors.}
+categorical layers, converted to factors. Give them for projection
+layers too, so that their codes are not averaged when resampled.}
 }
 \value{
 A \code{SpatRaster}.
 }
 \description{
 Reads raster files into a single \code{SpatRaster}, one layer per file named
-after the file. Layers that do not share the geometry of the first one
-are projected or resampled onto it (nearest neighbour for categorical
-layers, bilinear otherwise).
+after the file (made a valid R name: \code{"land use.tif"} gives
+\code{land.use}). Only the first band of a file is read. Layers that do not
+share the geometry of the first one are projected or resampled
+onto it (nearest neighbour for categorical layers, bilinear otherwise).
 }
 \examples{
 env <- sdmApp_read_layers(system.file("extdata",

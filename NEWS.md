@@ -1,5 +1,63 @@
 # sdmApp 0.2.0
 
+## Categorical predictors, missing folds and input checks
+
+* Fixed: `sdmApp_fit()`, `sdmApp_tune()` and `sdmApp_ssb()` failed or gave
+  wrong results when a point with predictor values had no fold (`NA` in
+  `fold_ids`). Such points are now left out of the cross-validation.
+* Fixed: layers from files whose name is not valid in R (for example
+  `land use.tif`) could not be used in models. `sdmApp_read_layers()` now
+  makes the names valid and unique. It also warns when a file has several
+  bands, as it only reads the first one.
+* Categorical predictors: a GLM no longer fails on a category absent from
+  its fitting data (the prediction is missing there), `sdmApp_mess()`
+  handles them (a category absent from the reference data is novel) instead
+  of returning an empty map, `sdmApp_vif()` leaves them out, and
+  `sdmApp_project()` matches the categories of the projection layers with
+  those of the fitted layers. In the interface, projection layers are read
+  as categorical when the current ones are, so that their codes are no
+  longer averaged.
+* `sdmApp_background()` gives the number of points asked for when most of
+  the raster is empty (islands, narrow coasts), as long as enough cells
+  have values. The Boyce index also gets a larger sample there.
+* `sdmApp_fit()` and `sdmApp_tune()` accept presences coded as logical or
+  factor with every method, transform the points to the projection of the
+  predictors when needed, and give clear messages for unusable inputs: invalid layer names,
+  a species column that is missing or not 0/1, a constant predictor, a
+  categorical predictor in a profile method, or an unusable `k`.
+
+## Saved sessions
+
+* The interface can save an analysis (data, folds, models and ensemble) to
+  a file and open it later to continue: see the Data Upload tab. Only open
+  sessions from people you trust, as R files can run code; opening them is
+  turned off when the application is deployed on a server.
+* Fixed: MaxEnt (maxnet) and random forest models saved with `saveRDS()`
+  and read in a new R session could not predict.
+
+## ODMAP protocol
+
+* New `sdmApp_odmap()` starts the ODMAP protocol (Zurell et al. 2020), the
+  standard for reporting species distribution models: it fills in what the
+  models tell and lists what is left to complete. The R-Code tab downloads
+  it as a CSV file that the ODMAP web application imports, with what the
+  interface knows of the data (sources, thinning, folds, scenario).
+
+## Models are kept when changing page
+
+* Fixed: in the interface, coming back to a model page discarded its
+  fitted model (and removed it from the R-Code tab, the comparison and the
+  ensemble). Models, tuning results, significance tests, projections and the
+  ensemble are now kept until they are run again, and a model page opens
+  with the settings of its model.
+
+## Fewer dependencies
+
+* The mapping functions use terra: raster moves from Imports to Suggests.
+  They still accept `Raster*` objects, and `sdmApp_TimesRasters()` still
+  returns an object of the class it was given. It now also checks that two
+  `SpatRaster` objects share the same grid.
+
 ## CRAN policies
 
 * `sdmApp_worldclim()` and `sdmApp_cmip6()` no longer have a default

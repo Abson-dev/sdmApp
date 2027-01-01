@@ -18,7 +18,8 @@ sdmApp_fit(
 )
 }
 \arguments{
-\item{env}{A \code{SpatRaster} of the predictors (all its layers are used).}
+\item{env}{A \code{SpatRaster} of the predictors (all its layers are used).
+Their names must be valid in R (see \code{\link[=make.names]{make.names()}}).}
 
 \item{occ}{An \code{sf} object of presence (1) and absence or background (0)
 points, for example from \code{\link[=sdmApp_occurrences]{sdmApp_occurrences()}}.}
@@ -29,7 +30,9 @@ points, for example from \code{\link[=sdmApp_occurrences]{sdmApp_occurrences()}}
 
 \item{k}{Number of random folds (ignored when \code{fold_ids} is given).}
 
-\item{fold_ids}{Optional fold number of each row of \code{occ}.}
+\item{fold_ids}{Optional fold number of each row of \code{occ}. Points without
+fold (\code{NA}) are left out of the cross-validation; the final model
+still uses them.}
 
 \item{seed}{Seed for the random folds, the background sample and the
 methods drawing random numbers (random forests, boosted regression
@@ -76,6 +79,11 @@ features), \code{"brt"} (boosted regression trees with \pkg{gbm}, set up as
 recommended by Elith et al. 2008, the number of trees chosen by internal
 cross-validation), \code{"rf"} (random forest) and \code{"svm"} (support vector
 machine with \pkg{kernlab}).
+
+Categorical predictors are layers with categories (\code{\link[terra:as.factor]{terra::as.factor()}}).
+The profile methods do not accept them. A \code{"glm"} cannot predict for a
+category absent from its fitting data: these cells are missing from the
+maps, and such test points from the evaluation of their fold.
 }
 \section{Settings}{
 

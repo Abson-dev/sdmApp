@@ -45,6 +45,7 @@ reference:
       - sdmApp_project
       - sdmApp_importance
       - sdmApp_response
+      - sdmApp_odmap
   - title: Mapping helpers
     desc: Plot rasters and presence/absence surfaces.
     contents:

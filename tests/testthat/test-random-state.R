@@ -1,9 +1,9 @@
 # Functions that set a seed must leave the user's random numbers alone.
 expect_state_kept <- function(expr) {
   set.seed(3)
-  before <- .Random.seed
+  before <- sdmApp:::random_state()
   force(expr)
-  testthat::expect_identical(.Random.seed, before)
+  testthat::expect_identical(sdmApp:::random_state(), before)
 }
 
 test_that("the random state is restored, even when there was none", {

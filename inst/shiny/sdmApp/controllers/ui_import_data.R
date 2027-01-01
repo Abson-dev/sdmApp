@@ -305,7 +305,8 @@ output$ui_import_data <- renderUI({
           sprintf("%d presence/absence points,", example_points()),
           "to explore the whole workflow at once."
         )
-      )
+      ),
+      wellPanel(uiOutput("session_buttons"))
     )),
     fluidRow(
       sidebarPanel(

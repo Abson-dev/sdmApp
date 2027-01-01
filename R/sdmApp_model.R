@@ -36,6 +36,99 @@ sdm_method_label <- function(method) {
   m$label[match(method, m$id)]
 }
 
+# Check the predictors and the occurrences given to sdmApp_fit() and
+# sdmApp_tune(), and return them as a SpatRaster and an sf object with a
+# numeric 0/1 species column, in the coordinate reference system of `env`.
+check_model_input <- function(env, occ, species) {
+  if (inherits(env, "Raster")) {
+    env <- terra::rast(env)
+  }
+  if (!inherits(env, "SpatRaster")) {
+    stop("'env' must be a SpatRaster of the predictors.", call. = FALSE)
+  }
+  valid <- make.names(names(env), unique = TRUE)
+  if (!identical(names(env), valid)) {
+    bad <- names(env)[names(env) != valid]
+    stop("The layers of 'env' need unique names that are valid in R. ",
+      "Rename: ", paste0("'", bad, "'", collapse = ", "), ", for example ",
+      "with names(env) <- make.names(names(env), unique = TRUE).",
+      call. = FALSE
+    )
+  }
+  reserved <- intersect(names(env), c("pa", "row"))
+  if (length(reserved)) {
+    stop("Rename the layer(s) ", paste0("'", reserved, "'", collapse = ", "),
+      " of 'env': sdmApp uses these names for its own columns.",
+      call. = FALSE
+    )
+  }
+  if (!inherits(occ, "sf")) {
+    stop("'occ' must be an sf object of points: see sdmApp_occurrences().",
+      call. = FALSE
+    )
+  }
+  if (!is.character(species) || length(species) != 1L ||
+        !species %in% names(occ)) {
+    stop("'species' must be the name of a column of 'occ'.", call. = FALSE)
+  }
+  pa <- occ[[species]]
+  if (!is.logical(pa)) {
+    pa <- suppressWarnings(as.numeric(as.character(pa)))
+  }
+  if (!all(pa[!is.na(pa)] %in% c(0, 1)) ||
+        sum(is.na(pa)) > sum(is.na(occ[[species]]))) {
+    stop("The species column '", species, "' must only contain 0 ",
+      "(absence) and 1 (presence).",
+      call. = FALSE
+    )
+  }
+  occ[[species]] <- as.numeric(pa)
+  known_crs <- nzchar(terra::crs(env)) && !is.na(sf::st_crs(occ))
+  if (known_crs && sf::st_crs(occ) != sf::st_crs(terra::crs(env))) {
+    occ <- sf::st_transform(occ, sf::st_crs(terra::crs(env)))
+  }
+  list(env = env, occ = occ)
+}
+
+# Stop when the predictors at the points cannot be used by a method.
+check_predictors <- function(dat, predictors, method) {
+  x <- dat[, predictors, drop = FALSE]
+  constant <- vapply(x, function(v) length(unique(v)) < 2L, logical(1))
+  if (any(constant)) {
+    stop("Remove the predictor(s) with the same value at every point: ",
+      paste(predictors[constant], collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  categorical <- !vapply(x, is.numeric, logical(1))
+  if (any(categorical) && method %in% c("bioclim", "domain", "mahal")) {
+    stop(sdm_method_label(method), " only uses continuous predictors. ",
+      "Remove: ", paste(predictors[categorical], collapse = ", "), ".",
+      call. = FALSE
+    )
+  }
+  invisible()
+}
+
+# Give the categorical layers of `env` the categories of the data a model
+# was fitted on (`data`), whatever their codes. Cells of other categories,
+# for which the model cannot predict, become missing.
+align_categories <- function(env, data) {
+  for (v in intersect(names(env), names(data))) {
+    if (!is.factor(data[[v]])) next
+    known <- levels(data[[v]])
+    categories <- layer_categories(env[[v]])
+    layer <- terra::classify(categories$codes,
+      cbind(categories$id, match(categories$label, known)),
+      others = NA
+    )
+    levels(layer) <- data.frame(id = seq_along(known), label = known)
+    names(layer) <- v
+    env[[v]] <- layer
+  }
+  env
+}
+
 # Values of the predictors at the occurrence points, with the species column
 # renamed to `pa` and a `row` column pointing back to the input rows.
 # Points falling outside the rasters (NA values) are dropped.
@@ -185,12 +278,19 @@ glm_formula <- function(x, quadratic = FALSE) {
 # vector. Used both for evaluation and (through terra::predict) for maps.
 predict_sdm <- function(model, newdata, ...) {
   if (inherits(model, "glm")) {
+    # No coefficient for the categories absent from the fitting data: their
+    # prediction is missing.
+    for (v in names(model$xlevels)) {
+      newdata[[v]] <- factor(newdata[[v]], levels = model$xlevels[[v]])
+    }
     out <- stats::predict(model, newdata, type = "response")
   } else if (inherits(model, "ksvm")) {
     out <- kernlab::predict(model, newdata)
   } else if (inherits(model, "randomForest")) {
+    load_engine("randomForest")
     out <- stats::predict(model, newdata)
   } else if (inherits(model, "maxnet")) {
+    load_engine("maxnet")
     out <- stats::predict(model, newdata, type = "cloglog")
   } else if (inherits(model, "gbm")) {
     out <- gbm::predict.gbm(model, newdata,
@@ -200,6 +300,17 @@ predict_sdm <- function(model, newdata, ...) {
     out <- dismo::predict(model, newdata)
   }
   as.numeric(out)
+}
+
+# Load the package holding the predict() method of a model. It is not loaded
+# yet when the model was fitted in another session and read from a file.
+load_engine <- function(package) {
+  if (!requireNamespace(package, quietly = TRUE)) {
+    stop("Predicting with this model needs the '", package, "' package: ",
+      "install.packages(\"", package, "\")",
+      call. = FALSE
+    )
+  }
 }
 
 # Feature classes of maxnet, chosen from the number of presences as in
@@ -265,13 +376,21 @@ fit_brt <- function(x, pa, tree_complexity = 3, learning_rate = NULL,
 #' cross-validation), `"rf"` (random forest) and `"svm"` (support vector
 #' machine with \pkg{kernlab}).
 #'
+#' Categorical predictors are layers with categories ([terra::as.factor()]).
+#' The profile methods do not accept them. A `"glm"` cannot predict for a
+#' category absent from its fitting data: these cells are missing from the
+#' maps, and such test points from the evaluation of their fold.
+#'
 #' @param env A `SpatRaster` of the predictors (all its layers are used).
+#'   Their names must be valid in R (see [make.names()]).
 #' @param occ An `sf` object of presence (1) and absence or background (0)
 #'   points, for example from [sdmApp_occurrences()].
 #' @param species Name of the 0/1 column of `occ`.
 #' @param method Modelling method, see Details.
 #' @param k Number of random folds (ignored when `fold_ids` is given).
-#' @param fold_ids Optional fold number of each row of `occ`.
+#' @param fold_ids Optional fold number of each row of `occ`. Points without
+#'   fold (`NA`) are left out of the cross-validation; the final model
+#'   still uses them.
 #' @param seed Seed for the random folds, the background sample and the
 #'   methods drawing random numbers (random forests, boosted regression
 #'   trees, support vector machines), so that results are reproducible.
@@ -355,6 +474,9 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
                        params = list()) {
   old_seed <- random_state()
   on.exit(restore_random_state(old_seed), add = TRUE)
+  input <- check_model_input(env, occ, species)
+  env <- input$env
+  occ <- input$occ
   setup <- cv_setup(env, occ, species, method, k, fold_ids, seed,
     background_size
   )
@@ -402,7 +524,7 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
         lonlat = isTRUE(sf::st_is_longlat(occ))
       ),
       settings = list(
-        k = if (is.null(fold_ids)) k else length(unique(fold_ids)),
+        k = if (is.null(fold_ids)) k else n_folds(fold_ids),
         spatial = !is.null(fold_ids), seed = seed,
         background_size = background_size, n_points = nrow(occ),
         params = params
@@ -412,6 +534,11 @@ sdmApp_fit <- function(env, occ, species, method = "glm", k = 5,
   )
   class(out) <- "sdmApp_fit"
   out
+}
+
+# Number of folds, not counting the points without fold.
+n_folds <- function(fold_ids) {
+  length(unique(fold_ids[!is.na(fold_ids)]))
 }
 
 # Checks shared by sdmApp_fit() and sdmApp_tune(), and what they share:
@@ -440,7 +567,15 @@ cv_setup <- function(env, occ, species, method, k, fold_ids, seed,
       call. = FALSE
     )
   }
+  check_predictors(dat, names(env), method)
   if (is.null(fold_ids)) {
+    if (!is.numeric(k) || length(k) != 1L || is.na(k) || k < 2 ||
+          k > nrow(dat)) {
+      stop("'k' must be a number of folds between 2 and the number of ",
+        "points (", nrow(dat), ").",
+        call. = FALSE
+      )
+    }
     set.seed(seed)
     folds <- dismo::kfold(nrow(dat), k = k)
   } else {
@@ -467,8 +602,9 @@ cv_sdm <- function(method, setup, predictors, params = list()) {
   models <- list()
   metrics <- list()
   for (fold in sort(unique(folds))) {
-    is_test <- folds == fold
-    train <- dat[!is_test, , drop = FALSE]
+    # Points without fold are neither in the training nor in the test set.
+    is_test <- which(folds == fold)
+    train <- dat[which(folds != fold), , drop = FALSE]
     test <- dat[is_test, , drop = FALSE]
     if (!any(test$pa == 1) || !any(test$pa == 0) || !any(train$pa == 1)) {
       next
@@ -478,10 +614,13 @@ cv_sdm <- function(method, setup, predictors, params = list()) {
     set.seed(setup$seed + fold)
     model <- fit_sdm(method, train, predictors, params)
     pred <- predict_sdm(model, test[, predictors, drop = FALSE])
+    pres <- pred[test$pa == 1 & !is.na(pred)]
+    abs <- pred[test$pa == 0 & !is.na(pred)]
+    if (length(pres) == 0L || length(abs) == 0L) {
+      next
+    }
     oof[is_test] <- pred
     models[[length(models) + 1]] <- model
-    pres <- pred[test$pa == 1]
-    abs <- pred[test$pa == 0]
     metrics[[length(metrics) + 1]] <- data.frame(
       fold = fold,
       n_presence = length(pres),
@@ -513,7 +652,9 @@ evaluate_pa <- function(p, a) {
 
 # Random sample of up to `size` cells with values in every layer, as a data
 # frame. Sampling without terra's na.rm and dropping incomplete rows avoids
-# warnings when there are fewer valid cells than requested.
+# warnings when there are fewer valid cells than requested. When most of the
+# cells drawn are empty (small islands, for example), the sample is drawn
+# among the cells with values instead, which needs to read all the layers.
 sample_cells <- function(r, size, seed = 1994, ...) {
   old_seed <- random_state()
   on.exit(restore_random_state(old_seed), add = TRUE)
@@ -522,7 +663,18 @@ sample_cells <- function(r, size, seed = 1994, ...) {
     size = min(size, terra::ncell(r)), method = "random",
     as.df = TRUE, na.rm = FALSE, ...
   )
-  s[stats::complete.cases(s), , drop = FALSE]
+  s <- s[stats::complete.cases(s), , drop = FALSE]
+  if (nrow(s) >= size / 2 || size >= terra::ncell(r)) {
+    return(s)
+  }
+  valid <- which(terra::values(min(!is.na(r)))[, 1] == 1)
+  set.seed(seed)
+  cells <- valid[sample.int(length(valid), min(size, length(valid)))]
+  s <- terra::extract(r, cells)
+  dots <- list(...)
+  if (isTRUE(dots$xy)) s <- cbind(terra::xyFromCell(r, cells), s)
+  if (isTRUE(dots$cells)) s <- cbind(cell = cells, s)
+  s
 }
 
 # Suitability, presence/absence and masked suitability maps.
@@ -723,7 +875,7 @@ predict_surface <- function(x, newenv) {
       call. = FALSE
     )
   }
-  terra::predict(newenv[[x$predictors]], x$model,
+  terra::predict(align_categories(newenv[[x$predictors]], x$data), x$model,
     fun = predict_sdm, na.rm = TRUE
   )
 }
@@ -735,7 +887,9 @@ predict_surface <- function(x, newenv) {
 #' future climate scenario.
 #'
 #' @param x An `sdmApp_fit` or `sdmApp_ensemble` object.
-#' @param newenv A `SpatRaster` of the projection layers.
+#' @param newenv A `SpatRaster` of the projection layers. Cells of a
+#'   category that the fitted layers do not have are not predicted, and
+#'   count as novel conditions.
 #' @param uncertainty Map the uncertainty of the projection: the standard
 #'   deviation across the fold models of a fit, or across the members of an
 #'   ensemble (with their `agreement`, see [sdmApp_ensemble()]). For
@@ -771,7 +925,9 @@ sdmApp_project <- function(x, newenv, uncertainty = TRUE) {
   } else {
     projected <- predict_surface(x, newenv)
     if (uncertainty && length(x$models) > 1L) {
-      extra$uncertainty <- fold_sd(x$models, newenv[[x$predictors]])
+      extra$uncertainty <- fold_sd(
+        x$models, align_categories(newenv[[x$predictors]], x$data)
+      )
     }
   }
   future <- sdm_maps(projected, x$threshold)
@@ -928,7 +1084,9 @@ sdmApp_importance <- function(x, n_rep = 5, seed = 1994) {
     mean(vapply(seq_len(n_rep), function(i) {
       shuffled <- dat
       shuffled[[v]] <- sample(shuffled[[v]])
-      r <- suppressWarnings(stats::cor(base, predict_table(x, shuffled)))
+      r <- suppressWarnings(
+        stats::cor(base, predict_table(x, shuffled), use = "na.or.complete")
+      )
       if (is.na(r)) 0 else 1 - r
     }, numeric(1)))
   }, numeric(1))
@@ -1171,7 +1329,9 @@ sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
     stop("'grid' has no rows.", call. = FALSE)
   }
   method_params(method, as.list(grid[1, , drop = FALSE]))
-  setup <- cv_setup(env, occ, species, method, k, fold_ids, seed,
+  input <- check_model_input(env, occ, species)
+  env <- input$env
+  setup <- cv_setup(env, input$occ, species, method, k, fold_ids, seed,
     background_size
   )
   predictors <- names(env)
@@ -1187,7 +1347,7 @@ sdmApp_tune <- function(env, occ, species, method, grid = NULL, k = 5,
   out <- list(
     method = method, metric = metric, results = results, best = best,
     settings = list(
-      k = if (is.null(fold_ids)) k else length(unique(fold_ids)),
+      k = if (is.null(fold_ids)) k else n_folds(fold_ids),
       spatial = !is.null(fold_ids), seed = seed,
       background_size = background_size
     )
@@ -1421,9 +1581,11 @@ null_one <- function(shuffle, fit, params) {
 #'     "Faidherbia.albida",
 #'     crs = terra::crs(env)
 #'   )
-#'   glm <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm", k = 3)
+#'   glm <- sdmApp_fit(env, occ, "Faidherbia.albida",
+#'     method = "glm", k = 3, uncertainty = FALSE
+#'   )
 #'   bioclim <- sdmApp_fit(env, occ, "Faidherbia.albida",
-#'     method = "bioclim", k = 3
+#'     method = "bioclim", k = 3, uncertainty = FALSE
 #'   )
 #'   sdmApp_compare(list(glm, bioclim))
 #' }
@@ -1543,8 +1705,8 @@ sdmApp_ssb <- function(x) {
   pa <- x$data$pa
   folds <- x$cv$folds
   rows <- lapply(sort(unique(folds)), function(fold) {
-    test <- folds == fold
-    train_p <- xy[!test & pa == 1, , drop = FALSE]
+    test <- folds %in% fold
+    train_p <- xy[!is.na(folds) & !test & pa == 1, , drop = FALSE]
     test_p <- xy[test & pa == 1, , drop = FALSE]
     test_a <- xy[test & pa == 0, , drop = FALSE]
     if (nrow(train_p) == 0L || nrow(test_p) == 0L || nrow(test_a) == 0L) {

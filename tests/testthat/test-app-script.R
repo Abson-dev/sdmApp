@@ -297,3 +297,32 @@ test_that("the example data load in one click and the script rebuilds them", {
     )
   })
 })
+
+test_that("the script keeps track of categorical layers", {
+  h <- app_helpers()
+  code <- function(x) paste(x, collapse = "\n")
+  future <- list(type = "files", paths = "land use.tif")
+  expect_no_match(code(h$script_future(future)), "categorical")
+  future$categorical <- "land.use"
+  expect_match(
+    code(h$script_future(future)), 'categorical = "land.use"', fixed = TRUE
+  )
+  expect_match(code(h$script_collinearity(TRUE, NULL)), "layerCor(env,",
+    fixed = TRUE
+  )
+  expect_match(
+    code(h$script_collinearity(TRUE, NULL, categorical = TRUE)),
+    "layerCor(env[[which(!terra::is.factor(env))]],",
+    fixed = TRUE
+  )
+})
+
+test_that("correlations leave categorical layers out", {
+  h <- app_helpers()
+  env <- small_env(h)
+  cover <- terra::as.factor(env[[1]] > 0)
+  names(cover) <- "cover"
+  expect_equal(
+    h$correlation_matrix(c(env, cover)), h$correlation_matrix(env)
+  )
+})

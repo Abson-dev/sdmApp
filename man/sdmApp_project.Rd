@@ -9,7 +9,9 @@ sdmApp_project(x, newenv, uncertainty = TRUE)
 \arguments{
 \item{x}{An \code{sdmApp_fit} or \code{sdmApp_ensemble} object.}
 
-\item{newenv}{A \code{SpatRaster} of the projection layers.}
+\item{newenv}{A \code{SpatRaster} of the projection layers. Cells of a
+category that the fitted layers do not have are not predicted, and
+count as novel conditions.}
 
 \item{uncertainty}{Map the uncertainty of the projection: the standard
 deviation across the fold models of a fit, or across the members of an

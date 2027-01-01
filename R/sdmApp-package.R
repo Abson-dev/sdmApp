@@ -10,5 +10,6 @@
 #' underlying R code.
 #'
 #' @author Aboubacar HEMA
+#' @importFrom terra rast
 #' @keywords internal
 "_PACKAGE"

@@ -157,7 +157,9 @@ sdmApp_boyce <- function(suitability, presence, window = NULL,
 #'
 #' The VIF of predictor \eqn{j} is \eqn{1 / (1 - R_j^2)}, where \eqn{R_j^2}
 #' is the coefficient of determination of the regression of \eqn{j} on the
-#' other predictors. Perfectly collinear predictors get an infinite VIF.
+#' other predictors. Perfectly collinear predictors, and predictors that do
+#' not vary, get an infinite VIF. Categorical predictors have no VIF and are
+#' left out.
 #'
 #' @param env A [terra::SpatRaster-class] (or [raster::Raster-class]) of
 #'   predictors, or a data frame of predictor values.
@@ -166,7 +168,7 @@ sdmApp_boyce <- function(suitability, presence, window = NULL,
 #' @param size Number of raster cells sampled to compute the correlations.
 #' @param seed Random seed for the cell sample.
 #'
-#' @return A data frame with one row per predictor: its VIF with all
+#' @return A data frame with one row per continuous predictor: its VIF with all
 #'   predictors (`vif`), its VIF among the retained predictors
 #'   (`vif_selected`, `NA` for removed ones), whether it is kept, and the
 #'   step at which it was removed.
@@ -199,6 +201,10 @@ sdmApp_vif <- function(env, threshold = 10, size = 10000, seed = 1) {
     env <- terra::rast(env)
   }
   if (inherits(env, "SpatRaster")) {
+    if (all(terra::is.factor(env))) {
+      stop("At least two continuous predictors are needed.", call. = FALSE)
+    }
+    env <- env[[which(!terra::is.factor(env))]]
     set.seed(seed)
     # Cells with missing values are dropped below.
     values <- terra::spatSample(env,
@@ -210,9 +216,11 @@ sdmApp_vif <- function(env, threshold = 10, size = 10000, seed = 1) {
   } else {
     stop("'env' must be a SpatRaster, Raster* or data frame.", call. = FALSE)
   }
+  numeric_vars <- vapply(values, is.numeric, logical(1))
+  values <- values[, numeric_vars, drop = FALSE]
   values <- values[stats::complete.cases(values), , drop = FALSE]
   if (ncol(values) < 2L) {
-    stop("At least two predictors are needed.", call. = FALSE)
+    stop("At least two continuous predictors are needed.", call. = FALSE)
   }
   vif_of <- function(vars) {
     if (length(vars) == 1L) {
@@ -221,6 +229,9 @@ sdmApp_vif <- function(env, threshold = 10, size = 10000, seed = 1) {
     x <- as.matrix(values[, vars, drop = FALSE])
     v <- vapply(seq_along(vars), function(j) {
       y <- x[, j]
+      if (all(y == y[1])) {
+        return(Inf)
+      }
       fit <- stats::lm.fit(cbind(1, x[, -j, drop = FALSE]), y)
       r2 <- 1 - sum(fit$residuals^2) / sum((y - mean(y))^2)
       if (r2 >= 1 - 1e-12) Inf else 1 / (1 - r2)

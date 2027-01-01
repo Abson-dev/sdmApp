@@ -59,8 +59,13 @@ tuning_tab <- function(ns) {
   )
 }
 
-sdm_model_ui <- function(id, method, layer_names) {
+# `fit` is the current model of the page, if any: the page then opens with
+# its settings.
+sdm_model_ui <- function(id, method, layer_names, fit = NULL) {
   ns <- shiny::NS(id)
+  settings <- fit$settings
+  spatial <- isTRUE(settings$spatial)
+  k <- if (is.null(settings) || spatial) 5 else settings$k
   info <- sdmApp::sdmApp_methods()[sdmApp::sdmApp_methods()$id == method, ]
 
   tabs <- list(
@@ -69,6 +74,7 @@ sdm_model_ui <- function(id, method, layer_names) {
       shiny::selectInput(ns("predictors"),
         "Please select the species predictors",
         layer_names,
+        selected = intersect(fit$predictors, layer_names),
         multiple = TRUE, selectize = TRUE
       ),
       shiny::actionButton(ns("run"), paste("Apply", info$label),
@@ -160,12 +166,13 @@ sdm_model_ui <- function(id, method, layer_names) {
           "Random k-fold" = "random",
           "Blocks from the Spatial Analysis tab (spatial or environmental)" =
             "spatial"
-        )
+        ),
+        selected = if (spatial) "spatial" else "random"
       ),
       shiny::conditionalPanel(
         condition = sprintf("input['%s'] == 'random'", ns("cv")),
         shiny::sliderInput(ns("k"), "Number of folds",
-          min = 2, max = 20, value = 5
+          min = 2, max = 20, value = k
         )
       ),
       shiny::uiOutput(ns("cv_status")),
@@ -175,7 +182,7 @@ sdm_model_ui <- function(id, method, layer_names) {
             "Weight presences and absences equally (recommended with",
             "background points)"
           ),
-          value = FALSE
+          value = isTRUE(settings$params$balanced)
         )
       }
     ),
@@ -194,10 +201,13 @@ sdm_model_ui <- function(id, method, layer_names) {
 #   draw_enfa:    function returning the ENFA biplot (a ggplot).
 #   future_env:   reactive returning the projection SpatRaster, or NULL.
 #   on_project:   function called after each successful projection.
+#   restored:     reactive returning the content of a session file just opened
+#                 (its `fits` replace the model of the page), or NULL.
 #   on_null:      function called with the number of null models after a
 #                 significance test.
 sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
                              draw_enfa, future_env,
+                             restored = function() NULL,
                              on_project = function() NULL,
                              on_null = function(n) NULL) {
   shiny::moduleServer(id, function(input, output, session) {
@@ -215,7 +225,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       }
     })
 
-    tuning <- shiny::eventReactive(input$tune, {
+    tuning_result <- button_result(input, "tune", function() {
       shiny::validate(
         shiny::need(
           length(input$predictors) > 0, "Choose species predictors first!"
@@ -246,6 +256,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       })
     })
 
+    tuning <- tuning_result$get
+
     tuned <- shiny::reactive({
       tryCatch(tuning(), error = function(e) NULL)
     })
@@ -270,7 +282,7 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       )
     })
 
-    fit <- shiny::eventReactive(input$run, {
+    fit_result <- button_result(input, "run", function() {
       shiny::validate(
         shiny::need(
           length(input$predictors) > 0, "Choose species predictors first!"
@@ -314,6 +326,8 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
         )
       })
     })
+
+    fit <- fit_result$get
 
     ready_fit <- shiny::reactive({
       f <- fit()
@@ -382,10 +396,10 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
     interpretation_server("interpretation", ready_fit, method)
 
     projection_server("projection", ready_fit, future_env, method,
-      on_project = on_project
+      restored = restored, on_project = on_project
     )
 
-    null_models <- shiny::eventReactive(input$null_run, {
+    null_result <- button_result(input, "null_run", function() {
       f <- ready_fit()
       n <- input$null_n
       out <- shiny::withProgress(message = "Fitting null models", {
@@ -401,8 +415,15 @@ sdm_model_server <- function(id, method, env, occ, species, spatial_cv,
       if (!is.null(out)) on_null(n)
       out
     })
+    # Before the outputs (higher priority), so that they show the restored
+    # model.
+    shiny::observeEvent(restored(), priority = 100, {
+      fit_result$set(restored()$fits[[method]])
+      tuning_result$set(NULL)
+      null_result$set(NULL)
+    })
     ready_null <- shiny::reactive({
-      x <- null_models()
+      x <- null_result$get()
       shiny::validate(shiny::need(!is.null(x), "The test failed."))
       x
     })

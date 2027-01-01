@@ -38,6 +38,10 @@ from \eqn{f}, the percentage of reference values not larger than \eqn{p}:
 minimum similarity across predictors. The result is the same as
 \code{dismo::mess()}, except that cells where a predictor is missing are \code{NA}
 (dismo then uses the remaining predictors).
+
+For a categorical predictor (a factor in \code{env} or in \code{reference}), the
+similarity is 100 for the categories found in the reference data and -100
+for the others, which are novel conditions.
 }
 \examples{
 env <- terra::rast(system.file("extdata", c("bio1.tif", "bio12.tif"),

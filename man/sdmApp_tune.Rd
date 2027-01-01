@@ -19,7 +19,8 @@ sdmApp_tune(
 )
 }
 \arguments{
-\item{env}{A \code{SpatRaster} of the predictors (all its layers are used).}
+\item{env}{A \code{SpatRaster} of the predictors (all its layers are used).
+Their names must be valid in R (see \code{\link[=make.names]{make.names()}}).}
 
 \item{occ}{An \code{sf} object of presence (1) and absence or background (0)
 points, for example from \code{\link[=sdmApp_occurrences]{sdmApp_occurrences()}}.}
@@ -34,7 +35,9 @@ Settings section of \code{\link[=sdmApp_fit]{sdmApp_fit()}}); by default
 
 \item{k}{Number of random folds (ignored when \code{fold_ids} is given).}
 
-\item{fold_ids}{Optional fold number of each row of \code{occ}.}
+\item{fold_ids}{Optional fold number of each row of \code{occ}. Points without
+fold (\code{NA}) are left out of the cross-validation; the final model
+still uses them.}
 
 \item{seed}{Seed for the random folds, the background sample and the
 methods drawing random numbers (random forests, boosted regression

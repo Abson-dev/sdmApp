@@ -3,13 +3,15 @@
 #' Read environmental layers
 #'
 #' Reads raster files into a single `SpatRaster`, one layer per file named
-#' after the file. Layers that do not share the geometry of the first one
-#' are projected or resampled onto it (nearest neighbour for categorical
-#' layers, bilinear otherwise).
+#' after the file (made a valid R name: `"land use.tif"` gives
+#' `land.use`). Only the first band of a file is read. Layers that do not
+#' share the geometry of the first one are projected or resampled
+#' onto it (nearest neighbour for categorical layers, bilinear otherwise).
 #'
 #' @param paths Paths of raster files (any format read by \pkg{terra}).
 #' @param categorical Names (file names without extension) of the
-#'   categorical layers, converted to factors.
+#'   categorical layers, converted to factors. Give them for projection
+#'   layers too, so that their codes are not averaged when resampled.
 #'
 #' @return A `SpatRaster`.
 #' @examples
@@ -23,9 +25,20 @@ sdmApp_read_layers <- function(paths, categorical = character()) {
   if (length(paths) == 0L) {
     stop("No raster file selected.", call. = FALSE)
   }
-  layer_names <- tools::file_path_sans_ext(basename(paths))
+  file_names <- tools::file_path_sans_ext(basename(paths))
+  layer_names <- make.names(file_names, unique = TRUE)
+  categorical <- layer_names[
+    file_names %in% categorical | layer_names %in% categorical
+  ]
   layers <- lapply(seq_along(paths), function(i) {
-    r <- terra::rast(paths[[i]])[[1]]
+    r <- terra::rast(paths[[i]])
+    if (terra::nlyr(r) > 1L) {
+      warning("'", basename(paths[[i]]), "' has ", terra::nlyr(r), " bands: ",
+        "only the first one is read.",
+        call. = FALSE
+      )
+    }
+    r <- r[[1]]
     names(r) <- layer_names[[i]]
     r
   })
@@ -221,7 +234,10 @@ sdmApp_background <- function(presence, env, n = 1000,
     )
     candidates <- candidates[!candidates$cell %in% presence_cells, ]
     candidates <- utils::head(candidates, n)
-  } else {
+  }
+  # Also when the sample above fell mostly on empty cells: this one draws
+  # among the cells with values.
+  if (!is.null(buffer) || !is.null(bias) || nrow(candidates) < n) {
     candidates <- weighted_background(
       env, presence[inside, , drop = FALSE], presence_cells, n, seed,
       buffer, bias
