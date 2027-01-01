@@ -89,7 +89,8 @@ that is its uncertainty.</p>
 
 
 <dl><dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
-<dd><p>A <code>SpatRaster</code> of the predictors (all its layers are used).</p></dd>
+<dd><p>A <code>SpatRaster</code> of the predictors (all its layers are used).
+Their names must be valid in R (see <code><a href="https://rdrr.io/r/base/make.names.html" class="external-link">make.names()</a></code>).</p></dd>
 
 
 <dt id="arg-occ">occ<a class="anchor" aria-label="anchor" href="#arg-occ"></a></dt>
@@ -110,7 +111,9 @@ points, for example from <code><a href="sdmApp_occurrences.html">sdmApp_occurren
 
 
 <dt id="arg-fold-ids">fold_ids<a class="anchor" aria-label="anchor" href="#arg-fold-ids"></a></dt>
-<dd><p>Optional fold number of each row of <code>occ</code>.</p></dd>
+<dd><p>Optional fold number of each row of <code>occ</code>. Points without
+fold (<code>NA</code>) are left out of the cross-validation; the final model
+still uses them.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>
@@ -155,6 +158,10 @@ features), <code>"brt"</code> (boosted regression trees with <span class="pkg">g
 recommended by Elith et al. 2008, the number of trees chosen by internal
 cross-validation), <code>"rf"</code> (random forest) and <code>"svm"</code> (support vector
 machine with <span class="pkg">kernlab</span>).</p>
+<p>Categorical predictors are layers with categories (<code><a href="https://rspatial.github.io/terra/reference/is.bool.html" class="external-link">terra::as.factor()</a></code>).
+The profile methods do not accept them. A <code>"glm"</code> cannot predict for a
+category absent from its fitting data: these cells are missing from the
+maps, and such test points from the evaluation of their fold.</p>
     </div>
     <div class="section level2">
     <h2 id="settings">Settings<a class="anchor" aria-label="anchor" href="#settings"></a></h2>

@@ -82,6 +82,8 @@
 <li>Project models and ensembles to future climates, with change and range-change maps, and flag novel conditions with a MESS map (<code><a href="reference/sdmApp_mess.html">sdmApp_mess()</a></code>)</li>
 <li>Export results</li>
 <li>Stay reproducible: the R-Code tab writes a script of every step run in the interface, which gives the same results when run in R, and an HTML report of the analysis with its results and maps</li>
+<li>Start the ODMAP protocol of the analysis for a publication (<code><a href="reference/sdmApp_odmap.html">sdmApp_odmap()</a></code>), as a CSV file to complete</li>
+<li>Save the analysis to a file and open it later to continue</li>
 <li>Script the whole workflow without the interface, with <code><a href="reference/sdmApp_fit.html">sdmApp_fit()</a></code>, <code><a href="reference/sdmApp_ensemble.html">sdmApp_ensemble()</a></code>, <code><a href="reference/sdmApp_project.html">sdmApp_project()</a></code> and friends</li>
 </ul>
 <p>The GUI is built around five main windows, selectable from the navigation bar at the top of the screen. Some of these windows start empty and fill in once raster and species occurrence data have been uploaded.</p>
@@ -172,9 +174,9 @@
 <li>
 <strong>blockCV 3.0 and later.</strong> <code>spatialBlock()</code> and <code>spatialAutoRange()</code> were replaced by <code>cv_spatial()</code> and <code>cv_spatial_autocor()</code>. Both the shiny interface and <code><a href="reference/sdmApp_fold_Explorer.html">sdmApp_fold_Explorer()</a></code> use the new interface, so <code>blockCV</code> (&gt;= 3.0.0) is required; <code><a href="reference/sdmApp_fold_Explorer.html">sdmApp_fold_Explorer()</a></code> still accepts legacy <code>SpatialBlock</code> objects.</li>
 <li>
-<strong>rgdal and rgeos.</strong> Both were archived from CRAN on 2023-10-16. <code>sdmApp</code> no longer depends on them; recent <code>raster</code> reaches GDAL, GEOS and PROJ through <code>terra</code>.</li>
+<strong>rgdal and rgeos.</strong> Both were archived from CRAN on 2023-10-16. <code>sdmApp</code> no longer depends on them.</li>
 <li>
-<strong>raster, terra and sp.</strong> The shiny interface works on <code>terra</code> rasters and <code>sf</code> points throughout. The exported functions accept both <code>raster</code> and <code>terra</code> objects.</li>
+<strong>raster, terra and sp.</strong> The shiny interface works on <code>terra</code> rasters and <code>sf</code> points throughout. The mapping functions also accept <code>raster</code> objects.</li>
 </ul>
 </div>
 <div class="section level2">

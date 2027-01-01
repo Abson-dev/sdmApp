@@ -80,6 +80,12 @@ temporary folder of the R session and deleted with it. To keep them
 between sessions, set `options(sdmApp.download_dir = "a/folder")` before
 launching the interface.
 
+The analysis can be saved to a session file and opened later. As R files
+can run code, only open sessions from people you trust; opening sessions
+is turned off when the application is deployed on a server
+(`shiny.server = TRUE`), unless `options(sdmApp.open_sessions = TRUE)`
+is set there.
+
 ## Author
 
 Aboubacar HEMA

@@ -49,6 +49,8 @@ conditions and interpret them.
   : Permutation importance of the predictors
 - [`sdmApp_response()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_response.md)
   : Response curves
+- [`sdmApp_odmap()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_odmap.md)
+  : ODMAP protocol of an analysis
 
 ## Mapping helpers
 

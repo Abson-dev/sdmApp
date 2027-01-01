@@ -69,6 +69,10 @@ on CRAN, install it from GitHub (see below).
 - Stay reproducible: the R-Code tab writes a script of every step run in
   the interface, which gives the same results when run in R, and an HTML
   report of the analysis with its results and maps
+- Start the ODMAP protocol of the analysis for a publication
+  ([`sdmApp_odmap()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_odmap.md)),
+  as a CSV file to complete
+- Save the analysis to a file and open it later to continue
 - Script the whole workflow without the interface, with
   [`sdmApp_fit()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fit.md),
   [`sdmApp_ensemble()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_ensemble.md),
@@ -220,11 +224,10 @@ cross-validated AUC or TSS.
   [`sdmApp_fold_Explorer()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_fold_Explorer.md)
   still accepts legacy `SpatialBlock` objects.
 - **rgdal and rgeos.** Both were archived from CRAN on 2023-10-16.
-  `sdmApp` no longer depends on them; recent `raster` reaches GDAL, GEOS
-  and PROJ through `terra`.
+  `sdmApp` no longer depends on them.
 - **raster, terra and sp.** The shiny interface works on `terra` rasters
-  and `sf` points throughout. The exported functions accept both
-  `raster` and `terra` objects.
+  and `sf` points throughout. The mapping functions also accept `raster`
+  objects.
 
 ## Citation
 

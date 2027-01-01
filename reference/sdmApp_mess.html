@@ -93,6 +93,9 @@ from \(f\), the percentage of reference values not larger than \(p\):
 minimum similarity across predictors. The result is the same as
 <code><a href="https://rdrr.io/pkg/dismo/man/mess.html" class="external-link">dismo::mess()</a></code>, except that cells where a predictor is missing are <code>NA</code>
 (dismo then uses the remaining predictors).</p>
+<p>For a categorical predictor (a factor in <code>env</code> or in <code>reference</code>), the
+similarity is 100 for the categories found in the reference data and -100
+for the others, which are novel conditions.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

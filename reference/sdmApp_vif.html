@@ -85,7 +85,7 @@ this value. 10 is a common choice; 5 is stricter.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A data frame with one row per predictor: its VIF with all
+    <p>A data frame with one row per continuous predictor: its VIF with all
 predictors (<code>vif</code>), its VIF among the retained predictors
 (<code>vif_selected</code>, <code>NA</code> for removed ones), whether it is kept, and the
 step at which it was removed.</p>
@@ -94,7 +94,9 @@ step at which it was removed.</p>
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>The VIF of predictor \(j\) is \(1 / (1 - R_j^2)\), where \(R_j^2\)
 is the coefficient of determination of the regression of \(j\) on the
-other predictors. Perfectly collinear predictors get an infinite VIF.</p>
+other predictors. Perfectly collinear predictors, and predictors that do
+not vary, get an infinite VIF. Categorical predictors have no VIF and are
+left out.</p>
     </div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

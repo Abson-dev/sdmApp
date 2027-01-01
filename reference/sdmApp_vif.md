@@ -39,15 +39,18 @@ sdmApp_vif(env, threshold = 10, size = 10000, seed = 1)
 
 ## Value
 
-A data frame with one row per predictor: its VIF with all predictors
-(`vif`), its VIF among the retained predictors (`vif_selected`, `NA` for
-removed ones), whether it is kept, and the step at which it was removed.
+A data frame with one row per continuous predictor: its VIF with all
+predictors (`vif`), its VIF among the retained predictors
+(`vif_selected`, `NA` for removed ones), whether it is kept, and the
+step at which it was removed.
 
 ## Details
 
 The VIF of predictor \\j\\ is \\1 / (1 - R_j^2)\\, where \\R_j^2\\ is
 the coefficient of determination of the regression of \\j\\ on the other
-predictors. Perfectly collinear predictors get an infinite VIF.
+predictors. Perfectly collinear predictors, and predictors that do not
+vary, get an infinite VIF. Categorical predictors have no VIF and are
+left out.
 
 ## References
 

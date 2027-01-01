@@ -176,16 +176,17 @@ Load one of them, the actual evapotranspiration and interception layer:
 
 ``` r
 
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
 r
-#> class      : RasterLayer 
-#> dimensions : 91, 93, 8463  (nrow, ncol, ncell)
-#> resolution : 0.002083333, 0.002083333  (x, y)
-#> extent     : -16.54214, -16.34839, 14.44958, 14.63916  (xmin, xmax, ymin, ymax)
-#> crs        : +proj=longlat +datum=WGS84 +no_defs 
-#> source     : AETI.tif 
-#> names      : AETI 
-#> values     : 2182.308, 5578.13  (min, max)
+#> class       : SpatRaster
+#> size        : 91, 93, 1  (nrow, ncol, nlyr)
+#> resolution  : 0.002083333, 0.002083333  (x, y)
+#> extent      : -16.54214, -16.34839, 14.44958, 14.63916  (xmin, xmax, ymin, ymax)
+#> coord. ref. : lon/lat WGS 84 (EPSG:4326)
+#> source      : AETI.tif
+#> name        :        AETI
+#> min value   : 2182.308105
+#> max value   : 5578.129883
 ```
 
 #### Bioclimatic variables
@@ -238,9 +239,10 @@ variable values (Winchell et al., 2010).
 
 ## Working with the exported functions
 
-`sdmApp` exports four functions besides the launcher. They are
-deliberately small: each takes a raster (or a set of folds) and returns
-a `ggplot` object that you can further customise with the usual
+The mapping functions of `sdmApp` are deliberately small: each takes a
+raster (or a set of folds) and, except for
+[`sdmApp_TimesRasters()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_TimesRasters.md),
+returns a `ggplot` object that you can further customise with the usual
 `ggplot2` grammar.
 
 ### Plotting a continuous raster
@@ -293,12 +295,12 @@ raster is carried over to the result.
 
 ``` r
 
-prob <- r / raster::cellStats(r, "max")
+prob <- r / terra::global(r, "max", na.rm = TRUE)[[1]]
 names(prob) <- "probability of occurrence"
 
 masked <- sdmApp_TimesRasters(prob, pa)
 names(masked)
-#> [1] "probability.of.occurrence"
+#> [1] "probability of occurrence"
 
 sdmApp_RasterPlot(masked)
 ```
@@ -312,7 +314,7 @@ and with a readable message rather than deep inside `ggplot2`:
 
 sdmApp_TimesRasters(1, 2)
 #> Error:
-#> ! 'x' and 'y' must both be Raster* objects (or both SpatRaster objects).
+#> ! 'x' and 'y' must both be SpatRaster objects (or both Raster* objects).
 ```
 
 ### Selecting predictors with an ecological-niche factor analysis
@@ -672,8 +674,8 @@ sessionInfo()
 #> 
 #> loaded via a namespace (and not attached):
 #>  [1] s2_1.1.13            sass_0.5.0           class_7.3-24        
-#>  [4] KernSmooth_2.23-27   lattice_0.23-1       magrittr_2.0.5      
-#>  [7] digest_0.6.39        evaluate_1.0.5       grid_4.6.2          
+#>  [4] KernSmooth_2.23-27   lattice_0.23-1       digest_0.6.39       
+#>  [7] magrittr_2.0.5       evaluate_1.0.5       grid_4.6.2          
 #> [10] RColorBrewer_1.1-3   fastmap_1.2.0        jsonlite_2.1.0      
 #> [13] e1071_1.7-17         DBI_1.4.0            promises_1.5.0      
 #> [16] scales_1.4.0         blockCV_4.0-1        codetools_0.2-20    
@@ -681,13 +683,13 @@ sessionInfo()
 #> [22] shiny_1.16.1         rlang_1.3.0          units_1.1-2         
 #> [25] cowplot_1.2.0        withr_3.0.3          cachem_1.1.0        
 #> [28] yaml_2.3.12          otel_0.3.0           parallel_4.6.2      
-#> [31] tools_4.6.2          raster_3.6-32        ggplot2_4.0.5       
-#> [34] httpuv_1.6.17        mime_0.13            vctrs_0.7.4         
-#> [37] R6_2.6.1             proxy_0.4-29         lifecycle_1.0.5     
+#> [31] raster_3.6-32        tools_4.6.2          ggplot2_4.0.5       
+#> [34] httpuv_1.6.17        vctrs_0.7.4          R6_2.6.1            
+#> [37] mime_0.13            proxy_0.4-29         lifecycle_1.0.5     
 #> [40] classInt_0.4-11      randomForest_4.7-1.2 fs_2.1.0            
 #> [43] htmlwidgets_1.6.4    ragg_1.6.0           desc_1.4.3          
-#> [46] pillar_1.11.1        later_1.4.8          pkgdown_2.2.1       
-#> [49] terra_1.9-67         bslib_0.12.0         gtable_0.3.6        
+#> [46] pillar_1.11.1        terra_1.9-67         pkgdown_2.2.1       
+#> [49] bslib_0.12.0         later_1.4.8          gtable_0.3.6        
 #> [52] dismo_1.3-16         glue_1.8.1           Rcpp_1.1.2          
 #> [55] sf_1.1-4             systemfonts_1.3.6    xfun_0.64           
 #> [58] knitr_1.53           xtable_1.8-8         farver_2.1.2        

@@ -442,6 +442,31 @@ range, rather than a small area, avoids this.</p>
 cores, gives the same results. In the interface, the R-Code tab writes
 such a script for every step you run, and can download an HTML report of
 the analysis with its results and maps.</p>
+<p>For publications, <code><a href="../reference/sdmApp_odmap.html">sdmApp_odmap()</a></code> starts the ODMAP
+protocol (Zurell et al. 2020), the standard for reporting species
+distribution models. It fills in what the models tell and lists what
+only the authors know, which can be given with <code>info</code> or
+completed later in a spreadsheet:</p>
+<div class="sourceCode" id="cb17"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">odmap</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sdmApp_odmap.html">sdmApp_odmap</a></span><span class="op">(</span><span class="va">ensemble</span>, <span class="va">projection</span>, info <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span>
+<span>  o_location_1 <span class="op">=</span> <span class="st">"Niakhar, Senegal"</span>,</span>
+<span>  o_bio_2 <span class="op">=</span> <span class="st">"presence/absence"</span></span>
+<span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">odmap</span><span class="op">[</span><span class="va">odmap</span><span class="op">$</span><span class="va">section</span> <span class="op">==</span> <span class="st">"Assessment"</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"element"</span>, <span class="st">"Value"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;                           element</span></span>
+<span><span class="co">#&gt; 73   Performance on training data</span></span>
+<span><span class="co">#&gt; 74 Performance on validation data</span></span>
+<span><span class="co">#&gt; 75       Performance on test data</span></span>
+<span><span class="co">#&gt; 76                Response shapes</span></span>
+<span><span class="co">#&gt; 77               Expert judgement</span></span>
+<span><span class="co">#&gt;                                                                                                                                                                                                                                                                                                         Value</span></span>
+<span><span class="co">#&gt; 73                                                                                                                                                                                                                                                                                                           </span></span>
+<span><span class="co">#&gt; 74 Mean across folds. Generalized Linear Models: AUC 0.552 (SD 0.054), TSS 0.144 (SD 0.065), Boyce index -0.129 (SD 0.577); Random Forest: AUC 0.559 (SD 0.002), TSS 0.175 (SD 0.027), Boyce index 0.274 (SD 0.700); Ensemble (pooled out-of-fold predictions): AUC 0.558, TSS (max) 0.140, Boyce index 0.253</span></span>
+<span><span class="co">#&gt; 75                                                                                                                                                                                                                                                                                                           </span></span>
+<span><span class="co">#&gt; 76                                                                                                                                                                                                                                                                                                           </span></span>
+<span><span class="co">#&gt; 77</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/sum.html" class="external-link">sum</a></span><span class="op">(</span><span class="va">odmap</span><span class="op">$</span><span class="va">Value</span> <span class="op">==</span> <span class="st">""</span><span class="op">)</span></span>
+<span><span class="co">#&gt; [1] 57</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a>
@@ -455,6 +480,9 @@ testing of presence-only species distribution models.
 <p>Roberts, D. R., Bahn, V., Ciuti, S., et al. (2017). Cross-validation
 strategies for data with temporal, spatial, hierarchical, or
 phylogenetic structure. <em>Ecography</em>, 40, 913–929. <a href="https://doi.org/10.1111/ecog.02881" class="external-link">doi:10.1111/ecog.02881</a></p>
+<p>Zurell, D., Franklin, J., Koenig, C., et al. (2020). A standard
+protocol for reporting species distribution models. <em>Ecography</em>,
+43, 1261–1277. <a href="https://doi.org/10.1111/ecog.04960" class="external-link">doi:10.1111/ecog.04960</a></p>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside>

@@ -53,6 +53,10 @@ predictors. The result is the same as
 cells where a predictor is missing are `NA` (dismo then uses the
 remaining predictors).
 
+For a categorical predictor (a factor in `env` or in `reference`), the
+similarity is 100 for the categories found in the reference data and
+-100 for the others, which are novel conditions.
+
 ## References
 
 Elith, J., Kearney, M. and Phillips, S. (2010). The art of modelling

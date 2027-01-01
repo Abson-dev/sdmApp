@@ -37,7 +37,9 @@ sdmApp_fit(
 
 - env:
 
-  A `SpatRaster` of the predictors (all its layers are used).
+  A `SpatRaster` of the predictors (all its layers are used). Their
+  names must be valid in R (see
+  [`make.names()`](https://rdrr.io/r/base/make.names.html)).
 
 - occ:
 
@@ -59,7 +61,8 @@ sdmApp_fit(
 
 - fold_ids:
 
-  Optional fold number of each row of `occ`.
+  Optional fold number of each row of `occ`. Points without fold (`NA`)
+  are left out of the cross-validation; the final model still uses them.
 
 - seed:
 
@@ -104,6 +107,12 @@ MaxEnt's auto features), `"brt"` (boosted regression trees with gbm, set
 up as recommended by Elith et al. 2008, the number of trees chosen by
 internal cross-validation), `"rf"` (random forest) and `"svm"` (support
 vector machine with kernlab).
+
+Categorical predictors are layers with categories
+([`terra::as.factor()`](https://rspatial.github.io/terra/reference/is.bool.html)).
+The profile methods do not accept them. A `"glm"` cannot predict for a
+category absent from its fitting data: these cells are missing from the
+maps, and such test points from the evaluation of their fold.
 
 ## Settings
 

@@ -21,7 +21,9 @@ sdmApp_project(x, newenv, uncertainty = TRUE)
 
 - newenv:
 
-  A `SpatRaster` of the projection layers.
+  A `SpatRaster` of the projection layers. Cells of a category that the
+  fitted layers do not have are not predicted, and count as novel
+  conditions.
 
 - uncertainty:
 

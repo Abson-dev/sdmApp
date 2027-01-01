@@ -16,24 +16,22 @@ sdmApp_TimesRasters(x, y)
 - x:
 
   Probability-of-occurrence map, a
-  [raster::RasterLayer](https://rdrr.io/pkg/raster/man/Raster-classes.html)
+  [terra::SpatRaster](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
   object.
 
 - y:
 
   Presence/absence map, a
-  [raster::RasterLayer](https://rdrr.io/pkg/raster/man/Raster-classes.html)
+  [terra::SpatRaster](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
   object with the same extent, resolution and coordinate reference
   system as `x`. Two
-  [terra::SpatRaster](https://rspatial.github.io/terra/reference/SpatRaster-class.html)
+  [raster::RasterLayer](https://rdrr.io/pkg/raster/man/Raster-classes.html)
   objects are also accepted.
 
 ## Value
 
-A
-[raster::RasterLayer](https://rdrr.io/pkg/raster/man/Raster-classes.html)
-object giving the probability of occurrence restricted to presence
-cells.
+The probability of occurrence restricted to presence cells, an object of
+the same class as `x`.
 
 ## Author
 
@@ -42,9 +40,9 @@ Aboubacar HEMA
 ## Examples
 
 ``` r
-r <- raster::raster(system.file("extdata", "AETI.tif", package = "sdmApp"))
-r2 <- r > raster::cellStats(r, stat = "mean", na.rm = TRUE)
-r <- r / raster::maxValue(r)
+r <- terra::rast(system.file("extdata", "AETI.tif", package = "sdmApp"))
+r2 <- r > terra::global(r, "mean", na.rm = TRUE)[[1]]
+r <- r / terra::global(r, "max", na.rm = TRUE)[[1]]
 names(r) <- "probability of occurrence"
 z <- sdmApp_TimesRasters(r, r2)
 sdmApp_RasterPlot(z)

@@ -75,7 +75,8 @@ under-fitted models (Radosavljevic and Anderson 2014; Muscarella et al.
 
 
 <dl><dt id="arg-env">env<a class="anchor" aria-label="anchor" href="#arg-env"></a></dt>
-<dd><p>A <code>SpatRaster</code> of the predictors (all its layers are used).</p></dd>
+<dd><p>A <code>SpatRaster</code> of the predictors (all its layers are used).
+Their names must be valid in R (see <code><a href="https://rdrr.io/r/base/make.names.html" class="external-link">make.names()</a></code>).</p></dd>
 
 
 <dt id="arg-occ">occ<a class="anchor" aria-label="anchor" href="#arg-occ"></a></dt>
@@ -102,7 +103,9 @@ Settings section of <code><a href="sdmApp_fit.html">sdmApp_fit()</a></code>); by
 
 
 <dt id="arg-fold-ids">fold_ids<a class="anchor" aria-label="anchor" href="#arg-fold-ids"></a></dt>
-<dd><p>Optional fold number of each row of <code>occ</code>.</p></dd>
+<dd><p>Optional fold number of each row of <code>occ</code>. Points without
+fold (<code>NA</code>) are left out of the cross-validation; the final model
+still uses them.</p></dd>
 
 
 <dt id="arg-seed">seed<a class="anchor" aria-label="anchor" href="#arg-seed"></a></dt>

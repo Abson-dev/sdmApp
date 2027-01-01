@@ -45,9 +45,11 @@ if (requireNamespace("dismo", quietly = TRUE)) {
     "Faidherbia.albida",
     crs = terra::crs(env)
   )
-  glm <- sdmApp_fit(env, occ, "Faidherbia.albida", method = "glm", k = 3)
+  glm <- sdmApp_fit(env, occ, "Faidherbia.albida",
+    method = "glm", k = 3, uncertainty = FALSE
+  )
   bioclim <- sdmApp_fit(env, occ, "Faidherbia.albida",
-    method = "bioclim", k = 3
+    method = "bioclim", k = 3, uncertainty = FALSE
   )
   sdmApp_compare(list(glm, bioclim))
 }

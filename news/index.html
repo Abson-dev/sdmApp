@@ -36,6 +36,33 @@
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.2.0" id="sdmapp-020">sdmApp 0.2.0<a class="anchor" aria-label="anchor" href="#sdmapp-020"></a></h2>
 <div class="section level3">
+<h3 id="categorical-predictors-missing-folds-and-input-checks-0-2-0">Categorical predictors, missing folds and input checks<a class="anchor" aria-label="anchor" href="#categorical-predictors-missing-folds-and-input-checks-0-2-0"></a></h3>
+<ul><li>Fixed: <code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code>, <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> and <code><a href="../reference/sdmApp_ssb.html">sdmApp_ssb()</a></code> failed or gave wrong results when a point with predictor values had no fold (<code>NA</code> in <code>fold_ids</code>). Such points are now left out of the cross-validation.</li>
+<li>Fixed: layers from files whose name is not valid in R (for example <code>land use.tif</code>) could not be used in models. <code><a href="../reference/sdmApp_read_layers.html">sdmApp_read_layers()</a></code> now makes the names valid and unique. It also warns when a file has several bands, as it only reads the first one.</li>
+<li>Categorical predictors: a GLM no longer fails on a category absent from its fitting data (the prediction is missing there), <code><a href="../reference/sdmApp_mess.html">sdmApp_mess()</a></code> handles them (a category absent from the reference data is novel) instead of returning an empty map, <code><a href="../reference/sdmApp_vif.html">sdmApp_vif()</a></code> leaves them out, and <code><a href="../reference/sdmApp_project.html">sdmApp_project()</a></code> matches the categories of the projection layers with those of the fitted layers. In the interface, projection layers are read as categorical when the current ones are, so that their codes are no longer averaged.</li>
+<li>
+<code><a href="../reference/sdmApp_background.html">sdmApp_background()</a></code> gives the number of points asked for when most of the raster is empty (islands, narrow coasts), as long as enough cells have values. The Boyce index also gets a larger sample there.</li>
+<li>
+<code><a href="../reference/sdmApp_fit.html">sdmApp_fit()</a></code> and <code><a href="../reference/sdmApp_tune.html">sdmApp_tune()</a></code> accept presences coded as logical or factor with every method, transform the points to the projection of the predictors when needed, and give clear messages for unusable inputs: invalid layer names, a species column that is missing or not 0/1, a constant predictor, a categorical predictor in a profile method, or an unusable <code>k</code>.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="saved-sessions-0-2-0">Saved sessions<a class="anchor" aria-label="anchor" href="#saved-sessions-0-2-0"></a></h3>
+<ul><li>The interface can save an analysis (data, folds, models and ensemble) to a file and open it later to continue: see the Data Upload tab. Only open sessions from people you trust, as R files can run code; opening them is turned off when the application is deployed on a server.</li>
+<li>Fixed: MaxEnt (maxnet) and random forest models saved with <code><a href="https://rdrr.io/r/base/readRDS.html" class="external-link">saveRDS()</a></code> and read in a new R session could not predict.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="odmap-protocol-0-2-0">ODMAP protocol<a class="anchor" aria-label="anchor" href="#odmap-protocol-0-2-0"></a></h3>
+<ul><li>New <code><a href="../reference/sdmApp_odmap.html">sdmApp_odmap()</a></code> starts the ODMAP protocol (Zurell et al. 2020), the standard for reporting species distribution models: it fills in what the models tell and lists what is left to complete. The R-Code tab downloads it as a CSV file that the ODMAP web application imports, with what the interface knows of the data (sources, thinning, folds, scenario).</li>
+</ul></div>
+<div class="section level3">
+<h3 id="models-are-kept-when-changing-page-0-2-0">Models are kept when changing page<a class="anchor" aria-label="anchor" href="#models-are-kept-when-changing-page-0-2-0"></a></h3>
+<ul><li>Fixed: in the interface, coming back to a model page discarded its fitted model (and removed it from the R-Code tab, the comparison and the ensemble). Models, tuning results, significance tests, projections and the ensemble are now kept until they are run again, and a model page opens with the settings of its model.</li>
+</ul></div>
+<div class="section level3">
+<h3 id="fewer-dependencies-0-2-0">Fewer dependencies<a class="anchor" aria-label="anchor" href="#fewer-dependencies-0-2-0"></a></h3>
+<ul><li>The mapping functions use terra: raster moves from Imports to Suggests. They still accept <code>Raster*</code> objects, and <code><a href="../reference/sdmApp_TimesRasters.html">sdmApp_TimesRasters()</a></code> still returns an object of the class it was given. It now also checks that two <code>SpatRaster</code> objects share the same grid.</li>
+</ul></div>
+<div class="section level3">
 <h3 id="cran-policies-0-2-0">CRAN policies<a class="anchor" aria-label="anchor" href="#cran-policies-0-2-0"></a></h3>
 <ul><li>
 <code><a href="../reference/sdmApp_worldclim.html">sdmApp_worldclim()</a></code> and <code><a href="../reference/sdmApp_cmip6.html">sdmApp_cmip6()</a></code> no longer have a default <code>path</code>: give the folder where the downloads are written, for example <code><a href="https://rdrr.io/r/base/tempfile.html" class="external-link">tempdir()</a></code>. They used to write to the user’s cache folder.</li>

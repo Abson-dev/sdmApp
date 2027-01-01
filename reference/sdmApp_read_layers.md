@@ -1,9 +1,10 @@
 # Read environmental layers
 
 Reads raster files into a single `SpatRaster`, one layer per file named
-after the file. Layers that do not share the geometry of the first one
-are projected or resampled onto it (nearest neighbour for categorical
-layers, bilinear otherwise).
+after the file (made a valid R name: `"land use.tif"` gives `land.use`).
+Only the first band of a file is read. Layers that do not share the
+geometry of the first one are projected or resampled onto it (nearest
+neighbour for categorical layers, bilinear otherwise).
 
 ## Usage
 
@@ -20,7 +21,8 @@ sdmApp_read_layers(paths, categorical = character())
 - categorical:
 
   Names (file names without extension) of the categorical layers,
-  converted to factors.
+  converted to factors. Give them for projection layers too, so that
+  their codes are not averaged when resampled.
 
 ## Value
 

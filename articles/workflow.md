@@ -385,6 +385,36 @@ results. In the interface, the R-Code tab writes such a script for every
 step you run, and can download an HTML report of the analysis with its
 results and maps.
 
+For publications,
+[`sdmApp_odmap()`](https://abson-dev.github.io/sdmApp/reference/sdmApp_odmap.md)
+starts the ODMAP protocol (Zurell et al. 2020), the standard for
+reporting species distribution models. It fills in what the models tell
+and lists what only the authors know, which can be given with `info` or
+completed later in a spreadsheet:
+
+``` r
+
+odmap <- sdmApp_odmap(ensemble, projection, info = c(
+  o_location_1 = "Niakhar, Senegal",
+  o_bio_2 = "presence/absence"
+))
+odmap[odmap$section == "Assessment", c("element", "Value")]
+#>                           element
+#> 73   Performance on training data
+#> 74 Performance on validation data
+#> 75       Performance on test data
+#> 76                Response shapes
+#> 77               Expert judgement
+#>                                                                                                                                                                                                                                                                                                         Value
+#> 73                                                                                                                                                                                                                                                                                                           
+#> 74 Mean across folds. Generalized Linear Models: AUC 0.552 (SD 0.054), TSS 0.144 (SD 0.065), Boyce index -0.129 (SD 0.577); Random Forest: AUC 0.559 (SD 0.002), TSS 0.175 (SD 0.027), Boyce index 0.274 (SD 0.700); Ensemble (pooled out-of-fold predictions): AUC 0.558, TSS (max) 0.140, Boyce index 0.253
+#> 75                                                                                                                                                                                                                                                                                                           
+#> 76                                                                                                                                                                                                                                                                                                           
+#> 77
+sum(odmap$Value == "")
+#> [1] 57
+```
+
 ## References
 
 Hijmans, R. J. (2012). Cross-validation of species distribution models:
@@ -401,3 +431,7 @@ Roberts, D. R., Bahn, V., Ciuti, S., et al. (2017). Cross-validation
 strategies for data with temporal, spatial, hierarchical, or
 phylogenetic structure. *Ecography*, 40, 913–929.
 [doi:10.1111/ecog.02881](https://doi.org/10.1111/ecog.02881)
+
+Zurell, D., Franklin, J., Koenig, C., et al. (2020). A standard protocol
+for reporting species distribution models. *Ecography*, 43, 1261–1277.
+[doi:10.1111/ecog.04960](https://doi.org/10.1111/ecog.04960)

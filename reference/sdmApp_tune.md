@@ -31,7 +31,9 @@ sdmApp_tune(
 
 - env:
 
-  A `SpatRaster` of the predictors (all its layers are used).
+  A `SpatRaster` of the predictors (all its layers are used). Their
+  names must be valid in R (see
+  [`make.names()`](https://rdrr.io/r/base/make.names.html)).
 
 - occ:
 
@@ -61,7 +63,8 @@ sdmApp_tune(
 
 - fold_ids:
 
-  Optional fold number of each row of `occ`.
+  Optional fold number of each row of `occ`. Points without fold (`NA`)
+  are left out of the cross-validation; the final model still uses them.
 
 - seed:
 

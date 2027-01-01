@@ -111,6 +111,11 @@ off). Results do not depend on the number of cores.</p>
 temporary folder of the R session and deleted with it. To keep them
 between sessions, set <code>options(sdmApp.download_dir = "a/folder")</code> before
 launching the interface.</p>
+<p>The analysis can be saved to a session file and opened later. As R files
+can run code, only open sessions from people you trust; opening sessions
+is turned off when the application is deployed on a server
+(<code>shiny.server = TRUE</code>), unless <code>options(sdmApp.open_sessions = TRUE)</code> is
+set there.</p>
     </div>
     <div class="section level2">
     <h2 id="author">Author<a class="anchor" aria-label="anchor" href="#author"></a></h2>
