@@ -16,6 +16,10 @@
 #' `dismo::mess()`, except that cells where a predictor is missing are `NA`
 #' (dismo then uses the remaining predictors).
 #'
+#' For a categorical predictor (a factor in `env` or in `reference`), the
+#' similarity is 100 for the categories found in the reference data and -100
+#' for the others, which are novel conditions.
+#'
 #' @param env A [terra::SpatRaster-class] (or [raster::Raster-class]) of
 #'   predictors where similarity is assessed (for example future climate).
 #' @param reference A data frame or matrix of reference predictor values
@@ -59,6 +63,9 @@ sdmApp_mess <- function(env, reference, full = FALSE) {
   }
 
   similarity <- lapply(names(env), function(v) {
+    if (terra::is.factor(env[[v]]) || is.factor(reference[[v]])) {
+      return(category_similarity(env[[v]], reference[[v]]))
+    }
     ref <- sort(reference[[v]][is.finite(reference[[v]])])
     if (length(ref) == 0L) {
       stop("No finite reference values for '", v, "'.", call. = FALSE)
@@ -73,6 +80,8 @@ sdmApp_mess <- function(env, reference, full = FALSE) {
           ifelse(f < 100, 2 * (100 - f), 100 * (hi - p) / range)
         )
       )
+      # Constant reference data: its value is at the edge of their range.
+      if (range == 0) out[p == lo] <- 0
       out[is.na(p)] <- NA
       out
     })
@@ -82,4 +91,18 @@ sdmApp_mess <- function(env, reference, full = FALSE) {
   mess <- min(similarity)
   names(mess) <- "mess"
   if (full) c(mess, similarity) else mess
+}
+
+# Similarity of a categorical layer: 100 for the categories of `reference`,
+# given by label or by code, and -100 for the others.
+category_similarity <- function(layer, reference) {
+  categories <- layer_categories(layer)
+  found <- categories$label %in% as.character(reference)
+  if (is.numeric(reference)) {
+    found <- found | categories$id %in% reference
+  }
+  terra::classify(categories$codes,
+    cbind(categories$id, ifelse(found, 100, -100)),
+    others = NA
+  )
 }

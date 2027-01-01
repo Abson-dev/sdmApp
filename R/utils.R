@@ -43,6 +43,18 @@ restore_random_state <- function(state) {
   map_df
 }
 
+# Categories of a layer: its codes (without categories), and the identifier
+# and label of each category. A layer without categories gets one per value.
+layer_categories <- function(layer) {
+  if (!terra::is.factor(layer)) {
+    layer <- terra::as.factor(layer)
+  }
+  categories <- terra::cats(layer)[[1]]
+  label <- as.character(categories[[terra::activeCat(layer) + 1]])
+  levels(layer) <- NULL
+  list(codes = layer, id = categories[[1]], label = label)
+}
+
 # Name of the first layer, for plot titles.
 .layer_name <- function(x) {
   names(x)[1]

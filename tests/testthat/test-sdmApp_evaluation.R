@@ -113,7 +113,7 @@ test_that("sdmApp_vif handles rasters, perfect collinearity and thresholds", {
   # A very high threshold keeps everything.
   expect_true(all(sdmApp_vif(env, threshold = 1e6, size = 2000)$keep))
   expect_error(sdmApp_vif(1:3), "SpatRaster")
-  expect_error(sdmApp_vif(env[[1]]), "two predictors")
+  expect_error(sdmApp_vif(env[[1]]), "two continuous")
   expect_error(sdmApp_vif(env, threshold = 0.5), "threshold")
 })
 

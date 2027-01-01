@@ -161,12 +161,18 @@ occ_summary <- function(df) {
 # Spatial analysis -----------------------------------------------------------
 
 # Pearson correlation between layers, computed over all raster cells.
+# Categorical layers have no correlation: they are left out.
+continuous_layers <- function(env) {
+  env[[which(!terra::is.factor(env))]]
+}
+
 correlation_matrix <- function(env) {
-  terra::layerCor(env, "cor", use = "complete.obs")$correlation
+  layers <- continuous_layers(env)
+  terra::layerCor(layers, "cor", use = "complete.obs")$correlation
 }
 
 correlation_pvalues <- function(env, occ, species) {
-  vals <- terra::extract(env, terra::vect(occ), ID = FALSE)
+  vals <- terra::extract(continuous_layers(env), terra::vect(occ), ID = FALSE)
   ggcorrplot::cor_pmat(vals[stats::complete.cases(vals), , drop = FALSE])
 }
 
@@ -585,7 +591,9 @@ analysis_script <- function(steps) {
     script_env(steps$env),
     script_occ(steps$occ, steps$thin),
     script_future(steps$future),
-    script_collinearity(steps$correlation, steps$vif),
+    script_collinearity(
+      steps$correlation, steps$vif, length(steps$env$categorical) > 0
+    ),
     if (isTRUE(steps$enfa)) {
       c(
         r_section("Ecological-niche factor analysis"),
@@ -761,21 +769,27 @@ script_future <- function(future) {
         ), assign = "future")
       )
     } else {
-      r_call("sdmApp_read_layers", list(r_paths(future$paths)),
-        assign = "future"
-      )
+      args <- list(r_paths(future$paths))
+      if (length(future$categorical)) {
+        args$categorical <- future$categorical
+      }
+      r_call("sdmApp_read_layers", args, assign = "future")
     }
   )
 }
 
-script_collinearity <- function(correlation, vif) {
+script_collinearity <- function(correlation, vif, categorical = FALSE) {
   if (!isTRUE(correlation) && is.null(vif)) {
     return(NULL)
   }
   c(
     r_section("Collinearity between predictors"),
     if (isTRUE(correlation)) {
-      "terra::layerCor(env, \"cor\", use = \"complete.obs\")$correlation"
+      paste0(
+        "terra::layerCor(",
+        if (categorical) "env[[which(!terra::is.factor(env))]]" else "env",
+        ", \"cor\", use = \"complete.obs\")$correlation"
+      )
     },
     if (!is.null(vif)) {
       r_call("sdmApp_vif", list(r_code("env"), threshold = vif))

@@ -18,7 +18,7 @@ this value. 10 is a common choice; 5 is stricter.}
 \item{seed}{Random seed for the cell sample.}
 }
 \value{
-A data frame with one row per predictor: its VIF with all
+A data frame with one row per continuous predictor: its VIF with all
 predictors (\code{vif}), its VIF among the retained predictors
 (\code{vif_selected}, \code{NA} for removed ones), whether it is kept, and the
 step at which it was removed.
@@ -35,7 +35,9 @@ unstable and projections to new conditions unreliable (Dormann et al.
 \details{
 The VIF of predictor \eqn{j} is \eqn{1 / (1 - R_j^2)}, where \eqn{R_j^2}
 is the coefficient of determination of the regression of \eqn{j} on the
-other predictors. Perfectly collinear predictors get an infinite VIF.
+other predictors. Perfectly collinear predictors, and predictors that do
+not vary, get an infinite VIF. Categorical predictors have no VIF and are
+left out.
 }
 \examples{
 env <- terra::rast(system.file("extdata",
